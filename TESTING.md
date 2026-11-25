@@ -12,72 +12,58 @@ Runs against real fal spend money and never run in `pnpm test` or in pull-reques
 
 ## Placement
 
-Scenarios live in their owner's `__tests__/` and are named after the flow. The scenario language, `<area>.dsl.ts`, lives there too: a few verbs that take the actor first. Test doubles live in `testing/`. Production code never reaches into either.
+Scenarios live in their owner's `__tests__/` and are named after the flow. The scenario language, `<area>.dsl.ts`, lives there too: a few verbs that take the actor first. Test doubles and fixtures live in `testing/`. Production code never reaches into either.
 
 ## Levels
 
-- **Decisions.** The decider is tested in its own idiom: given events, when a command, then events. It needs no mocks, and reads as the film's rules.
-- **Properties, for the rules the design rests on,** over generated descriptions, revisions and crash points:
-  - **Incremental equals from scratch.** After any revisions and renders, a film has exactly the outputs a fresh render of its final description would need.
-  - **Reach.** A revision makes only the steps its keys say.
-  - **Resume.** Stopping after any event and starting again never sends a request twice.
-  - **Budget.** Spent plus reserved never exceeds the budget.
-  - **Honest quote.** Without failures and retakes, a render spends its certain quote.
-- **Scenarios, the main level.** They run the real flow with the real codec and composer and a fake engine, and show a flow the way a person meets it:
+- **Decisions.** `decide` is tested in its own idiom: given events, when a command, then events. It needs no mocks, and reads as the film's rules.
+- **Properties, for the rules the design rests on:**
+  - **Incremental equals from scratch.** After any revisions and renders, a film has exactly the outputs a fresh render of its final description would need. It runs over generated descriptions through the pure `compile`.
+  - **Resume.** Stopping after any event and starting again never sends a request twice. It runs on an in-memory fake engine.
+  - **Budget.** Spent plus reserved never exceeds the budget, at any point. It runs on the same fake.
+- **The write-ahead contract.** A slow consumer stores each event with a delay; the test asserts that no request reaches the engine while its `step-sending` is unstored.
+- **Scenarios, the main level.** They run the real flow, codec and composer with a fake engine that makes media with ffmpeg:
   - an idea becomes a film;
-  - a failed part is retried;
   - a refused part waits while the rest finishes;
-  - a fix costs one part;
-  - the budget halts a render;
-  - a lost request is found, not resent.
-- **API scenarios** show what only the running API shows: resuming after a restart on a real store, and the event stream.
-- **E2E** arrives with the web: a few key journeys in a browser.
+  - an unknown outcome is held, never resent;
+  - a retake costs one part;
+  - the budget halts a render.
+- **The composer and the measures on real clips,** using fixtures kept from real runs.
+- **One API scenario:** a render resumes after the API restarts.
 
-## Test doubles
+## Test doubles and fixtures
 
 We replace only what we do not control: the generation provider. Our own code, the codec and the store are never mocked.
 
-- **The fake engine** makes synthetic media with ffmpeg, so seams and measures work on real pixels. It can be told to be slow, fail, refuse, miss a frame or lose a request.
-- **The recorded engine** replays a real run: its requests, responses and files. The composer, the measures, the decider and the flow are thereby tested on real non-deterministic outputs for free.
-
-A double is checked against the real thing:
-
-- the requests our cards build are validated against each endpoint's published schema, kept in the repository;
-- every real run is recorded and becomes a fixture.
+- **The fake engine** makes synthetic media with ffmpeg, so seams and measures work on real pixels. It can be told to be slow, fail, refuse or leave an outcome unknown.
+- **Fixtures** are a few short, small clips and images kept from real runs, with their eased endings, colour shifts and missed frames.
+- **The requests our cards build are validated against each endpoint's published schema,** kept in the repository.
 
 ## Real runs
 
-Real runs against fal are rare, purposeful and recorded, and they spend in the order that buys the most certainty first:
+Real runs against fal are rare and purposeful, and they spend in the order that buys the most certainty first:
 
 1. **Checks of cents:**
+   - the writer on 5 ideas;
    - seed reproducibility;
-   - whether the repeated head of an extend is billed;
-   - whether a refusal is billed;
-   - access to fal's request history.
-2. **Smoke runs** on the `smoke` profile.
-3. **Evals** on short 768p segments.
+   - billing of a refusal;
+   - access to billing events.
+2. **Smoke runs** on the `smoke` profile with a fixture description.
+3. **Evals** on short 768p films.
 4. **The finished films.**
 
-An eval runs profiles over fixed ideas under a hard budget. It reports:
-
-- quote against spend;
-- seam measures;
-- drift across the film;
-- the doubtful rate;
-- the films themselves.
-
-A person scores the films, because every automatic measure is a proxy.
+Every real run reports what was quoted against what fal billed. A person scores every delivered film on five points: identity, style, seams, story, audio.
 
 ## Example
 
 ```ts
-test('a fix costs one part', async () => {
-  const film = await person.drafts('a fox crosses a frozen river at dawn', { seconds: 30 });
+test('a retake costs one part', async () => {
+  const film = await person.drafts('a fox crosses a frozen river at dawn', { seconds: 48 });
   await person.renders(film);
 
-  const fix = film.revise(retake('s2'));
+  const revision = person.retakes(film, 's2');
 
-  expect(fix.affects).toEqual(['s2']);
+  expect(revision.affects).toEqual(['seg:s2', 'film']);
 });
 ```
 

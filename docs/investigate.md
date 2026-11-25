@@ -6,20 +6,22 @@
 
 The assignment is the source of truth. Each line it asks for, and where it is answered:
 
-| The assignment asks                                    | Where it is answered                                                   |
-| ------------------------------------------------------ | ---------------------------------------------------------------------- |
-| One idea in, a video of 45 s or more out               | `model.md`, "The description"; the writer is an open question          |
-| Same characters, style and mood from start to finish   | The bible and its references: ADR-0002; anchors: ADR-0003              |
-| Feels like one piece, not a set of random clips        | Chunking strategies and no transitions: ADR-0003; `model.md`, composer |
-| How much a generation costs, known before starting     | The quote: ADR-0001; `model.md`, "Money"                               |
-| What happens if one part fails or comes out badly      | Failures and the gate: ADR-0005, ADR-0006, ADR-0008                    |
-| Fixing something without regenerating everything       | Revisions and their reach: ADR-0001; `model.md`, "Revisions"           |
-| A working prototype that is easy to demo               | Section 7 below; the screens are agreed with the web slice             |
-| 2-3 finished videos                                    | Open: made with the profile the evals choose                           |
-| README: run, how and why, trade-offs, cost of a minute | README, with the first working slice; section 5 below                  |
-| A real git history                                     | Conventional commits by slice, checked by commitlint                   |
-| MiniMax H3 recommended, other fal models need a reason | Section 4; the default card is an open question                        |
-| $150 fal budget                                        | Section 5: what a minute and a test run cost; the split is open        |
+| The assignment asks                                    | Where it is answered                                                  |
+| ------------------------------------------------------ | --------------------------------------------------------------------- |
+| One idea in, a video of 45 s or more out               | `model.md`, "The description"; `Idea.seconds` is 45 or more           |
+| Same characters, style and mood from start to finish   | The bible and its references: ADR-0002; anchors: ADR-0003             |
+| Feels like one piece, not a set of random clips        | Anchors and no transitions: ADR-0003; `model.md`, "The composer"      |
+| How much a generation costs, known before starting     | The quote: ADR-0001; `model.md`, "Money"                              |
+| What happens if one part fails or comes out badly      | Failures and flags: ADR-0005, ADR-0006, ADR-0008                      |
+| Fixing something without regenerating everything       | Revisions and their reach: ADR-0001; `model.md`, "Revisions"          |
+| A working prototype that is easy to demo               | `model.md`, "The first slice"; section 7 below                        |
+| 2-3 finished videos                                    | The `film` profile: ADR-0010; scored on the rubric: ADR-0011          |
+| README: run, how and why, trade-offs, cost of a minute | README, closing the first slice; quoted against billed: ADR-0011      |
+| What you'd add before production                       | ADR-0009                                                              |
+| A real git history                                     | Conventional commits by slice, checked by commitlint                  |
+| MiniMax H3 recommended, other fal models need a reason | Section 4; ADR-0010                                                   |
+| $150 fal budget; 5 days                                | Section 5; real runs in order of certainty: ADR-0011; the first slice |
+| A repository link with the example videos              | Open: where the videos live beside the repository                     |
 
 Beyond the assignment, the owner added: parts join **without transitions**, each part is a plausible continuation of the previous one, and parts can be created, edited and removed one by one.
 
@@ -118,16 +120,16 @@ Other continuity-capable endpoints, for later comparison:
 
 **Images for the bible and the keyframes:**
 
-| Endpoint                              | Price per image                                | Notes                                                |
-| ------------------------------------- | ---------------------------------------------- | ---------------------------------------------------- |
-| `fal-ai/flux-2/flash/edit`            | about $0.007 at 912x512 ($0.005 per megapixel) | Each side 512-2048                                   |
-| `fal-ai/minimax/image-01`             | $0.01                                          | Text to image, or one subject image; not a full edit |
-| `bytedance/seedream/v5/flash/edit`    | $0.027                                         | At least 921,600 pixels                              |
-| `fal-ai/bytedance/seedream/v4.5/edit` | $0.04                                          | At least 2560x1440                                   |
-| `fal-ai/flux-pro/kontext`             | $0.04                                          |                                                      |
-| `fal-ai/nano-banana/edit`             | $0.04                                          |                                                      |
-| `fal-ai/nano-banana-2/edit`           | $0.08                                          |                                                      |
-| `minimax/h3-image/edit`               | Token-priced, about $0.033 by one example      | Up to 16 references                                  |
+| Endpoint                              | Price per image                                                  | Notes                                                |
+| ------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
+| `fal-ai/flux-2/flash/edit`            | $0.005 per megapixel of input and output; inputs resized to 1 MP | Each side 512-2048; takes a seed                     |
+| `fal-ai/minimax/image-01`             | $0.01                                                            | Text to image, or one subject image; not a full edit |
+| `bytedance/seedream/v5/flash/edit`    | $0.027                                                           | At least 921,600 pixels; **no seed**                 |
+| `fal-ai/bytedance/seedream/v4.5/edit` | $0.04                                                            | At least 2560x1440, or each side 1920-4096           |
+| `fal-ai/flux-pro/kontext`             | $0.04                                                            |                                                      |
+| `fal-ai/nano-banana/edit`             | $0.04                                                            |                                                      |
+| `fal-ai/nano-banana-2/edit`           | $0.08                                                            |                                                      |
+| `minimax/h3-image/edit`               | Token-priced, about $0.033 by one example                        | Up to 16 references                                  |
 
 **Utilities.** fal's ffmpeg API covers `extract-frame`, `merge-videos` and `compose`. `merge-videos` silently converts to the lowest input fps. Frame interpolation is `fal-ai/rife` and `fal-ai/film`, at $0.0013 per compute second. There is no endpoint that colour-matches video to a reference.
 
@@ -136,26 +138,34 @@ Other continuity-capable endpoints, for later comparison:
 - **Durable queue.**
   - `queue.submit` returns a `request_id`. Status and result can be read later, from another process, by that id.
   - Requests are never dropped, and runner failures are re-queued by fal.
-- **Duplicate submissions.** `queue.submit` retries on its own and can replay a POST after a transport failure, creating a duplicate, billed job (fal-js#238). Store the id at once, and after a crash poll; never resubmit.
-- **Billing.** 5xx failures and queue time are never billed. A content-policy refusal is HTTP 422 `content_policy_violation` and is not retryable; whether it is billed is unverified.
+- **Replayed submissions.** `queue.submit` retries on its own and ignores `maxRetries: 0`.
+  - On 1.11.0, a timeout, a reset connection or a 504 sends the POST twice, the second time to a backup domain. A stubbed-fetch run confirmed this; fal-js#238 is still open.
+  - Whether that creates a billed duplicate job is unverified.
+  - A plain POST to `https://queue.fal.run/{endpoint}` returns `request_id` with status, response and cancel URLs, and is retried by no one. `x-app-fal-disable-fallback` stops fal from rerouting a request to another model.
+- **Billing.** 5xx failures and queue time are never billed. A content-policy refusal is HTTP 422 `content_policy_violation`, not retryable, and "may still be charged if a runner spent GPU time" (fal FAQ).
 - **Pricing and spend APIs.**
   - `GET /v1/models/pricing` gives unit prices; `POST /v1/models/pricing/estimate` estimates.
   - `GET /v1/models/billing-events?request_id=` gives the real cost of one request. It needs a key with billing scope.
   - Cost is not in the response body.
-- **Request history.** `GET /v1/models/requests/by-endpoint` lists finished requests by endpoint, time window, status or `request_id`, with their input and output. It has no filter by tag, and it does not list requests still running.
+- **Request history.** `GET /v1/models/requests/by-endpoint` lists requests by endpoint, time window (24 h by default), status or `request_id`.
+  - Inputs come back only with `expand=payloads` and only while payload storage is on.
+  - There is no filter by tag.
+  - Whether running requests are listed is undocumented.
+- **Extend.** On H3 Max extend, `enable_prompt_expansion` defaults to on. Turbo extend bills "the requested continuation duration, not the original video".
 - **Outputs.** Request inputs and outputs are kept 90 days. CDN files follow the account setting and were promised only "at least 7 days" before, so we download every output at once.
 - **Concurrency.** A new account runs 2 requests at once, rising with spend; queued requests do not count. Webhooks need a public address and are redelivered, so a handler must be idempotent.
 
 ## 5. What a minute and a test run cost
 
-A minute of film with anchors: 6 segments of 10 s and 9 drawn images (2 references, 7 keyframes) at $0.04, plus one LLM call for the writer.
+A minute of film with anchors: 6 segments of 10 s, 9 drawn images (2 references, 7 keyframes) and one writer call. Images are priced at an upper bound of $0.04; FLUX 2 Flash costs less.
 
-| Video card at 768p                     | Clips      | One clean run | With 30 % retakes |
-| -------------------------------------- | ---------- | ------------- | ----------------- |
-| H3 Max reference-to-video              | 60 x $0.08 | $5.18         | $6.62             |
-| Official H3 image-to-video             | 60 x $0.06 | $3.98         | $5.06             |
-| H3 Max Turbo image-to-video            | 60 x $0.04 | $2.78         | $3.50             |
-| H3 Max Turbo extend (chain of extends) | 60 x $0.04 | $2.78         | $3.50             |
+| Video card at 768p          | Clips      | One clean run | With 30 % retakes |
+| --------------------------- | ---------- | ------------- | ----------------- |
+| H3 Max reference-to-video   | 60 x $0.08 | $5.18         | $6.62             |
+| Official H3 image-to-video  | 60 x $0.06 | $3.98         | $5.06             |
+| H3 Max Turbo image-to-video | 60 x $0.04 | $2.78         | $3.50             |
+
+On H3 Max reference-to-video the first and end frames count toward the 4,096 included reference tokens. At 16:9 768p two frames and two square references come to 4,064, so a third reference costs extra ($0.02 per 1,000 tokens).
 
 **The writer costs cents or less.** One structured call drafts the bible and the storyboard: about 3,000 input tokens (rules, schema, idea) and 2,500 output tokens for a minute of film. Prices per token from OpenRouter's public model list, read 2026-11-25; fal's `openrouter/router` bills by tokens, and whether fal adds a margin is unverified.
 
@@ -178,33 +188,31 @@ A minute of film with anchors: 6 segments of 10 s and 9 drawn images (2 referenc
 - **It is a separate native mode.** 480p and 768p both generate natively; 768p is the base that 1080p refines.
 - **Its keyframes carry less detail.** A keyframe at 480p carries about 2.5 times fewer tokens than at 768p (fal's `(w/32) x (h/32)`), so meeting the first and last frame and keeping faces are likely worse. That is an inference, not measured.
 
-**The real saving for test runs is length.** H3 Max takes segments from 0.92 s and extend from 0.71 s.
+**The real saving for test runs is length.** H3 Max takes segments from 0.92 s.
 
-- A smoke run that exercises every kind of step on the production endpoints costs about $0.10-0.25: 4 cheap images, two segments of about 1 s at 480p, one extend.
-- Hypotheses are decided at 768p with full segments, since that is what the films ship in.
-- Scenario tests run on a fake engine and cost nothing.
+- **A smoke run** of the anchors path on the production endpoints costs about $0.10-0.25: a fixture description, 4 cheap images, and two segments of about 1 s at 480p. An extend source must be at least 1.625 s, so a later extend smoke needs longer segments.
+- **Comparisons** run at 768p on short films, since 768p is what the films ship in.
+- **Scenario tests** run on a fake engine and cost nothing.
 
-## 6. Hypotheses we test
+## 6. Hypotheses and how each is settled
 
-Each hypothesis is a profile, a configuration of the same library. It is decided by the numbers, then by watching.
+The budget cannot make many comparisons statistically strong. Each question is settled the cheapest way that can settle it.
 
-| #   | Hypothesis                                                                                                     | Measured by                                                                           |
-| --- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| H1  | Anchors (keyframes first, first+last-frame clips) keep identity and colour stable over 60 s better than extend | Colour and exposure drift across the film; identity similarity to the bible; watching |
-| H2  | Extend gives smoother motion at seams than anchors                                                             | Seam difference spike relative to in-clip baseline; `scdet`; freezes                  |
-| H3  | H3 Max reference-to-video meets its first and end frames closer than official H3 image-to-video                | SSIM of the first and last frame against the anchors                                  |
-| H4  | Fewer, longer segments (15 s) beat more, shorter ones (6-10 s)                                                 | Seam scores, in-clip drift, doubtful rate, cost                                       |
-| H5  | Prompt expansion off keeps the camera language consistent                                                      | Watching; camera motion across seams                                                  |
-| H6  | Native audio with seam crossfades is acceptable; one soundtrack over the cut is better                         | Watching and listening                                                                |
-| H7  | A colour gain ramp at seams removes visible jumps without new artifacts                                        | Colour distance at seams before and after                                             |
-| H8  | One retake in three parts is enough for a watchable film                                                       | Doubtful rate and retake count per film                                               |
+| Question                                                                              | Settled by                                                         |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Does H3 Max reference-to-video meet its first and end frames closer than official H3? | Short 768p eval films, paired on the same seeds; SSIM at both ends |
+| Native audio with crossfades, or one track over the cut?                              | Listening to the first real film                                   |
+| Is 10 s the right segment length?                                                     | Watching the first films; the writer can aim elsewhere             |
+| Does a colour gain ramp remove visible jumps without new artifacts?                   | Free, on fixtures from real runs                                   |
+| Is one retake in three parts the right allowance?                                     | Counted over every real run                                        |
+| Does anchors beat chain or extend over a whole film?                                  | Later, when those strategies exist (ADR-0009)                      |
 
-Checks before the evals, each a smoke run of cents:
+Checks before anything else, each of cents:
 
-- Does H3 reproduce a clip from the same seed?
-- Is the repeated head of an extend billed?
-- Is a 422 refusal billed?
-- Does the key reach fal's platform API?
+- the writer on 5 ideas;
+- does H3 reproduce a clip from the same seed;
+- what a 422 refusal is billed;
+- does the key read billing events.
 
 ## 7. How products present the workflow
 

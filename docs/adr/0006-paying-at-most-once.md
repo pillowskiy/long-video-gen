@@ -1,40 +1,42 @@
 # ADR-0006. A request is paid for at most once
 
-- **Status:** accepted, 2026-11-25
+- **Status:** accepted, 2026-11-25; amended the same day after review and verification (an unknown outcome is held, not searched; submit outcomes classified)
 - **Sources:**
-  - fal [queue](https://fal.ai/docs/documentation/model-apis/inference/queue);
-  - fal [requests by endpoint](https://fal.ai/docs/platform-apis/v1/models/requests/by-endpoint);
-  - fal [webhooks](https://fal.ai/docs/documentation/model-apis/inference/webhooks);
+  - fal [queue](https://fal.ai/docs/documentation/model-apis/inference/queue), [reliability](https://fal.ai/docs/documentation/model-apis/inference/reliability), [errors](https://fal.ai/docs/documentation/model-apis/errors), [FAQ](https://fal.ai/docs/documentation/model-apis/faq);
   - [fal-js#238](https://github.com/fal-ai/fal-js/issues/238);
+  - a stubbed-fetch run of `@fal-ai/client` 1.11.0;
   - `docs/investigate.md` §4
 
 ## Context
 
-The person's money is spent per request, and losing it to a crash or paying twice is not acceptable. fal keeps every queued request and serves its status by `request_id` from any process, but it has no idempotency key. Its JS client retries a submit on its own and can replay the POST after a transport error, creating a duplicate, billed job. Between fal accepting a request and us recording its id, a process can die.
+The person's money is spent per request; losing it to a crash or paying twice is not acceptable. fal keeps every queued request and serves its status by `request_id` from any process, but it has no idempotency key. Its JS client retries a submit on its own. On 1.11.0 a timeout, a reset connection or a 504 sends the POST twice, the second time to a backup domain. Whether that creates a billed duplicate is unverified.
+
+A first design searched fal's request history for a request whose outcome was unknown. Verification showed it unsound: whether running requests are listed is undocumented, the queue has no size limit, and "absent after a window" could pay twice. It also needed payload storage and a key with history access.
 
 ## Decision
 
-- **The intent comes first.**
-  - `decide` emits `step-sending` with the attempt and the reserved price, inside the budget.
-  - The flow sends nothing until the API has stored that event.
-  - Budget checks see every reservation, because one film's events have one writer.
-- **One POST per attempt, never replayed by a client.** The engine submits to fal's queue without automatic retry. An accepted request becomes `step-submitted` with its `request_id`.
-- **An unknown outcome is found, never resent.** A `step-sending` without a `request_id` is either a crash or a lost response. For it, `react` asks the engine to find the request.
-  - The engine searches fal's request history (`/v1/models/requests/by-endpoint`) by endpoint, time window and input. Requests are deterministic, so the seed derived from the key identifies the input.
-  - When the request is found, the flow adopts it.
-  - When it is absent after the window, the attempt counts as never sent and may be sent again.
-  - Until then the reservation holds, and only the steps that depend on it wait.
-- **An output is a fact only once it is stored.** `step-made` comes after assets hold the file; storing by content makes a repeated store harmless.
-- **Webhooks are an accelerator where a public address exists,** with the step key in their URL. The guarantee never depends on them.
+- **The reservation comes first.** `next` emits `step-sending` with the attempt and the reserved price, inside the budget, and the flow sends nothing until it is stored. Budget checks see every reservation, because one film's events have one writer.
+- **One POST per attempt, as a plain request to fal's queue, without the client's automatic retry.** The request sets `x-app-fal-disable-fallback`, so a request is never rerouted to another model.
+- **Submit outcomes are classified, and only definite ones act:**
+
+  | Outcome of the POST                                                                 | Becomes                                                   |
+  | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
+  | 2xx with a `request_id`                                                             | `step-submitted`, polled by that id, also after a restart |
+  | 400, 401, 403, 404, 413, 422                                                        | `step-failed: refused`; the request was not accepted      |
+  | A timeout, a reset connection, any other status, or a crash before the id is stored | unknown                                                   |
+
+- **An unknown outcome is held, never resent automatically.** The reservation stays, only the steps that depend on it wait, and the person sees it and decides.
+- **Failures after acceptance are different.** A 5xx during execution is not billed and is retried as a new attempt. Reading a status or a result is retried freely, since reads cost nothing.
+- **Cost is recorded wherever it may occur.** `step-made` carries the cost. A refusal carries its reservation as cost, since fal "may still charge" a 422 that used GPU time, until billing events say otherwise.
+- **An output is a fact only once it is stored in assets.** Storing by content makes a repeat harmless.
 
 ## Alternatives
 
-- **Accept the crash window.** Rejected: it loses the person's money, bounded or not.
+- **Searching fal's request history for an unknown outcome.** Rejected after verification: unsound as described above. It stays in ADR-0009 as a later improvement.
 - **Resend on any doubt.** Rejected: it pays twice.
-- **Webhooks as the guarantee.** Rejected: a local prototype has no public address, and delivery stops when fal's stored result expires.
+- **Webhooks as the guarantee.** Rejected: a local prototype has no public address.
 
 ## Consequences
 
-- **The key must have access to fal's platform API.** If it does not, an unknown outcome waits for the person instead of resending.
-- **Finding a request costs a delay:** fal lists only finished requests, so an unknown attempt resolves after its request would have finished.
-- **A duplicate created by fal itself would still be billed,** but it is detected and shown.
+- **A crash in the moment between fal accepting a request and its id being stored leaves one part waiting for the person.** That moment is milliseconds in one local process; the money is never spent twice.
+- **No fal platform API access is needed for the guarantee.**

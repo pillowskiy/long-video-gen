@@ -17,14 +17,13 @@ How we split code: what lives together, what lives apart, and through what the p
 - **The library is built from components with behaviour,** each owning its rules:
   - the description of a film and its revisions;
   - the chunking strategies;
-  - the decider;
+  - the decisions and the scheduler;
   - the engine;
   - the codec;
   - the composer;
   - the flow.
-- **Its pure part runs in the browser too, and imports nothing that does I/O.**
 - **The library keeps no state of its own.** It takes a film's history and gives new events. What happens to them is the app's decision: storing, streaming, resuming.
-- **Rules are pure functions over values.** The flow is the only imperative loop: it runs work through the components and turns results into facts.
+- **Rules are pure functions over values,** and nothing in them does I/O. The flow is the only imperative loop: it runs work through the components and turns results into facts.
 - **The library depends on abstractions it declares, given by the app that composes it:**
   - what generates;
   - what decodes and encodes;
@@ -36,8 +35,8 @@ How we split code: what lives together, what lives apart, and through what the p
 
 **The apps.**
 
-- **The API** stores events, rebuilds films from them, serves HTTP and the event stream, and resumes work after a restart. Its routes identify the call and pass it on.
-- **The web** shows films and quotes revisions with the library's pure part.
+- **The API** stores events, rebuilds films from them, computes views and quotes, serves HTTP and the event stream, and resumes work after a restart. Its routes identify the call and pass it on.
+- **The web** shows what the API serves; it does not run the model.
 
 ## Tests
 

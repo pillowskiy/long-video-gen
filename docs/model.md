@@ -1,6 +1,6 @@
 # The model
 
-**Status:** agreed on 2026-11-25. The decisions behind it are ADR-0001 to ADR-0011, and the evidence is `investigate.md`. Questions still open are at the end.
+**Status:** agreed on 2026-11-25, simplified the same day after a cold review. The decisions behind it are ADR-0001 to ADR-0011, and the evidence is `investigate.md`. Questions still open are at the end.
 
 ## In short
 
@@ -8,41 +8,40 @@
 
 - **The description** is a bible, a storyboard and the selected takes.
 - **A step** is one generation or one local media operation. Its key is the hash of what it is made from.
-- **A step is made only once.** Rendering makes the steps the description needs and does not have yet. A revision changes the description, and the steps it no longer has are exactly what must be made again.
-- **Cost before anything runs.** The price of a render or of a fix is the price of the missing steps, known before it runs.
+- **A step is made only once.** Rendering makes the steps the description needs and does not have yet.
+- **A revision is a new version of the description.** The steps it no longer has are exactly what must be made again, and their price is known before anything runs.
 - **History in, events out.** Everything that happens is an event: a fact the library yields and the API stores. A film is rebuilt from its events.
-- **The analogy is a planner over a state file:** the description is the configuration, the quote is the plan with its price, the render is the apply, the events are the state.
 
 ## Concepts
 
-| Concept        | What it is                                                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Film**       | One idea turned into one video: its description, its profile and its history                                                         |
-| **Bible**      | What must not change: the look (style, mood, camera language) and the references                                                     |
-| **Reference**  | A character or a place, described in words and drawn as an image                                                                     |
-| **Storyboard** | Keyframes and segments in turn: K0 S1 K1 ... SN KN                                                                                   |
-| **Keyframe**   | A still moment the film passes through: place, light, pose, and the references it shows                                              |
-| **Segment**    | One continuous action of 5-15 s from the keyframe before it to the keyframe after it, with its camera move. A person calls it a part |
-| **Takes**      | The film's selection: which take of each part is chosen                                                                              |
-| **Step**       | One generation (draw, animate, extend, write) or one local operation (frame, trim, compose), with a key                              |
-| **Card**       | A model as the engine offers it: its endpoint, operation, limits, price and how it renders a request                                 |
-| **Strategy**   | How the storyboard is cut into steps and how parts continue each other: anchors, chain, extend                                       |
-| **Profile**    | A strategy with its cards and its policy (k, retakes, thresholds, concurrency): one testable hypothesis                              |
-| **Revision**   | A proposed change of the description, with its price and the parts it affects, before it is applied                                  |
-| **Quote**      | The price of the steps without outputs: certain, and likely with retakes                                                             |
-| **Budget**     | The cap the person approved for a render                                                                                             |
-| **Event**      | A resolved fact: a step sent, made or failed; a revision applied; a render halted                                                    |
+| Concept        | What it is                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Film**       | One idea turned into one video: its description, its profile and its history                                                                                             |
+| **Bible**      | What must not change: the look (style, mood, camera language) and the references                                                                                         |
+| **Reference**  | A character or a place, described in words and drawn as an image                                                                                                         |
+| **Storyboard** | Keyframes and segments in turn: K0 S1 K1 ... SN KN                                                                                                                       |
+| **Keyframe**   | A still moment the film passes through: place, light, pose, and the references it shows                                                                                  |
+| **Segment**    | One continuous action from the keyframe before it to the keyframe after it, with its camera move; 5-15 s in a film, within the card's limits. The screens call it a part |
+| **Takes**      | The selected take of each reference, keyframe and segment; part of the description                                                                                       |
+| **Step**       | One generation (draw, animate, write) or one local operation (frame, compose), with a key                                                                                |
+| **Card**       | A model as the engine offers it: its endpoint, operation, limits, price, and how it builds the endpoint's input from a request                                           |
+| **Strategy**   | How the storyboard becomes steps and how segments continue each other. Anchors first; chain and extend later                                                             |
+| **Profile**    | A strategy with its cards and settings: one testable configuration                                                                                                       |
+| **Revision**   | A new version of the description, with the parts it affects and its price, before it is applied                                                                          |
+| **Quote**      | The price of the steps without outputs, plus a stated allowance for retakes                                                                                              |
+| **Budget**     | The cap the person approved for a render                                                                                                                                 |
+| **Event**      | A fact: the description drafted or revised, a step sending, submitted, made, failed or unknown, a render halted                                                          |
 
 ## Rules
 
-1. **The person changes only the description.** Everything else is derived or recorded.
-2. **A step's key is the hash of its card, its structured request, its take and the keys of its inputs.** A key that has an output never runs again; an output is never overwritten.
-3. **The price of any change is the quote after it,** shown before it is applied.
-4. **No request is sent before its intent and reservation are stored.** Spent plus reserved never exceeds the budget.
-5. **A request is paid for at most once.** An unknown outcome is found at fal, never resent blindly.
+1. **The person changes only the description,** takes included. Everything else is derived or recorded.
+2. **A step's key is the hash of its card and version, its request, its take and the keys of its inputs.** Files enter at dispatch, not in the key, so every key of a new film is known before anything runs. A key that has an output never runs again; an output is never overwritten.
+3. **The price of any revision is the quote after it,** shown before it is applied.
+4. **No request is sent before its reservation is stored.** Spent plus reserved never exceeds the budget.
+5. **A request is paid for at most once.** An outcome we cannot confirm is held with its reservation and shown to the person, never resent automatically.
 6. **No transitions between parts.** A seam repairs a few frames at most.
-7. **A failed step holds back only what depends on it.**
-8. **Events are resolved deltas, never rewritten;** `evolve` applies them and decides nothing.
+7. **A failed step holds back only what depends on it.** A render goes as far as it can.
+8. **Events are facts, never rewritten.** `evolve` applies them and decides nothing.
 
 ## The description
 
@@ -55,7 +54,7 @@ type Film = {
   takes: Takes;
 };
 
-type Idea = { text: string; seconds: number; aspect: '16:9' | '9:16' | '1:1' };
+type Idea = { text: string; seconds: number; aspect: '16:9' | '9:16' | '1:1' }; // seconds of 45 or more, as the assignment asks
 type Bible = { look: Look; references: Reference[] };
 type Look = { style: string; mood: string; camera: string };
 type Reference = { id: ReferenceId; name: string; description: string };
@@ -64,23 +63,24 @@ type Storyboard = { keyframes: Keyframe[]; segments: Segment[] }; // segment i r
 type Keyframe = { id: KeyframeId; description: string; shows: ReferenceId[] };
 type Segment = { id: SegmentId; action: string; camera: string; seconds: number };
 
-type Takes = Record<PartId, number>; // absent means take 0
+type Takes = Record<ReferenceId | KeyframeId | SegmentId, number>; // absent means take 0
 ```
 
-The writer, an LLM call that is itself a step, drafts this from the idea:
+The writer, one structured LLM call that is itself a step, drafts the description from the idea. Its schema is these types and is checked at the edge. Its rules:
 
 - one continuous take;
 - one action per segment, phrased as a continuation;
 - keyframes as full frames at clean poses;
-- who appears in each keyframe.
+- who appears in each keyframe;
+- segment lengths within the card's limits, near the profile's recommended length.
 
-The person edits it as text before paying for anything else.
+The person reads and edits the description before paying for anything else. Any edit, whether to text, adding or removing a segment, a retake or selecting an earlier take, is a new version of it.
 
 ## From description to steps
 
-`compile(film, strategy, cards)` is pure and returns the steps in topological order. Each step has a key, a card, a structured request and its inputs.
+`compile(film, strategy, cards)` is pure and returns the steps in topological order. Each step has a key, a card, a request and its inputs.
 
-**anchors**
+**Anchors**, the strategy of the first version:
 
 | Part        | Step    | Operation       | Inputs                              |
 | ----------- | ------- | --------------- | ----------------------------------- |
@@ -89,28 +89,20 @@ The person edits it as text before paying for anything else.
 | segment s   | `seg:s` | animate         | `key` before and after; their `ref` |
 | the film    | `film`  | compose (local) | every `seg`, in order               |
 
-**chain:**
-
-- Only K0 is drawn; the other keyframes are words in a request ("ends with ...").
-- `seg:s1` comes from `key:K0`.
-- Each next `seg` comes from `frame:last(seg before)`, a local step.
-
-**extend:**
-
-- `seg:s1` as in chain.
-- Each next `seg` is an extend of `trim:tail(seg before)`, a local step that keeps the source within the model's limits.
-- The composer drops the repeated head.
-
 ```
-anchors:  ref ─► K0   K1   K2   K3
-                  \  / \  / \  /
-                   S1   S2   S3 ─► film
-
-chain:    ref ─► K0 ─► S1 ─► frame ─► S2 ─► frame ─► S3 ─► film
-extend:   ref ─► K0 ─► S1 ─► tail ─► S2 ─► tail ─► S3 ─► film
+ref ─► K0   K1   K2   K3
+        \  / \  / \  /
+         S1   S2   S3 ─► film
 ```
 
-A structured request carries no prompt string; the card renders it for its endpoint:
+**Later strategies plug into `compile`:**
+
+- **chain:** each segment starts from the last frame of the previous one;
+- **extend:** each segment continues the previous clip natively.
+
+They change only the shape of the steps and the composer's seam rule.
+
+A request names its inputs by key. At dispatch the flow substitutes the files the inputs made, and the card builds the endpoint's input:
 
 ```ts
 type AnimateRequest = {
@@ -119,9 +111,9 @@ type AnimateRequest = {
   look: Look;
   seconds: number;
   resolution: Resolution;
-  first?: Asset;
-  last?: Asset;
-  references: { name: string; image: Asset }[];
+  first?: Key;
+  last?: Key;
+  references: { name: string; image: Key }[];
 };
 
 type Card<Request> = {
@@ -129,153 +121,182 @@ type Card<Request> = {
   version: number;
   operation: Operation;
   limits: Limits; // seconds, resolutions, first and last frame, references
-  price(request: Request): Micros; // integer micro-dollars
+  price(request: Request): Micros; // integer micro-dollars, reference tokens included
+  toInput(request: Request, files: Files): EndpointInput;
 };
 ```
 
-A strategy declares what it needs (anchors: `animate` with first and last frames). A profile is checked against its cards when it is chosen.
-
-## The decider
+## Decisions and scheduling
 
 ```ts
-decide(command, state): FilmEvent[]     // rules: budget, limits, retries, gate, best-of-k
-evolve(state, event): FilmState         // applies a fact; decides nothing
-react(state, now): Work[]               // what must happen next
+decide(command, state): FilmEvent[]          // the person's commands: draft, revise, render, stop
+next(state, now): { events; work }           // the scheduler: reserves, retries, halts, all in one place
+evolve(state, event): FilmState              // applies a fact; decides nothing
 ```
+
+- **`decide` handles what the person asks for.** It checks a revision's `expectedVersion` and a render's budget.
+- **`next` holds every scheduling rule:**
+  - which ready steps to send, within concurrency and budget;
+  - when a transient failure is retried;
+  - when the render halts.
+
+  Its events reserve money (`step-sending`) or halt the render. Its work is to send, poll or make a local step.
+
+- **What the engine and the codec report is recorded directly as facts:** submitted, made, failed. Observations are not decisions, so they do not pass through `decide`.
 
 ```ts
 type Command =
   | { type: 'draft'; idea: Idea; profile: ProfileName }
-  | { type: 'revise'; changes: Change[]; expectedVersion: number }
+  | { type: 'revise'; description: Description; expectedVersion: number }
   | { type: 'render'; budget: Micros; until?: 'keyframes' }
-  | { type: 'stop' }
-  | { type: 'dispatch'; key: Key } // from react: a step is ready
-  | { type: 'accepted'; key: Key; attempt: number; requestId: string }
-  | { type: 'produced'; key: Key; attempt: number; output: Output; cost: Micros }
-  | { type: 'failed'; key: Key; attempt: number; kind: 'transient' | 'refused'; reason: Reason }
-  | { type: 'missing'; key: Key; attempt: number }; // find: the request never reached fal
+  | { type: 'stop' };
 
 type FilmEvent =
-  | {
-      type: 'drafted';
-      data: { idea: Idea; profile: ProfileName; bible: Bible; storyboard: Storyboard };
-    }
-  | { type: 'revised'; data: { changes: ResolvedChange[]; affects: PartId[]; quote: Quote } }
+  | { type: 'drafted'; data: { description: Description; profile: ProfileName } }
+  | { type: 'revised'; data: { description: Description; affects: StepKey[]; quote: Quote } }
   | { type: 'render-started'; data: { budget: Micros; until?: 'keyframes' } }
   | { type: 'step-sending'; data: { key: Key; attempt: number; reserved: Micros; at: string } }
   | { type: 'step-submitted'; data: { key: Key; attempt: number; requestId: string } }
   | { type: 'step-made'; data: { key: Key; attempt: number; output: Output; cost: Micros } }
   | {
       type: 'step-failed';
-      data: { key: Key; attempt: number; kind: 'transient' | 'refused'; reason: Reason };
+      data: {
+        key: Key;
+        attempt: number;
+        kind: 'transient' | 'refused' | 'broken';
+        reason: Reason;
+        cost: Micros;
+      };
     }
-  | { type: 'take-doubted'; data: { part: PartId; take: number; measures: Measures } }
-  | { type: 'take-selected'; data: { part: PartId; take: number; by: 'person' | 'gate' } }
-  | { type: 'render-halted'; data: { reason: 'budget' | 'refused' | 'stopped'; needs?: Micros } }
-  | { type: 'render-finished'; data: { video: Asset; spent: Micros } };
+  | { type: 'step-unknown'; data: { key: Key; attempt: number; reason: Reason } } // the POST's outcome cannot be confirmed
+  | { type: 'render-halted'; data: { reason: 'budget' | 'stopped'; needs?: Micros } };
 
 type Work =
-  | { do: 'dispatch'; step: Step } // becomes a command; decide reserves or halts
+  | { do: 'send'; step: Step; attempt: number } // only after its step-sending is stored
   | { do: 'poll'; step: Step; requestId: string }
-  | { do: 'find'; step: Step; attempt: number } // a sending without a request id
-  | { do: 'make'; step: Step }; // a local step: frame, trim, compose
+  | { do: 'make'; step: Step }; // local: frame, compose
 ```
 
 **A step's state is read from its events:**
 
-| State     | From                            | Next                                                       |
-| --------- | ------------------------------- | ---------------------------------------------------------- |
-| waiting   | derived: an input has no output | ready                                                      |
-| ready     | derived: inputs made, no event  | sending, if `decide` reserves it                           |
-| sending   | `step-sending`                  | submitted; or, after `find`, submitted or retried          |
-| submitted | `step-submitted`                | made or failed                                             |
-| failed    | `step-failed`: transient        | sending again after a backoff, up to a limit; then refused |
-| failed    | `step-failed`: refused          | nothing: the person revises, which makes a new key         |
-| made      | `step-made`                     | final                                                      |
+| State     | From                                                       | Next                                              |
+| --------- | ---------------------------------------------------------- | ------------------------------------------------- |
+| waiting   | derived: an input has no output                            | ready                                             |
+| ready     | derived: inputs made, no event                             | sending, if `next` reserves it                    |
+| sending   | `step-sending`                                             | submitted, refused, or unknown                    |
+| unknown   | `step-unknown`, or a previous flow's sending without an id | held with its reservation; the person decides     |
+| submitted | `step-submitted`                                           | made or failed                                    |
+| failed    | `step-failed`: transient                                   | sending again after a backoff, up to a limit      |
+| failed    | `step-failed`: refused or broken                           | nothing: the person revises or retakes, a new key |
+| made      | `step-made`                                                | final                                             |
+
+A render ends when nothing is in flight and nothing is ready. The view then shows what was made, and what is held, refused or broken.
 
 ## The flow
 
 ```ts
-async function* render(state, { budget, until, signal }): AsyncIterable<FilmEvent> {
-  // yields decide(render); then, until finished, halted or aborted:
-  //   for each work in react(state, now), run it through engine, codec or composer,
-  //   pass its result to decide as a command, yield each event and evolve the state
-}
+async function* render(state, { budget, until, signal }): AsyncIterable<FilmEvent>
 ```
 
-- **Write-ahead by construction.** A yielded event is stored by the consumer before it pulls the next. The flow sends a request only after its `step-sending` has been pulled past, so no effect happens before its fact is stored.
-- **Parallel work, ordered events.** Independent steps run at once. Their results come back as commands one at a time, so events have one order.
-- **Restart.** The API rebuilds the state from history and starts the flow; `react` sees submitted requests to poll and sending ones to find.
+- **The flow is the only imperative loop.** It runs `next`, yields its events, performs its work through the engine and the codec, yields what they report, and evolves its state.
+- **Write-ahead, with its discipline.** A script confirmed that an async generator resumes only when its consumer pulls, while promises already in flight keep running. So:
+  - a paid request starts only in the generator's body, right after the yield of its `step-sending`;
+  - promises in flight only return results, which come back through the body;
+  - the consumer stores each event before pulling the next one, with no read-ahead and no concurrent `next()`; a buffering stream adapter, an unawaited store or a second reader each break this.
+
+  A test with a slow consumer pins the contract: no request is sent while its event is unstored.
+
+- **Parallel work, ordered events.** Independent steps run at once. Their results come back one at a time, so events have one order.
+- **Restart.** The API rebuilds the state from history and starts the flow. Submitted requests are polled by their id; a sending without an id is held as unknown.
 - **Stop or revise during a render.** The API aborts the flow, stores the revision and starts it again. Submitted requests stay in history and are polled by the new flow.
 - **Progress is a signal, not an event.** Queue positions and logs are published for the person, never stored.
 
 ## Paying at most once
 
-| Moment                                | What protects the money                                                               |
-| ------------------------------------- | ------------------------------------------------------------------------------------- |
-| Before the POST                       | `step-sending` with the reservation is stored; the budget sees it                     |
-| The POST                              | sent once, without the client's automatic retry                                       |
-| Crash or lost response after the POST | `react` asks the engine to find the request at fal by endpoint, time window and input |
-| Found                                 | adopted as submitted, polled by its id                                                |
-| Absent after the window               | the attempt never reached fal; it may be sent again                                   |
-| Result                                | stored in assets, then `step-made`; storing by content makes a repeat harmless        |
+| Moment                                                               | What protects the money                                                                             |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Before the POST                                                      | `step-sending` with the reservation is stored; the budget sees it                                   |
+| The POST                                                             | sent once, as a plain request without the client's automatic retry, with fallback routing off       |
+| 2xx with a request id                                                | `step-submitted`; polled by that id, also after a restart                                           |
+| 400, 401, 403, 404, 413, 422                                         | `step-failed: refused`; not accepted. A 422 may still be charged, so its reservation counts as cost |
+| Timeout, reset, any other status, or a crash before the id is stored | `step-unknown`: the reservation holds, the person decides, nothing is resent                        |
+| A 5xx during execution                                               | not billed; `step-failed: transient`, retried as a new attempt                                      |
+| Result                                                               | stored in assets, then `step-made`; storing by content makes a repeat harmless                      |
 
 ## Quality
 
-- **Requests are deterministic.** The seed comes from the key, prompt expansion is off, and the card pins endpoint and resolution.
-- **A made clip is measured by the codec:**
-  - its first and last frame against the frames it was meant to meet;
+- **Requests are deterministic.**
+  - The seed comes from the key, and every card a profile uses takes a seed.
+  - Prompt expansion is off, including extend's `enable_prompt_expansion`, which defaults to on.
+  - Fallback routing is off.
+  - The card pins endpoint and resolution.
+- **A made clip is measured by the codec, and the measures are shown on its part as flags:**
+  - its first and last frame against the keyframes it was meant to meet;
   - the seam step relative to the clip's own frame-to-frame differences;
   - freezes and length.
-- **`decide` judges the clip with the profile's thresholds.** A doubtful clip is retaken within the profile's limit and the budget, and the best-scoring take is selected.
-- **Best of k is a profile setting.** With a pass rate p from the evals, a part is good with probability `1 - (1 - p)^k`, and the quote prices it.
+- **Retries are automatic only for transient failures.** A retake is the person's decision, made with the flags in front of them.
+- **Automatic retakes and best of k wait for the measures to be calibrated on real clips** (ADR-0009).
 
 ## The composer
 
 The composer joins the selected clips of the film into one video through the codec:
 
-1. It normalises each clip once: size, fps, pixel format, colour tags, timebase, every frame a keyframe.
-2. It treats each seam by its strategy:
-   - anchors and chain drop the duplicated first frame;
-   - extend drops the repeated head, found by aligning the clips.
-3. It repairs a seam only when the measures ask for it: a colour gain ramp, or a blend of at most 6 frames where motion is low.
-4. It keeps native audio with a short crossfade at seams.
-5. It encodes once. The output carries the frame where each segment starts.
+1. It normalises each clip once: size, fps, pixel format, colour tags, timebase. Trims use the `trim` filter, which is frame-accurate on any input.
+2. It trims each clip to the frame closest to its end keyframe, since a model may run past the requested length (H3 Max by up to 0.7 s).
+3. It drops the duplicated first frame of each later clip, which repeats the shared keyframe.
+4. It repairs a seam only when the measures ask for it: a colour gain ramp, or a blend of at most 6 frames where motion is low.
+5. It handles audio by the profile's setting, decided on the first real film: native sound with a short crossfade at seams, or one track laid over the whole cut.
+6. It encodes once. The output carries the frame where each segment starts.
 
 ## Revisions and what they cost
 
 ```ts
 const film = studio.film(history);
-const revision = film.revise(rewrite('s3', { action }), redraw('k3', { description }));
-revision.affects; // parts whose steps change
-revision.quote(); // their price, before anything is applied
+const revision = film.revise(description, expectedVersion);
+revision.affects; // the steps whose keys changed
+revision.quote; // their price, before anything is applied
 revision.events; // what the API stores to apply it
 ```
 
-What a change makes again follows from the keys:
+The screens offer the actions; each one produces a new description:
 
-| Change                      | anchors                                    | chain and extend                             |
-| --------------------------- | ------------------------------------------ | -------------------------------------------- |
-| Retake or rewrite segment i | S(i)                                       | S(i) to S(N)                                 |
-| Redraw keyframe i           | K(i), S(i), S(i+1)                         | S(i) to S(N)                                 |
-| Insert a segment after i    | a keyframe and 2 clips                     | the new clip and every one after             |
-| Remove segment i            | S(i+1)                                     | S(i+1) to S(N)                               |
-| Edit a reference            | the keyframes that show it, their segments | everything after the first use               |
-| Select an earlier take      | nothing                                    | nothing, if its successors were made from it |
+- rewrite;
+- redraw;
+- retake (the next take of a part);
+- select an earlier take;
+- insert a segment;
+- remove a segment.
+
+What it makes again follows from the keys:
+
+| Change                      | Made again (anchors)                                  |
+| --------------------------- | ----------------------------------------------------- |
+| Retake or rewrite segment i | S(i)                                                  |
+| Redraw keyframe i           | K(i), S(i), S(i+1)                                    |
+| Insert a segment after i    | a new keyframe and two clips                          |
+| Remove segment i            | S(i+1), now starting at K(i-1)                        |
+| Edit a reference            | the keyframes that show it and their segments         |
+| Select an earlier take      | nothing, if what was made from that take still exists |
 
 ## Money
 
-- **Prices come from the cards** in integer micro-dollars. Unit prices can be refreshed from fal's pricing API.
-- **A quote has two lines:** the certain price of the missing steps, and the likely price with retakes at the measured share.
-- **Reservations and spend are folded from events, never counted.** Spend reads the costs of `step-made`; reservations read the prices of `step-sending` and `step-submitted`. Real per-request cost can be read from fal's billing events when the key allows.
+- **Prices come from the cards** in integer micro-dollars. On H3 Max the first and end frames count toward the 4,096 included reference tokens, so the card's price counts tokens. Unit prices can be refreshed from fal's pricing API.
+- **A quote has two lines:**
+  - the certain price of the missing steps;
+  - an allowance for retakes, stated as an assumption: about one retake in three parts, until real runs measure it.
+- **Reservations and spend are folded from events, never counted.** For every real run, what was quoted is compared with what fal billed; that comparison gives the README its cost of a minute.
 
 ## Data formats
 
-- **A library event is `{ type, data }`.** It is a resolved delta, self-sufficient for `evolve`, and never a snapshot.
-- **The API adds its own envelope:** stream, version, id, recorded time.
-- **The browser receives `view(state)` at version N,** then events over SSE with the version as id. It applies them with the same `evolve`, resumes with `Last-Event-ID`, and fetches a new snapshot on a gap.
-- **Values are JSON-safe:** micro-dollars, ISO-8601 UTC, integer milliseconds or frames, and assets by hash, never by URL.
-- **Stored events are never rewritten.** New fields are optional; an incompatible change is a new type read through `readEvent`.
+- **A library event is `{ type, data }`:** a fact with everything `evolve` needs, values JSON-safe and exact:
+  - money in integer micro-dollars;
+  - time in ISO-8601 UTC;
+  - durations in integer milliseconds or frames;
+  - files as asset hashes, never URLs.
+- **The API adds its envelope:** stream, version, id, recorded time.
+- **The API computes `view(state)` and the quotes of revisions.** It sends the view to the browser and pushes updates over SSE, so the person watches a render as it happens. The browser shows; it does not run the model.
+- **Commands carry `expectedVersion`.** A revision quoted on an older version gets a fresh quote instead of being applied.
+- **Stored events are never rewritten.** Upcasting old formats arrives the first time a stored format changes.
 
 ## The library and the API
 
@@ -289,45 +310,71 @@ const studio = createStudio({
 for await (const event of studio.draft({ idea, profile })) await events.append(id, event);
 
 const film = studio.film(await events.load(id));
-film.quote();
 
 for await (const event of film.render({ budget, until: 'keyframes', signal })) {
   await events.append(id, event);
-  stream.publish(id, event);
+  stream.publish(id, film.view());
 }
 ```
 
-| The library (`@long-video/studio`)                              | The API                                                              |
-| --------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Description, revisions, strategies, keys, quote                 | Stores events per film with an expected version                      |
-| `decide`, `evolve`, `react`, `view` (pure, also in the browser) | Rebuilds films from events; serves views and the event stream        |
-| Engine (fal), codec (ffmpeg), composer, the flow                | Resumes unfinished renders on start; stops and restarts on revision  |
-| Depends on an engine, a codec and assets, given by the app      | Serves HTTP and files; validates commands with the library's schemas |
+| The library (`@long-video/studio`)                                  | The API                                                              |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| The description and its revisions, anchors, keys, the quote, `view` | Stores events per film with an expected version                      |
+| `decide`, `next`, `evolve`                                          | Rebuilds films from events; serves views, quotes and the SSE stream  |
+| The engine (fal), the codec (ffmpeg), the composer, the flow        | Resumes unfinished renders on start; stops and restarts on revision  |
+| Depends on an engine, a codec and assets, given by the app          | Serves HTTP and files; validates commands with the library's schemas |
 
 ## Left out of the first version
 
-ADR-0009 lists what the first version deliberately does without, and where each would plug in:
+ADR-0009 lists what the first version does without, and where each would plug in:
 
 - a workflow engine and a job queue;
 - a DI container;
 - several API instances;
 - auth and hosting;
 - webhooks;
+- searching fal for an unknown request;
+- automatic retakes and best of k;
+- chain and extend;
 - an agentic planner;
 - an LLM or VLM judge;
 - identity embeddings;
+- the model in the browser;
+- upcasters;
 - sweeping unused outputs.
 
-None of them changes the model: each lands in the API, in the writer step, or as a new source of measures that `decide` reads.
+None of them changes the model.
+
+## The first slice
+
+The order that delivers every line of the assignment first:
+
+1. **The writer.** Idea to description, checked by its schema, edited by the person as text, tried on 5 ideas.
+2. **Anchors, keys and cards.** The quote: the certain price and the stated retake allowance.
+3. **The flow.**
+   - Reserve, POST once, store the id, poll, download, made.
+   - Halt on the budget; hold the unknown; stop at keyframes when asked.
+4. **The composer:** normalise, trim the overrun, drop the duplicated seam frame, audio, encode once.
+5. **A small API and one page.**
+   - The idea, then the storyboard with its quote, then the keyframes, then the render with each part's state, then the film.
+   - On every part: retake or edit, priced before applying.
+6. **Tests:**
+   - decisions given/when/then;
+   - `compile` and incremental-equals-from-scratch;
+   - budget and restart on a fake engine;
+   - the slow consumer;
+   - one ffmpeg scenario from idea to film.
+7. **Real runs:** the checks of cents, then a smoke run, then the first film, then the other two with a recording of one fix.
+
+The README with the measured cost of a minute, the trade-offs, and "before production" from ADR-0009 closes the slice.
 
 ## Open questions
 
-- **The writer.** Which LLM on fal drafts the description (fal's `openrouter/router` offers structured output, priced by tokens), and the exact schema of its answer.
-- **Unverified, checked first with runs of cents (ADR-0011):**
+- **The writer:** which LLM through fal's `openrouter/router` and the exact prompt. Settled first, by running it on 5 ideas, for cents.
+- **Audio:** native sound with crossfades, or one track over the cut. Decided by listening to the first real film.
+- **The film's keyframe card:** an edit card with a seed, chosen by looking at the first keyframes.
+- **Unverified, checked with runs of cents:**
   - Does H3 reproduce a clip from the same seed?
-  - Is the repeated head of an extend billed?
-  - Is a 422 refusal billed?
-  - Does the assignment's key reach fal's platform API?
-- **The screens.** `investigate.md` §7 lists the patterns found; the flow is agreed with the web slice.
-
-Settled since: the model per purpose and the recommended settings (ADR-0010), and how real runs are spent and recorded (ADR-0011).
+  - Does the key read fal's billing events, for the real cost of a request?
+- **The submission:** where the finished videos live beside the repository link.
+- **The screens:** `investigate.md` §7 lists the patterns found; the flow is agreed with the web slice.

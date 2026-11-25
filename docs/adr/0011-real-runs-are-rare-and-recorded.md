@@ -1,43 +1,44 @@
-# ADR-0011. Real runs are rare and recorded
+# ADR-0011. Real runs are rare, recorded, and checked against the bill
 
-- **Status:** accepted, 2026-11-25
+- **Status:** accepted, 2026-11-25; amended the same day after review (real clips become fixtures; the full recorded engine dropped)
 - **Sources:** ADR-0005, ADR-0008, ADR-0010; `TESTING.md`
 
 ## Context
 
-The budget is $150 and generation is not deterministic. Running real fal often would spend the budget on watching the same machinery work, and its results would still change from run to run. Everything we write is deterministic, given its inputs: keys, quotes, decisions, the composer and the measures. Only the engine's outputs are not.
+The budget is $150 and generation is not deterministic. Running real fal often would spend money watching the same machinery work, and its results would still change from run to run. Everything we write is deterministic given its inputs: keys, quotes, decisions, scheduling, the composer and the measures. Only the engine's outputs are not, and only the composer and the measures read them.
 
 ## Decision
 
 - **A real run is rare and has a purpose:**
+  - a check of cents answers one question;
   - a smoke run proves the endpoints;
-  - an eval compares hypotheses;
+  - an eval compares cards;
   - a film is a deliverable.
-- **Every real run is recorded:**
-  - the requests sent;
-  - the responses;
-  - the files that came back;
-  - the events.
-
-  A recorded engine replays them, so the composer, the measures, the decider and the flow are tested on real, non-deterministic outputs as often as we like, for free.
-
+- **Every real run keeps its clips and images.** A few of them, short and small, become fixtures. The composer and the measures are tested on real outputs with eased endings, colour shifts and missed frames as often as we like, for free.
+- **Every real run reports what was quoted against what fal billed.** That gives the README its cost of a minute.
 - **Spending follows the order that buys the most certainty first:**
   1. the checks of cents:
+     - the writer on 5 ideas;
      - seed reproducibility;
-     - billing of an extend's repeated head;
      - billing of a refusal;
-     - access to the request history;
+     - access to billing events;
   2. smoke runs;
-  3. evals at short segments;
+  3. evals on short films;
   4. the films.
-- **Non-determinism stays in the model,** in the gate, best of k and the retake share. It is never assumed away by the tests.
+- **A person scores every delivered film on a five-point rubric:**
+  - identity;
+  - style;
+  - seams;
+  - story;
+  - audio.
 
 ## Alternatives
 
-- **Real fal in every test run.** Rejected: it spends money on what a recording proves, and its results flake.
-- **Only a synthetic fake engine.** Rejected: the composer and the gate would never meet a real clip's colour shifts, eased endings and missed frames.
+- **Real fal in every test run.** Rejected: it spends money on what a fixture proves, and its results flake.
+- **Recording and replaying whole runs through a recorded engine.** Rejected after review: decisions and scheduling never read pixels, so fixtures for the composer and the measures cover what a replay would.
+- **Only a synthetic fake engine.** Rejected: the composer would never meet a real clip.
 
 ## Consequences
 
-- **Recordings are committed as fixtures, with the files kept small (short, low resolution).** A model change or a new card needs a new recording.
-- **Scenarios of non-determinism beyond what was recorded are not covered,** and the evals and the gate carry that risk.
+- **Fixtures are committed and kept small.** A new card or model needs new ones.
+- **Non-determinism beyond what was recorded is not covered by tests.** The flags, the person and the evals carry that risk.

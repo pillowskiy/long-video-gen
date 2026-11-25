@@ -1,38 +1,46 @@
-# ADR-0008. Stable results: deterministic requests, best of k, empirical gates
+# ADR-0008. Stable results: deterministic requests, measures as flags
 
-- **Status:** accepted, 2026-11-25
-- **Sources:** `docs/investigate.md` §2-3 (pass rates, best-of-k in ViMax and AniMaker, VLM limits); fal schemas (`seed`, `prompt_expansion_mode`)
+- **Status:** accepted, 2026-11-25; amended the same day after review and verification (automatic retakes and best of k deferred; cards must take a seed)
+- **Sources:** `docs/investigate.md` §2-4; fal schemas (`seed`, `prompt_expansion_mode`, `enable_prompt_expansion`)
 
 ## Context
 
-A generated clip is a sample. The same request can come back good or bad, and about one part in three needs another take. A person cannot be promised a perfect clip, but can be given a result whose quality and cost are predictable. Quality thresholds cannot be derived from documentation; they come from measuring real runs, and they will shift with every hypothesis.
+A generated clip is a sample. The same request can come back good or bad, and about one part in three needs another take. A person cannot be promised a perfect clip, but can be given a predictable process.
+
+Review found the first design's automatic gate premature:
+
+- thresholds calibrated by evals that five days and $150 cannot make strong;
+- automatic retakes that spend money on false alarms;
+- best of k that stays at k = 1.
+
+Pixel measures do not see what most often makes a clip bad: the wrong action, a face that morphs.
 
 ## Decision
 
 - **Requests are deterministic.**
-  - The seed is derived from the step's key.
-  - Prompt expansion is off.
+  - The seed is derived from the key.
+  - Prompt expansion is off (`prompt_expansion_mode: disabled`, and `enable_prompt_expansion: false` on extend).
+  - Fallback routing is off.
   - A card pins its endpoint and resolution.
+  - A card used by a profile must take a seed.
 
-  The same key sends the same request, which makes a film reproducible, a lost request recognisable at fal, and evals comparable on equal seeds.
+  The same key sends the same request: a film is reproducible, and profiles compare on equal seeds.
 
-- **Stability is a profile setting, best of k.** Each part is generated k times and the best-scoring take is selected. With a pass rate p measured by the evals, the chance of a good part is `1 - (1 - p)^k`, and the quote shows the price of that choice before the render.
-- **A made clip is measured and judged by a gate:**
-  - fidelity to its first and last frame;
+- **A made clip is measured by the codec, and the measures are shown on its part as flags:**
+  - its first and last frame against its keyframes;
   - the seam step against the clip's own frame-to-frame baseline;
   - freezes;
   - length.
-
-  A doubtful clip is retaken within the profile's limit and the budget. The person sees which parts were doubted and why, and has the last word.
-
-- **Thresholds, k and the retake share are empirical parameters of the profile,** calibrated by evals and expected to change with each hypothesis.
+- **Retries are automatic only for transient failures.** A retake is the person's decision, made with the flags in front of them.
+- **The quote states its retake allowance as an assumption,** about one retake in three parts, until real runs measure it.
+- **Automatic retakes, best of k and calibrated thresholds wait in ADR-0009.** They become profile settings once real clips have been measured and labelled.
 
 ## Alternatives
 
-- **Rely on retakes by hand.** Rejected: the person would watch failures a free measure could catch, and the cost would not be predictable.
-- **A VLM judge now.** Deferred: it costs per clip, and its strength (identity, narrative) is not where seams fail. It is a later level of the same gate.
+- **An automatic gate with retakes now.** Rejected after review: uncalibrated thresholds would spend the person's money on false alarms.
+- **A VLM judge now.** Deferred: it costs per clip and is weak on fine motion.
 
 ## Consequences
 
-- **Whether H3 reproduces a clip from the same seed is not verified yet.** It is checked with two identical short requests before the evals; if it does not, reproducibility weakens, but finding lost requests still works through the stored input.
-- **Best of k multiplies the cost of a part by k.** It is the person's choice, priced upfront.
+- **Whether H3 reproduces a clip from the same seed is not verified yet.** It is checked with two identical short requests.
+- **Seedream 5 Flash edit has no seed field, so it is not used.** Image cards are chosen among those that take one (ADR-0010).

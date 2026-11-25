@@ -7,7 +7,7 @@ One idea in, one continuous long video out. Video models make 5-15 s at a time; 
 ## Read in this order
 
 1. `docs/philosophy.md`: what we build and the principles behind it.
-2. `docs/model.md`: the model. The description of a film, how it becomes steps, the decider and the flow, paying at most once, revisions and what they cost, the data formats, open questions.
+2. `docs/model.md`: the model. The description of a film, how it becomes steps, decisions and scheduling, the flow, paying at most once, revisions and what they cost, the data formats, the first slice, open questions.
 3. `docs/adr/`: each agreed decision with its alternatives and consequences.
 4. `docs/investigate.md`: the evidence. The task line by line, what breaks when clips are joined, how products and research do it, what fal offers, what a minute and a test run cost, the hypotheses, how products present the workflow.
 5. `ARCHITECTURE.md` and `TESTING.md`: how the code is split and how it is tested.
