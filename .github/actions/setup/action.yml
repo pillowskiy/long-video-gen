@@ -1,0 +1,10 @@
+name: Set up
+description: Node and pnpm from package.json, with the locked dependencies.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      with:
+        require-lockfile: true
+        cache: true

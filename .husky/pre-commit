@@ -1,0 +1,2 @@
+pnpm check:secrets
+pnpm exec lint-staged

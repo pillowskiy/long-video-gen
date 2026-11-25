@@ -1,0 +1,17 @@
+name: Main
+
+# A merge verifies the exact commit with the same gate, scenarios shuffled.
+# Publishing the application image joins here once the apps are approved and exist.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    uses: ./.github/workflows/ci.yml
+    with:
+      shuffle: true

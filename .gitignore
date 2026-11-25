@@ -1,0 +1,17 @@
+node_modules/
+# Agents' worktrees live inside the main checkout.
+.claude/worktrees/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# The fal key and any local overrides stay on the machine; only the example is tracked.
+.env*
+*.env
+!.env.example
+*.pem
+*.key
+
+# Generated media and the local database: blobs are content-addressed and can be regenerated or re-fetched.
+.data/

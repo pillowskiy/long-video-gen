@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+dist/
+.claude/
+.data/
+evals/reports/
+*.pdf

@@ -1,0 +1,47 @@
+{
+  "name": "long-video",
+  "version": "0.0.0",
+  "private": true,
+  "description": "One idea in, one continuous long video out: short generated parts joined without visible seams.",
+  "type": "module",
+  "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=24.15 <25"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.21.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "pnpm --recursive --parallel typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm check:code && pnpm test",
+    "check:code": "pnpm format:check && pnpm lint && pnpm check:boundaries && pnpm typecheck",
+    "check:boundaries": "depcruise . --config .dependency-cruiser.cjs",
+    "check:secrets": "node tools/checks/secrets.mjs",
+    "check:size": "node tools/checks/size.mjs",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.2.3",
+    "@commitlint/config-conventional": "21.2.3",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.13.6",
+    "dependency-cruiser": "18.7.0",
+    "eslint": "10.11.0",
+    "eslint-plugin-simple-import-sort": "14.0.0",
+    "globals": "17.12.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.5.1",
+    "prettier": "3.9.8",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.70.1",
+    "vitest": "5.0.5"
+  }
+}
