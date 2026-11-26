@@ -18,21 +18,21 @@ Several well-known pieces of mature systems are tempting around it, and each wou
 
 ## Decision
 
-| Left out                                       | Why the first version does without it                                             | Where it plugs in later                                                               |
-| ---------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Workflow engine (Temporal, Inngest, Restate)   | The history of events and the flow already resume a render after any stop         | Nowhere in the library; an app could run a flow inside one if it ever needed to       |
-| Job queue                                      | fal queues and retries requests itself; one flow runs per film                    | The API, to hand flows to workers when there is more than one process                 |
-| DI container                                   | Three dependencies are a record passed to `createStudio`, checked by the compiler | Nothing to plug: a new dependency is a new field of the record                        |
-| Several API instances, leases on films         | One process serves the prototype; one film's events have one writer               | The API takes a lease on a film before running its flow                               |
-| Auth, accounts, hosting beyond a local compose | A local demo for one person                                                       | The API and its deployment                                                            |
-| Webhooks                                       | A local demo has no public address; the guarantee never depends on them           | The engine, as a faster path to the same facts                                        |
-| Searching fal for an unknown request           | Unsound as first designed; the unknown is held for the person instead             | The engine, with an explicit start timeout, a time window and the attempt in the seed |
-| Automatic retakes, best of k, calibrated gates | Thresholds need real labelled clips; false alarms spend money                     | `next`, as profile settings over the measures                                         |
-| Chain and extend strategies                    | Each needs its own seam rule; anchors first                                       | `compile` and the composer's seam rule                                                |
-| An agentic planner                             | One structured call drafts the description, and the person edits it               | The writer step: a planner yields the same description                                |
-| An LLM or VLM judge; identity embeddings       | Pixel measures cover seams; judges cost per clip and need calibration             | A new source of measures after `step-made`                                            |
-| The model in the browser; upcasters            | The API serves views and quotes; no stored format has changed yet                 | A second entry point; `readEvent` when a format changes                               |
-| Sweeping outputs nothing refers to             | Storage at prototype scale is small                                               | A job over assets that keeps every hash some history still refers to                  |
+| Left out                                       | Why the first version does without it                                           | Where it plugs in later                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Workflow engine (Temporal, Inngest, Restate)   | The history of events and the flow already resume a render after any stop       | Nowhere in the library; an app could run a flow inside one if it ever needed to       |
+| Job queue                                      | fal queues and retries requests itself; one flow runs per film                  | The API, to hand flows to workers when there is more than one process                 |
+| DI container                                   | Three dependencies are a record passed to `new Studio`, checked by the compiler | Nothing to plug: a new dependency is a new field of the record                        |
+| Several API instances, leases on films         | One process serves the prototype; one film's events have one writer             | The API takes a lease on a film before running its flow                               |
+| Auth, accounts, hosting beyond a local compose | A local demo for one person                                                     | The API and its deployment                                                            |
+| Webhooks                                       | A local demo has no public address; the guarantee never depends on them         | The engine, as a faster path to the same facts                                        |
+| Searching fal for an unknown request           | Unsound as first designed; the unknown is held for the person instead           | The engine, with an explicit start timeout, a time window and the attempt in the seed |
+| Automatic retakes, best of k, calibrated gates | Thresholds need real labelled clips; false alarms spend money                   | `next`, as profile settings over the measures                                         |
+| Chain and extend strategies                    | Each needs its own seam rule; anchors first                                     | `compile` and the composer's seam rule                                                |
+| An agentic planner                             | One structured call drafts the description, and the person edits it             | The writer step: a planner yields the same description                                |
+| An LLM or VLM judge; identity embeddings       | Pixel measures cover seams; judges cost per clip and need calibration           | A new source of measures after `step-made`                                            |
+| The model in the browser; upcasters            | The API serves views and quotes; no stored format has changed yet               | A second entry point; `readEvent` when a format changes                               |
+| Sweeping outputs nothing refers to             | Storage at prototype scale is small                                             | A job over assets that keeps every hash some history still refers to                  |
 
 ## Alternatives
 

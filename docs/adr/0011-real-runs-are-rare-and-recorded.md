@@ -12,7 +12,7 @@ The budget is $150 and generation is not deterministic. Running real fal often w
 - **A real run is rare and has a purpose:**
   - a check of cents answers one question;
   - a smoke run proves the endpoints;
-  - an eval compares cards;
+  - an eval compares models;
   - a film is a deliverable.
 - **Every real run keeps its clips and images.** A few of them, short and small, become fixtures. The composer and the measures are tested on real outputs with eased endings, colour shifts and missed frames as often as we like, for free.
 - **Every real run reports what was quoted against what fal billed.** That gives the README its cost of a minute.
@@ -40,5 +40,5 @@ The budget is $150 and generation is not deterministic. Running real fal often w
 
 ## Consequences
 
-- **Fixtures are committed and kept small.** A new card or model needs new ones.
+- **Fixtures are committed and kept small.** A new model needs new ones.
 - **Non-determinism beyond what was recorded is not covered by tests.** The flags, the person and the evals carry that risk.

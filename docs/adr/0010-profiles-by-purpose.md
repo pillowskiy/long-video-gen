@@ -1,11 +1,11 @@
 # ADR-0010. Profiles by purpose, not one default model
 
-- **Status:** accepted, 2026-11-25; amended the same day after review and verification (image cards with a seed; anchors-only smoke; the reference-token limit)
+- **Status:** accepted, 2026-11-25; amended the same day after review and verification (image models with a seed; anchors-only smoke; the reference-token limit)
 - **Sources:** `docs/investigate.md` §4-5; ADR-0003, ADR-0008
 
 ## Context
 
-There is no single best model: the right card depends on what a run is for.
+There is no single best model: the right model depends on what a run is for.
 
 - **A plumbing check** needs the real endpoints at the lowest price.
 - **A comparison** needs the behaviour the films will have.
@@ -15,29 +15,29 @@ There is no single best model: the right card depends on what a run is for.
 
 Verification added three constraints:
 
-- image cards must take a seed (ADR-0008);
-- a reference image is drawn from text, so it needs a text-to-image card, not an edit card;
+- image models must take a seed (ADR-0008);
+- a reference image is drawn from text, so it needs a text-to-image model, not an edit model;
 - on H3 Max, the first and end frames count toward the 4,096 reference tokens included in the price. At 16:9 768p, two frames and two square references come to 4,064 tokens.
 
 ## Decision
 
-- **A profile is chosen by purpose.** Each profile names its cards and settings:
+- **A profile is chosen by purpose.** Each profile names its models and settings:
 
-  | Profile | For                                | Video card                  | Resolution | Segments                    | References and keyframes                                                  |
-  | ------- | ---------------------------------- | --------------------------- | ---------- | --------------------------- | ------------------------------------------------------------------------- |
-  | `smoke` | The real endpoints work end to end | H3 Max Turbo image-to-video | 480p       | two of about 1 s, a fixture | FLUX 2 Flash, and FLUX 2 Flash edit                                       |
-  | `eval`  | Comparing cards on short films     | The card being compared     | 768p       | three of about 4 s          | FLUX 2 Flash, and FLUX 2 Flash edit                                       |
-  | `film`  | The finished videos                | H3 Max reference-to-video   | 768p       | written, near 10 s          | FLUX 2 Flash, and an edit card with a seed, chosen on the first keyframes |
+  | Profile | For                                | Video model                 | Height | Segments                    | References and keyframes                                                   |
+  | ------- | ---------------------------------- | --------------------------- | ------ | --------------------------- | -------------------------------------------------------------------------- |
+  | `smoke` | The real endpoints work end to end | H3 Max Turbo image-to-video | 480 px | two of about 1 s, a fixture | FLUX 2 Flash, and FLUX 2 Flash edit                                        |
+  | `eval`  | Comparing models on short films    | The model being compared    | 768 px | three of about 4 s          | FLUX 2 Flash, and FLUX 2 Flash edit                                        |
+  | `film`  | The finished videos                | H3 Max reference-to-video   | 768 px | written, near 10 s          | FLUX 2 Flash, and an edit model with a seed, chosen on the first keyframes |
 
 - **The smoke run uses a small fixture description, not the writer.** A writer asked for 45 s or more cannot produce two segments of a second.
 - **Recommended settings, not constants:**
-  - segments near 10 s, which the writer aims for within the card's limits;
+  - segments near 10 s, which the writer aims for within the model's limits;
   - native audio with a short crossfade until the first film is heard;
   - at most two references per segment on H3 Max, so the price stays within the included tokens.
 
-  The card's price function counts reference tokens either way.
+  The model's price function counts reference tokens either way.
 
-- **The film profile starts with H3 Max reference-to-video.** It is the one card that promises exact first and end frames while taking references. Official H3 image-to-video, the model the assignment names, is compared to it with the `eval` profile.
+- **The film profile starts with H3 Max reference-to-video.** It is the one model that promises exact first and end frames while taking references. Official H3 image-to-video, the model the assignment names, is compared to it with the `eval` profile.
 
 ## Alternatives
 

@@ -1,4 +1,4 @@
-# ADR-0002. The description of a film stays pure; model cards build inputs
+# ADR-0002. The description of a film stays pure; models build inputs
 
 - **Status:** accepted, 2026-11-25; amended the same day after review (requests name inputs by key)
 - **Sources:** `docs/model.md`, "The description"; fal schemas of `minimax/h3/image-to-video` and `minimax/h3-max/reference-to-video`
@@ -14,7 +14,7 @@ Consistency needs a bible: who the characters are, where things happen, how the 
   - The storyboard alternates keyframes and segments: K0 S1 K1 ... SN KN.
   - A keyframe names the references it shows.
 - **Takes are the description's selection:** which take of each reference, keyframe and segment is chosen. A reference, keyframe or segment never carries a take number itself.
-- **The library builds a structured request per step:** action, camera, look, seconds, and its first frame, last frame and references, named by the keys of the steps that make them. At dispatch the files those steps made are substituted, and the model card builds its endpoint's input from the request. A prompt template belongs to the card that needs it.
+- **The library builds a structured request per step:** action, camera, look, seconds, and its first frame, last frame and references, named by the keys of the steps that make them. At dispatch the files those steps made are substituted, and the model builds its endpoint's input from the request. A prompt template belongs to the model that needs it.
 - **A keyframe's references are only the ones it shows.** Editing a place re-draws only the keyframes in that place and the segments between them.
 
 ## Alternatives
@@ -26,5 +26,5 @@ Consistency needs a bible: who the characters are, where things happen, how the 
 
 ## Consequences
 
-- **A card's version is part of the key,** so a new prompt template re-renders what it touches, deliberately.
+- **A model's version is part of the key,** so a new prompt template re-renders what it touches, deliberately.
 - **The writer must say who appears in each keyframe.** That is part of its schema.

@@ -17,7 +17,7 @@ We test hypotheses and improve parts of the system in parallel, so the algorithm
   - the **codec**, which decodes, measures and encodes (ffmpeg);
   - the **composer**, which joins parts into one video;
   - the flow.
-- **Dependencies are passed to `createStudio` as a record:**
+- **Dependencies are passed to `new Studio({ ... })` as a record, with run options over exported defaults:**
   - an engine;
   - a codec;
   - **assets**, the storage of files.

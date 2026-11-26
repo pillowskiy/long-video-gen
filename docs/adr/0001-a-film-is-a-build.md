@@ -16,7 +16,7 @@ Generation is slow and paid per second. Products regenerate one shot at a time, 
 ## Decision
 
 - **The person describes the film: the bible, the storyboard and the selected takes.** Every image, clip and the final video is the output of a step derived from that description.
-- **A step's key is the hash of its card and version, its request, its take and the keys of its inputs.** Files enter at dispatch, not the key, so a new film's keys are all known before anything runs. A key that has an output never runs again, and an output is never overwritten.
+- **A step's key is the hash of its model and version, its request, its take and the keys of its inputs.** Files enter at dispatch, not the key, so a new film's keys are all known before anything runs. A key that has an output never runs again, and an output is never overwritten.
 - **Rendering makes the steps the description needs and does not have yet.**
 - **A revision is a new version of the whole description.**
   - Retakes, selecting an earlier take, rewrites, inserts and removals are all edits of it.
@@ -34,5 +34,5 @@ Generation is slow and paid per second. Products regenerate one shot at a time, 
 ## Consequences
 
 - **Storage grows with every take.** Sweeping outputs no description refers to is later work.
-- **A change in how a card builds its input re-keys its steps.** That re-renders on purpose; keys come from canonical JSON so that formatting never does.
+- **A change in how a model builds its input re-keys its steps.** That re-renders on purpose; keys come from canonical JSON so that formatting never does.
 - **A revision stores the whole description.** That is kilobytes, which is fine.

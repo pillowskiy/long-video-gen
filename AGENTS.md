@@ -15,7 +15,7 @@ One idea in, one continuous long video out: short parts generated on fal and joi
 
 ## How we write code
 
-- Names are the domain's: film, bible, reference, storyboard, keyframe, segment, takes, step, card, strategy, profile, revision, quote, budget, event, engine, codec, composer, assets. Functions are verbs (`compile`, `quote`, `decide`, `next`, `evolve`, `revise`); lookups are `find`/`list`, conversions `to`, checks `is`/`has`.
+- Names are the domain's: film, bible, reference, storyboard, keyframe, segment, takes, step, model, strategy, profile, revision, quote, budget, event, engine, codec, composer, assets. Functions are verbs (`compile`, `quote`, `decide`, `next`, `evolve`, `revise`); lookups are `find`/`list`, conversions `to`, checks `is`/`has`.
 - State is a discriminated union decided by a pure function, never a set of boolean flags.
 - A check reads through a named value: `const fits = ...; if (!fits) ...`, and an awaited value is named before it is used (lint enforces it).
 - Input from outside (the writer's output, an HTTP body, a provider response) is parsed by one schema at the edge; inside, types are trusted. No casts and no type gymnastics.

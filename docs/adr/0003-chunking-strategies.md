@@ -21,9 +21,9 @@ Each extra strategy also needs its own seam rule in the composer, and extend nee
   - Each segment is animated from its first keyframe to its last.
   - Segments do not depend on each other, render in parallel, and a fix costs one or two clips.
 - **Chain and extend come later,** as strategies in `compile`.
-- **A strategy declares what it needs from a model** (anchors needs first and last frames). A profile is checked against its cards when it is chosen.
+- **A strategy declares what it needs from a model** (anchors needs first and last frames). A profile is checked against its models when it is chosen.
 - **No transitions.** A seam drops the duplicated frame, ramps a colour step, or blends a few frames where motion is low; it never fades, wipes or cuts between scenes.
-- **A segment's length belongs to the description.** The writer chooses it within the card's limits, near the profile's recommended length.
+- **A segment's length belongs to the description.** The writer chooses it within the model's limits, near the profile's recommended length.
 
 ## Alternatives
 

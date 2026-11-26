@@ -1,6 +1,6 @@
 # ADR-0008. Stable results: deterministic requests, measures as flags
 
-- **Status:** accepted, 2026-11-25; amended the same day after review and verification (automatic retakes and best of k deferred; cards must take a seed)
+- **Status:** accepted, 2026-11-25; amended the same day after review and verification (automatic retakes and best of k deferred; models must take a seed)
 - **Sources:** `docs/investigate.md` §2-4; fal schemas (`seed`, `prompt_expansion_mode`, `enable_prompt_expansion`)
 
 ## Context
@@ -21,8 +21,8 @@ Pixel measures do not see what most often makes a clip bad: the wrong action, a 
   - The seed is derived from the key.
   - Prompt expansion is off (`prompt_expansion_mode: disabled`, and `enable_prompt_expansion: false` on extend).
   - Fallback routing is off.
-  - A card pins its endpoint and resolution.
-  - A card used by a profile must take a seed.
+  - A model pins its endpoint and resolution.
+  - A model used by a profile must take a seed.
 
   The same key sends the same request: a film is reproducible, and profiles compare on equal seeds.
 
@@ -43,4 +43,4 @@ Pixel measures do not see what most often makes a clip bad: the wrong action, a 
 ## Consequences
 
 - **Whether H3 reproduces a clip from the same seed is not verified yet.** It is checked with two identical short requests.
-- **Seedream 5 Flash edit has no seed field, so it is not used.** Image cards are chosen among those that take one (ADR-0010).
+- **Seedream 5 Flash edit has no seed field, so it is not used.** Image models are chosen among those that take one (ADR-0010).

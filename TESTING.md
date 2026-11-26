@@ -37,7 +37,7 @@ We replace only what we do not control: the generation provider. Our own code, t
 
 - **The fake engine** makes synthetic media with ffmpeg, so seams and measures work on real pixels. It can be told to be slow, fail, refuse or leave an outcome unknown.
 - **Fixtures** are a few short, small clips and images kept from real runs, with their eased endings, colour shifts and missed frames.
-- **The requests our cards build are validated against each endpoint's published schema,** kept in the repository.
+- **The requests our models build are validated against each endpoint's published schema,** kept in the repository.
 
 ## Real runs
 

@@ -159,7 +159,7 @@ Other continuity-capable endpoints, for later comparison:
 
 A minute of film with anchors: 6 segments of 10 s, 9 drawn images (2 references, 7 keyframes) and one writer call. Images are priced at an upper bound of $0.04; FLUX 2 Flash costs less.
 
-| Video card at 768p          | Clips      | One clean run | With 30 % retakes |
+| Video model at 768p         | Clips      | One clean run | With 30 % retakes |
 | --------------------------- | ---------- | ------------- | ----------------- |
 | H3 Max reference-to-video   | 60 x $0.08 | $5.18         | $6.62             |
 | Official H3 image-to-video  | 60 x $0.06 | $3.98         | $5.06             |
@@ -219,7 +219,7 @@ Checks before anything else, each of cents:
 **What is standard by now.**
 
 - **A plan reviewed before generation.** LTX, Runway Agent, Flow Agent, HeyGen and OpenArt Director all have one. It is often opt-in: Runway's agent generates automatically by default.
-- **A price per step before the click.** Runway's "Ask before generating" mode and HeyGen's approval card show an estimate; Higgsfield puts it on the Generate button.
+- **A price per step before the click.** Runway's "Ask before generating" mode and HeyGen's approval model show an estimate; Higgsfield puts it on the Generate button.
 - **A library of characters and places mentioned with @.** Kling, Runway and LTX all keep one.
 - **Non-destructive versions.** Flow keeps a history of every version; DaVinci's take selector stacks takes in one slot.
 
@@ -308,7 +308,7 @@ Checks before anything else, each of cents:
   - [h3-max-turbo image-to-video](https://fal.ai/models/minimax/h3-max-turbo/image-to-video)
   - [requests by endpoint](https://fal.ai/docs/platform-apis/v1/models/requests/by-endpoint)
   - [common parameters](https://fal.ai/docs/documentation/model-apis/common-parameters)
-  - [MiniMax H3 model card](https://huggingface.co/MiniMaxAI/MiniMax-H3)
+  - [MiniMax H3 model](https://huggingface.co/MiniMaxAI/MiniMax-H3)
   - [MiniMax first and last frame](https://platform.minimax.io/docs/api-reference/video-generation-fl2v.md)
 - **Workflow and cost UX:**
   - [Runway Agent](https://help.runwayml.com/hc/en-us/articles/51601639579667-Creating-with-Runway-Agent)
