@@ -11,6 +11,7 @@ import { judge, thresholdDefaults, type Thresholds } from './judge.ts';
 import { levelsOf, type MeasureOptions, measurePictures, type Measures } from './measures.ts';
 import { debugFrames } from './panel.ts';
 import { scratch } from './scratch.ts';
+import { bandsOf } from './spectrum.ts';
 
 export type ComposerOptions = {
   measure: MeasureOptions;
@@ -84,7 +85,8 @@ export class Composer {
 
     const frames = pictures.change.length;
     const samples = await this.#sound(film, probe);
-    return { ...pictures, sound: levelsOf(samples, rate, probe.fps, frames) };
+    const sound = levelsOf(samples, rate, probe.fps, frames);
+    return { ...pictures, sound, bands: bandsOf(samples, rate, probe.fps, frames) };
   }
 
   #sound(film: string, probe: Probe): Promise<Float32Array> {

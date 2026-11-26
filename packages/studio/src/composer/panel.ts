@@ -11,6 +11,7 @@ const BLACK: Colour = [0, 0, 0];
 const BLUE: Colour = [110, 170, 255];
 const GREEN: Colour = [40, 200, 90];
 const RED: Colour = [255, 70, 60];
+const YELLOW: Colour = [250, 200, 40];
 const PLOT: Colour = [26, 26, 30];
 const SHADES: Colour[] = [
   [44, 44, 50],
@@ -54,9 +55,10 @@ function panelOf(width: number, measures: Measures, { seams, parts }: Verdicts) 
     const span = Math.max(1, xOf(part.end - 1) - xOf(part.start));
     fill(panel, xOf(part.start), PARTS.top, span, PARTS.height, SHADES[index % 2] ?? DARK);
     const swing = `SWING ${part.swing.value.toFixed(0)}%`;
-    const text = `S${index + 1} SKIP ${part.skips.length} ${swing}`;
+    const text = `S${index + 1} SKIP ${part.skips.length} DBL ${part.doubled.length} ${swing}`;
     write(panel, xOf(part.start) + 4, PARTS.top + 6, text, part.ok ? WHITE : RED);
     for (const skip of part.skips) fill(panel, xOf(skip), PARTS.top, 2, PARTS.height, RED);
+    for (const repeat of part.doubled) fill(panel, xOf(repeat), PARTS.top, 1, PARTS.height, YELLOW);
   });
 
   graphsOf(measures).forEach((graph, index) => {
@@ -85,7 +87,7 @@ function panelOf(width: number, measures: Measures, { seams, parts }: Verdicts) 
 }
 
 function checksOf(seam: SeamVerdict, index: number) {
-  const { camera, subject, snap, pop, sound, detail } = seam.checks;
+  const { camera, subject, snap, pop, sound, texture, detail } = seam.checks;
   const percent = (check: { value: number; limit: number }) =>
     `${check.value.toFixed(0)}/${check.limit.toFixed(0)}%`;
   return [
@@ -95,6 +97,7 @@ function checksOf(seam: SeamVerdict, index: number) {
     `SNAP ${snap.value.toFixed(1)}/${snap.limit.toFixed(1)}`,
     `POP ${pop.value.toFixed(1)}`,
     `DIP ${Math.max(0, sound.value).toFixed(0)}DB`,
+    `TEX ${texture.value.toFixed(1)}/${texture.limit.toFixed(1)}`,
     `DETAIL ${detail.value.toFixed(0)}%`,
   ].join(' ');
 }

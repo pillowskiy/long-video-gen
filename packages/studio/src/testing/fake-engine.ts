@@ -141,7 +141,7 @@ export class FakeEngine implements Engine {
           '-t',
           String(seconds - QUIET),
           '-i',
-          `sine=frequency=${220 + (seed % 440)}:sample_rate=48000`,
+          'sine=frequency=440:sample_rate=48000',
           '-filter_complex',
           `[0:v]scale=${width}:${height},scroll=horizontal=${pan},format=yuv420p[v]`,
           '-map',

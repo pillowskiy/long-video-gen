@@ -12,7 +12,8 @@ export type MeasureOptions = {
 /**
  * What a film shows, one value a frame: the camera's velocity, the subject's speed against it and
  * what motion cannot explain (the first frame has no motion), the change of the picture from the
- * frame before, its detail as the mean absolute Laplacian, and the sound's level in dB.
+ * frame before, its detail as the mean absolute Laplacian, the sound's level in dB, and the sound's
+ * level in each octave band.
  */
 export type Measures = {
   fps: number;
@@ -23,6 +24,7 @@ export type Measures = {
   change: number[];
   detail: number[];
   sound: number[];
+  bands: number[][];
 };
 
 // Block motion runs on a copy at half the width: blocks of 16 px, searched 6 px across and 3 down
@@ -161,8 +163,8 @@ function blocksOf(frame: Raster, before: Raster, guess: Motion) {
 export async function measurePictures(
   frames: AsyncIterable<Raster>,
   fps: number,
-): Promise<Omit<Measures, 'sound'>> {
-  const measures: Omit<Measures, 'sound'> = {
+): Promise<Omit<Measures, 'sound' | 'bands'>> {
+  const measures: Omit<Measures, 'sound' | 'bands'> = {
     fps,
     cameraX: [],
     cameraY: [],

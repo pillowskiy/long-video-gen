@@ -32,15 +32,29 @@ export type Check = { value: number; limit: number; ok: boolean };
 export type SeamVerdict = {
   frame: number;
   ok: boolean;
-  checks: { camera: Check; subject: Check; snap: Check; pop: Check; sound: Check; detail: Check };
+  checks: {
+    camera: Check;
+    subject: Check;
+    snap: Check;
+    pop: Check;
+    sound: Check;
+    texture: Check;
+    detail: Check;
+  };
 };
 
-/** How a part moves inside itself: the frames where it skips, and how much its camera's speed swings. */
+/**
+ * How a part plays inside itself: the frames where it skips, the frames that repeat the one before
+ * (a doubled cadence), how much its camera's speed swings, and how far its bed of sound (its
+ * quietest frames) lies below the other parts', in dB.
+ */
 export type PartVerdict = {
   start: number;
   end: number;
   skips: number[];
+  doubled: number[];
   swing: Check;
+  silence: Check;
   ok: boolean;
 };
 

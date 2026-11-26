@@ -278,9 +278,9 @@ resume(film, stages, { signal, options }): Render // Render is an AsyncIterable<
   - Fallback routing is off.
   - The model pins endpoint and resolution.
 - **The composer measures the film and shows the measures as flags (ADR-0013):**
-  - per frame: the camera's velocity, the subject's speed against it, what motion cannot explain, the change of the picture, its detail and the sound's level;
-  - per seam: the step of the half-second mean speed, a snap, a one-frame pop, a dip of the sound, a step of detail;
-  - per part: skipped frames and how much the camera's speed swings.
+  - per frame: the camera's velocity, the subject's speed against it, what motion cannot explain, the change of the picture, its detail, the sound's level and its level in each octave band;
+  - per seam: the step of the half-second mean speed, a snap, a one-frame pop, a dip of the sound, a change of the sound's texture (the shape of its spectrum), a step of detail;
+  - per part: skipped frames, doubled frames (a frame that repeats the one before, a lower cadence, kept apart from skips and pops), how much the camera's speed swings, and whether its bed of sound (its quietest frames) lies far below the other parts'.
 
   Each is judged against what the same film does inside its parts, with a floor for still shots, and the thresholds are calibrated once against a person's labels of real seams.
 
