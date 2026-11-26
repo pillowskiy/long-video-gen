@@ -258,6 +258,54 @@ Checks before anything else, each of cents:
 4. Render: parts with their states; spent, reserved and cap; finished parts playable at once.
 5. The film with a timeline of parts and keyframes at the seams. A selected part shows its takes and priced actions, and changes collect into one revision.
 
+## 8. Seams on real clips (2026-11-26)
+
+About $5.50 of real runs, priced by our quotes (the key cannot read billing events: `403 This API key is not permitted`). Debug films and their measures are in `docs/evidence/seams/`. Every number below is from those runs; what was not measured is marked.
+
+**How a seam was judged.** The composer's debug prototype measures every frame:
+
+- the camera's velocity (median block motion, sub-pixel);
+- the subject's speed against the camera;
+- the share of the picture that motion cannot explain;
+- the change of the picture, its detail and the sound's level.
+
+A seam is compared with what the same film does inside its parts: the step of the half-second mean speed, a one-frame pop, a dip of the sound, a step of detail. The thresholds are not yet calibrated against a person's eye, and in a still shot they flag changes too small to see.
+
+| Way to continue a part                                                                                                                               | Seams                                                                                                                    | Inside the parts                                                                                                                       | Lines of dialogue                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Anchors**, keyframes drawn independently (Turbo image-to-video, first and last frame, 3 × 3 s)                                                     | The camera's speed jumps: 0-1 px/frame in one part, 3-6 in the next. A person sees a jerk every 3 s                      | Clean                                                                                                                                  | Not tested                                                                              |
+| **Anchors in one shot**: the place drawn as an empty fixed shot, every keyframe drawn into it (framing within 2 px at 576)                           | The camera holds still, but legs and body are redrawn in another phase at the seam: pop 3.6 and 2.4. A person sees jumps | Clean                                                                                                                                  | Not tested                                                                              |
+| **Native extend** (H3 Max and Turbo `extend-video`, `output: continuation`)                                                                          | Continuous: the camera's speed steps 0-1 px/frame, sound continuous once laid on the picture's timeline                  | A frame skipped once a second (the camera's motion doubles for one frame), growing along the chain; camera jitter 2-3 × the first part | The quoted line was not spoken: other words came out                                    |
+| **Reference-to-video from the last frame** (H3 Max, `image_url` = the previous last frame, the previous 2 s as `reference_video_urls`, bible images) | Passes: camera step 10% against 41% inside, subject 9% against 41%, no dip                                               | No skipped frame; the camera's speed swings 48-79% over half seconds, which a person sees as jerky                                     | The scripted end was spoken, and so were instruction words that stood next to the quote |
+
+**Facts about the clips:**
+
+- **Length.** Asked 1 s, Turbo made 1.625 s; asked 3 s, 3.04 s; asked 5 s, 5.17 s (124 frames). An extend continuation of 5 s comes back as 7.29 s: a 1.625 s repeat of the source's end (its frame 38 matches the source's last frame, SSIM 0.99) and the new footage.
+- **Sound is shorter than picture.** Every clip's audio track ends 14.7 ms (5 s parts) or 27.7 ms (extend continuations) before its picture. Butting the tracks leaves 10-25 ms of digital silence or a time jump at each seam. Laying each part's sound on its picture's timeline lines the repeated sound up at 0 ms.
+- **Extend crops.** A 1376 × 768 source comes back 1344 × 768, cropped in the middle.
+- **Reference-to-video opens near the given frame,** not on it: SSIM 0.95-0.96 against the frame it was given.
+- **A reference sound must last 2.0 s or more;** 1.985 s was refused before generation.
+- **A motion reference is priced by tokens:** 2 s at 768p is about 12,000 tokens, so about $0.26 per part over the 4,096 included, by fal's table.
+- **The place must be a reference.** When keyframes drew the place each in its own way, the background morphed inside a clip.
+- **Identity held over 33 s of extend and over two reference-to-video parts,** judged by eye; no automatic measure of a face exists here.
+
+**What it costs per minute at 768p** (fal's prices, not billed amounts):
+
+| Way                                   | 10 s parts | 5 s parts |
+| ------------------------------------- | ---------- | --------- |
+| Reference-to-video, last frame only   | ~$4.90     | ~$4.95    |
+| Reference-to-video with a motion clip | ~$6.35     | ~$7.90    |
+| Anchors with keyframes                | ~$5.20     | ~$5.50    |
+| Extend                                | ~$4.80     | ~$4.80    |
+
+**Open after these runs:**
+
+- whether the last frame alone, without the motion clip, passes the seams;
+- 5 s or 10 s parts;
+- identity after six or more parts;
+- whether a prompt for a smooth camera removes the speed swing;
+- a line of dialogue across a seam, with instructions kept apart from the quote.
+
 ## Sources
 
 - **fal model pages and their `llms.txt` schemas:**

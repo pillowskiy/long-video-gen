@@ -1,6 +1,6 @@
 # The model
 
-**Status:** agreed on 2026-11-25, simplified the same day after a cold review. The decisions behind it are ADR-0001 to ADR-0011, and the evidence is `investigate.md`. Questions still open are at the end.
+**Status:** agreed on 2026-11-25, simplified the same day after a cold review; changed on 2026-11-26 after the seam study: parts continue each other (ADR-0012) and the composer measures every seam (ADR-0013). The decisions behind it are ADR-0001 to ADR-0013, and the evidence is `investigate.md`. Questions still open are at the end.
 
 ## In short
 
@@ -14,23 +14,23 @@
 
 ## Concepts
 
-| Concept        | What it is                                                                                                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Film**       | One idea turned into one video: its description, its profile and its history                                                                                              |
-| **Bible**      | What must not change: the look (style, mood, camera language) and the references                                                                                          |
-| **Reference**  | A character or a place, described in words and drawn as an image                                                                                                          |
-| **Storyboard** | Keyframes and segments in turn: K0 S1 K1 ... SN KN                                                                                                                        |
-| **Keyframe**   | A still moment the film passes through: place, light, pose, and the references it shows                                                                                   |
-| **Segment**    | One continuous action from the keyframe before it to the keyframe after it, with its camera move; 5-15 s in a film, within the model's limits. The screens call it a part |
-| **Takes**      | The selected take of each reference, keyframe and segment; part of the description                                                                                        |
-| **Step**       | One generation (draw, animate, write) or one local operation (frame, compose), with a key                                                                                 |
-| **Model**      | A model as the engine offers it: its endpoint, operation, limits, price, and how it builds the endpoint's input from a request                                            |
-| **Strategy**   | How the storyboard becomes steps and how segments continue each other. Anchors first; chain and extend later                                                              |
-| **Profile**    | A strategy with its models and settings: one testable configuration                                                                                                       |
-| **Revision**   | A new version of the description, with the parts it affects and its price, before it is applied                                                                           |
-| **Quote**      | The price of the steps without outputs, plus a stated allowance for retakes                                                                                               |
-| **Budget**     | The cap the person approved for a render                                                                                                                                  |
-| **Event**      | A fact: the description drafted or revised, a step sending, submitted, made, failed or unknown, a render halted                                                           |
+| Concept        | What it is                                                                                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Film**       | One idea turned into one video: its description, its profile and its history                                                                                          |
+| **Bible**      | What must not change: the look (style, mood, camera language) and the references                                                                                      |
+| **Reference**  | A character or a place, described in words and drawn as an image                                                                                                      |
+| **Storyboard** | The opening keyframe, then segments in order: K0 S1 S2 ... SN                                                                                                         |
+| **Keyframe**   | The film's opening frame: place, light, pose, and the references it shows                                                                                             |
+| **Segment**    | One continuous action that continues the segment before it, with its camera, sound and lines; 5-15 s in a film, within the model's limits. The screens call it a part |
+| **Takes**      | The selected take of each reference, the keyframe and each segment; part of the description                                                                           |
+| **Step**       | One generation (draw, animate, write) or one local operation (a clip's last frame or tail, compose), with a key                                                       |
+| **Model**      | A model as the engine offers it: its endpoint, operation, limits, price, and how it builds the endpoint's input from a request                                        |
+| **Strategy**   | How the storyboard becomes steps and how segments continue each other. The first version continues each segment from the last frame of the one before                 |
+| **Profile**    | A strategy with its models and settings: one testable configuration                                                                                                   |
+| **Revision**   | A new version of the description, with the parts it affects and its price, before it is applied                                                                       |
+| **Quote**      | The price of the steps without outputs, plus a stated allowance for retakes                                                                                           |
+| **Budget**     | The cap the person approved for a render                                                                                                                              |
+| **Event**      | A fact: the description drafted or revised, a step sending, submitted, made, failed or unknown, a render halted                                                       |
 
 ## Rules
 
@@ -39,7 +39,7 @@
 3. **The price of any revision is the quote after it,** shown before it is applied.
 4. **No request is sent before its reservation is stored.** Spent plus reserved never exceeds the budget.
 5. **A request is paid for at most once.** An outcome we cannot confirm is held with its reservation and shown to the person, never resent automatically.
-6. **No transitions between parts.** A seam repairs a few frames at most.
+6. **No transitions between parts.** Each part continues the one before it; a seam only drops the repeated frame and lays the sound on the picture's timeline.
 7. **A failed step holds back only what depends on it.** A render goes as far as it can.
 8. **Events are facts, never rewritten.** `evolve` applies them and decides nothing.
 
@@ -59,9 +59,18 @@ type Bible = { look: Look; references: Reference[] };
 type Look = { style: string; mood: string; camera: string };
 type Reference = { id: ReferenceId; name: string; description: string };
 
-type Storyboard = { keyframes: Keyframe[]; segments: Segment[] }; // segment i runs keyframes[i] to keyframes[i + 1]
+type Storyboard = { opening: Keyframe; segments: Segment[] }; // segment 1 opens on the keyframe, each later one on the segment before it
 type Keyframe = { id: KeyframeId; description: string; shows: ReferenceId[] };
-type Segment = { id: SegmentId; action: string; camera: string; seconds: number };
+type Segment = {
+  id: SegmentId;
+  action: string;
+  camera: string;
+  sound: string;
+  lines: Line[]; // spoken words, kept apart so that no instruction stands next to a quote
+  shows: ReferenceId[];
+  seconds: number;
+};
+type Line = { speaker: ReferenceId; text: string };
 
 type Takes = Record<ReferenceId | KeyframeId | SegmentId, number>; // absent means take 0
 ```
@@ -69,9 +78,11 @@ type Takes = Record<ReferenceId | KeyframeId | SegmentId, number>; // absent mea
 The writer, one structured LLM call that is itself a step, drafts the description from the idea. Its schema is these types and is checked at the edge. Its rules:
 
 - one continuous take;
-- one action per segment, phrased as a continuation;
-- keyframes as full frames at clean poses;
-- who appears in each keyframe;
+- one action per segment, phrased as a continuation of the one before;
+- the opening keyframe as a full frame at a clean pose;
+- every place as a reference, so the background cannot drift;
+- who appears in the keyframe and in each segment;
+- what is said as lines, never inside the action;
 - segment lengths within the model's limits, near the profile's recommended length.
 
 The person reads and edits the description before paying for anything else. Any edit, whether to text, adding or removing a segment, a retake or selecting an earlier take, is a new version of it.
@@ -80,27 +91,24 @@ The person reads and edits the description before paying for anything else. Any 
 
 `compile(film, strategy, models)` is pure and returns the steps in topological order. Each step has a key, a model, a request and its inputs.
 
-**Anchors**, the strategy of the first version:
+**Continue**, the strategy of the first version (ADR-0012):
 
-| Part        | Step    | Operation       | Inputs                              |
-| ----------- | ------- | --------------- | ----------------------------------- |
-| reference r | `ref:r` | draw            | none                                |
-| keyframe k  | `key:k` | draw            | the `ref` it shows                  |
-| segment s   | `seg:s` | animate         | `key` before and after; their `ref` |
-| the film    | `film`  | compose (local) | every `seg`, in order               |
+| Part                   | Step       | Operation       | Inputs                                                          |
+| ---------------------- | ---------- | --------------- | --------------------------------------------------------------- |
+| reference r            | `ref:r`    | draw            | none                                                            |
+| the keyframe           | `key:k0`   | draw            | the `ref` it shows                                              |
+| segment 1              | `seg:s1`   | animate         | `key:k0`; the `ref` it shows                                    |
+| last frame of a clip   | `frame:s`  | frame (local)   | `seg:s`                                                         |
+| last seconds of a clip | `tail:s`   | tail (local)    | `seg:s`, when the profile shows the model the motion before     |
+| segment i > 1          | `seg:s(i)` | animate         | `frame:s(i-1)`, and `tail:s(i-1)` when used; the `ref` it shows |
+| the film               | `film`     | compose (local) | every `seg`, in order                                           |
 
 ```
-ref ─► K0   K1   K2   K3
-        \  / \  / \  /
-         S1   S2   S3 ─► film
+ref ─► K0 ─► S1 ─► frame ─► S2 ─► frame ─► S3 ─► film
+              └──► tail ───┘└──► tail ───┘
 ```
 
-**Later strategies plug into `compile`:**
-
-- **chain:** each segment starts from the last frame of the previous one;
-- **extend:** each segment continues the previous clip natively.
-
-They change only the shape of the steps and the composer's seam rule.
+Each segment depends on the one before it, so segments are made one after another, and a fix makes again every segment after the one fixed. Anchors (a keyframe at every seam) and native extend were tried and dropped; `investigate.md` §8 has the evidence.
 
 A request names its inputs by key. At dispatch the flow substitutes the files the inputs made, and the model builds the endpoint's input:
 
@@ -110,10 +118,12 @@ type Picture = { aspect: Aspect; height: number }; // pixels; each model names h
 type AnimateRequest = {
   action: string;
   camera: string;
+  sound: string;
+  lines: { speaker: string; text: string }[];
   look: Look;
   seconds: number;
-  first: StepKey;
-  last: StepKey;
+  first: StepKey; // the frame the clip opens on
+  motion?: StepKey; // the clip whose motion it continues
   references: { name: string; image: StepKey }[];
   picture: Picture;
 };
@@ -125,6 +135,7 @@ type VideoModel = {
   seconds: Range; // the clip lengths it makes
   heights: number[]; // the frame heights it makes natively
   references: number; // how many reference images it takes
+  continues: { motion: boolean; repeats: number }; // whether it takes a motion clip; seconds of its source it repeats
   price(request: AnimateRequest): Micros; // integer micro-dollars, reference tokens included
 };
 // An engine's own model, such as fal's, adds how it builds the endpoint's input and reads the result.
@@ -226,7 +237,7 @@ resume(film, stages, { signal, options }): Render // Render is an AsyncIterable<
 
 - **The flow is the only imperative loop.** It runs `next`, yields its events, performs its work through the stages, yields what they report, and evolves its state.
 - **The stages say how each kind of step is made.** The app builds the table, keyed by step kind, from its engine, codec and assets:
-  - a generated stage (writer, reference, keyframe, segment) is an engine, the assets its result is kept in, and how the result is read: the writer's answer against the description's schema, a picture as it is, a clip probed and measured against its keyframes;
+  - a generated stage (writer, reference, keyframe, segment) is an engine, the assets its result is kept in, and how the result is read: the writer's answer against the description's schema, a picture as it is, a clip probed;
   - the composed stage (film) is the local join.
 
   The flow knows no step kind: each stage owns its behaviour.
@@ -262,10 +273,13 @@ resume(film, stages, { signal, options }): Render // Render is an AsyncIterable<
   - Prompt expansion is off, including extend's `enable_prompt_expansion`, which defaults to on.
   - Fallback routing is off.
   - The model pins endpoint and resolution.
-- **A made clip is measured by the codec, and the measures are shown on its part as flags:**
-  - its first and last frame against the keyframes it was meant to meet;
-  - the seam step relative to the clip's own frame-to-frame differences;
-  - freezes and length.
+- **The composer measures the film and shows the measures as flags (ADR-0013):**
+  - per frame: the camera's velocity, the subject's speed against it, what motion cannot explain, the change of the picture, its detail and the sound's level;
+  - per seam: the step of the half-second mean speed, a snap, a one-frame pop, a dip of the sound, a step of detail;
+  - per part: skipped frames and how much the camera's speed swings.
+
+  Each is judged against what the same film does inside its parts, with a floor for still shots, and the thresholds are calibrated once against a person's labels of real seams.
+
 - **Retries are automatic only for transient failures,** up to a limit per run. A retake is the person's decision, made with the flags in front of them.
 - **Automatic retakes and best of k wait for the measures to be calibrated on real clips** (ADR-0009).
 
@@ -273,12 +287,13 @@ resume(film, stages, { signal, options }): Render // Render is an AsyncIterable<
 
 The composer joins the selected clips of the film into one video through the codec:
 
-1. It normalises each clip once: size, fps, pixel format, colour tags, timebase.
-2. It keeps every clip whole. An anchors clip ends on its keyframe even when the model runs past the length asked for (H3 Max by up to 0.7 s), so cutting it to that length would cut the keyframe away.
-3. It drops the duplicated first frame of each later clip, which repeats the shared keyframe, with the frame-accurate `trim` filter.
-4. It repairs a seam only when the measures ask for it: a colour gain ramp, or a blend of at most 6 frames where motion is low.
-5. It handles audio by the profile's setting, decided on the first real film: native sound with a short crossfade at seams, or one track laid over the whole cut.
+1. It normalises each clip once: fps, pixel format, colour tags, timebase, and every clip cropped in the middle to the frame they share.
+2. It keeps every clip whole, past the length asked for (H3 makes up to 0.7 s more).
+3. It drops what a continuation repeats: the first frame it opened on, or the seconds its model declares it repeats.
+4. It lays each clip's sound on its picture's timeline. A clip's sound ends 15-28 ms before its picture, so butting the tracks would leave a gap or a jump at every seam.
+5. It measures the joined film and judges every seam and part (see Quality). The verdicts go with its output; the measures per frame are an asset next to it.
 6. It encodes once. The output carries the frame where each segment starts.
+7. In debug mode it also makes a debug film: the film with a panel of the measures under it and every seam framed by its verdict.
 
 ## Revisions and what they cost
 
@@ -301,14 +316,16 @@ The screens offer the actions; each one produces a new description:
 
 What it makes again follows from the keys:
 
-| Change                      | Made again (anchors)                                  |
-| --------------------------- | ----------------------------------------------------- |
-| Retake or rewrite segment i | S(i)                                                  |
-| Redraw keyframe i           | K(i), S(i), S(i+1)                                    |
-| Insert a segment after i    | a new keyframe and two clips                          |
-| Remove segment i            | S(i+1), now starting at K(i-1)                        |
-| Edit a reference            | the keyframes that show it and their segments         |
-| Select an earlier take      | nothing, if what was made from that take still exists |
+| Change                      | Made again (continue)                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------- |
+| Retake or rewrite segment i | S(i) and every segment after it                                                       |
+| Redraw the keyframe         | K0 and every segment                                                                  |
+| Insert a segment after i    | the new segment and every segment after it                                            |
+| Remove segment i            | every segment after it                                                                |
+| Edit a reference            | its drawing; the keyframe, if it shows it; every segment from the first that shows it |
+| Select an earlier take      | nothing, if what was made from that take still exists                                 |
+
+A fix costs more the earlier its segment is, and its quote shows the whole tail.
 
 ## Money
 
@@ -341,6 +358,8 @@ const stages: Stages = {
   reference: drawing(engine, assets),
   keyframe: drawing(engine, assets),
   segment: animating(engine, assets, codec),
+  frame: framing(codec, assets),
+  tail: framing(codec, assets),
   film: composing(codec, assets),
 };
 
@@ -354,12 +373,12 @@ for await (const event of render(film, stages, { budget, until: 'keyframes', sig
 }
 ```
 
-| The library (`@long-video/studio`)                                  | The API                                                              |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| The description and its revisions, anchors, keys, the quote, `view` | Stores events per film with an expected version                      |
-| `decide`, `next`, `evolve`                                          | Rebuilds films from events; serves views, quotes and the SSE stream  |
-| The engine (fal), the codec (ffmpeg), the composer, the flow        | Resumes unfinished renders on start; stops and restarts on revision  |
-| Depends on the stages, which the app builds                         | Serves HTTP and files; validates commands with the library's schemas |
+| The library (`@long-video/studio`)                                     | The API                                                              |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| The description and its revisions, continuing, keys, the quote, `view` | Stores events per film with an expected version                      |
+| `decide`, `next`, `evolve`                                             | Rebuilds films from events; serves views, quotes and the SSE stream  |
+| The engine (fal), the codec (ffmpeg), the composer, the flow           | Resumes unfinished renders on start; stops and restarts on revision  |
+| Depends on the stages, which the app builds                            | Serves HTTP and files; validates commands with the library's schemas |
 
 ## Left out of the first version
 
@@ -372,7 +391,7 @@ ADR-0009 lists what the first version does without, and where each would plug in
 - webhooks;
 - searching fal for an unknown request;
 - automatic retakes and best of k;
-- chain and extend;
+- native extend, rejected by the seam study (ADR-0012);
 - an agentic planner;
 - an LLM or VLM judge;
 - identity embeddings;
@@ -387,13 +406,13 @@ None of them changes the model.
 The order that delivers every line of the assignment first:
 
 1. **The writer.** Idea to description, checked by its schema, edited by the person as text, tried on 5 ideas.
-2. **Anchors, keys and models.** The quote: the certain price and the stated retake allowance.
+2. **Continuing, keys and models.** The quote: the certain price and the stated retake allowance.
 3. **The flow.**
    - Reserve, POST once, store the id, poll, download, made.
    - Halt on the budget; hold the unknown; stop at keyframes when asked.
-4. **The composer:** normalise, keep clips whole, drop the duplicated seam frame, audio, encode once.
+4. **The composer:** normalise and crop, keep clips whole, drop what a continuation repeats, sound on the picture's timeline, measures, encode once.
 5. **A small API and one page.**
-   - The idea, then the storyboard with its quote, then the keyframes, then the render with each part's state, then the film.
+   - The idea, then the storyboard with its quote, then the opening frame, then the render with each part's state, then the film with its seams judged.
    - On every part: retake or edit, priced before applying.
 6. **Tests:**
    - decisions given/when/then;
@@ -408,8 +427,13 @@ The README with the measured cost of a minute, the trade-offs, and "before produ
 ## Open questions
 
 - **The writer:** which LLM through fal's `openrouter/router` and the exact prompt. Settled first, by running it on 5 ideas, for cents.
-- **Audio:** native sound with crossfades, or one track over the cut. Decided by listening to the first real film.
-- **The film's keyframe model:** an edit model with a seed, chosen by looking at the first keyframes.
+- **Settled by the small test after the change to continuing:**
+  - whether a segment needs the motion clip before it, or its last frame is enough;
+  - 5 s or 10 s segments;
+  - whether a prompt for a smooth camera removes the swing of its speed inside a part;
+  - a line spoken across a seam.
+- **Settled by the big test:** identity after six or more segments.
+- **The keyframe's model:** an edit model with a seed, chosen by looking at the first opening frames.
 - **Unverified, checked with runs of cents:**
   - Does H3 reproduce a clip from the same seed?
   - Does the key read fal's billing events, for the real cost of a request?
@@ -421,6 +445,6 @@ The README with the measured cost of a minute, the trade-offs, and "before produ
 A review of the first implementation found these. Settled with the API: a render refuses a second iteration, which would send again; retries count per run; `redraft` and `resolve` free a film stuck in drafting and a reservation held by an unknown outcome. Still open:
 
 - **The stop-point test can't see a resend after a restart,** because the stand-in numbers attempts itself. It should count POSTs per key against `step-sending` events.
-- **Identical keyframes share a key** and reserve once per keyframe for one request.
+- **Identical references share a key** and reserve once per reference for one request.
 - **The clock leaves one abort listener per sleep,** and asset writes are not atomic.
 - **The engine cannot say that nothing was sent,** for an upload that fails before the POST.

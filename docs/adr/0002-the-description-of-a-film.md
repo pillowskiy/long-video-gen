@@ -1,6 +1,6 @@
 # ADR-0002. The description of a film stays pure; models build inputs
 
-- **Status:** accepted, 2026-11-25; amended the same day after review (requests name inputs by key)
+- **Status:** accepted, 2026-11-25; amended the same day after review (requests name inputs by key); amended by ADR-0012 on 2026-11-26: the storyboard is an opening frame and segments, each with its own lines
 - **Sources:** `docs/model.md`, "The description"; fal schemas of `minimax/h3/image-to-video` and `minimax/h3-max/reference-to-video`
 
 ## Context

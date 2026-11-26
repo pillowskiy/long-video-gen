@@ -1,6 +1,6 @@
 # ADR-0003. Chunking is a strategy; anchors first; no transitions
 
-- **Status:** accepted, 2026-11-25; amended the same day after review (anchors only in the first version)
+- **Status:** accepted, 2026-11-25; amended the same day after review (anchors only in the first version); superseded in part by ADR-0012 on 2026-11-26: parts continue each other, and neither anchors nor native extend is used
 - **Sources:** `docs/investigate.md` §2-4; `docs/model.md`, "From description to steps"
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-0008. Stable results: deterministic requests, measures as flags
 
-- **Status:** accepted, 2026-11-25; amended the same day after review and verification (automatic retakes and best of k deferred; models must take a seed)
+- **Status:** accepted, 2026-11-25; amended the same day after review and verification (automatic retakes and best of k deferred; models must take a seed); extended by ADR-0013 on 2026-11-26: the composer measures every seam
 - **Sources:** `docs/investigate.md` §2-4; fal schemas (`seed`, `prompt_expansion_mode`, `enable_prompt_expansion`)
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-0009. What the first version leaves out, and where it would plug in
 
-- **Status:** accepted, 2026-11-25; amended the same day after review (the deferrals of review added)
+- **Status:** accepted, 2026-11-25; amended the same day after review (the deferrals of review added); amended by ADR-0012 on 2026-11-26: continuing from the last frame is in, native extend is rejected
 - **Sources:** ADR-0003 to ADR-0008; `docs/model.md`
 
 ## Context
