@@ -2,7 +2,7 @@ import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
 
-import type { Codec, Join, Raster } from '#codec.ts';
+import type { Codec, Join, Raster, Sheet } from '#codec.ts';
 import type { Probe } from '#film/events.ts';
 
 const exec = promisify(execFile);
@@ -88,6 +88,16 @@ export class FfmpegCodec implements Codec {
 
   async frame(path: string, out: string): Promise<void> {
     await this.#run(['-v', 'error', '-sseof', '-1', '-i', path, '-update', '1', out]);
+  }
+
+  async thumbnails(
+    path: string,
+    { every, width, columns, count }: Sheet,
+    out: string,
+  ): Promise<void> {
+    const rows = Math.ceil(count / columns);
+    const filter = `fps=1/${every},scale=${width}:-2,tile=${columns}x${rows}`;
+    await this.#run(['-v', 'error', '-i', path, '-vf', filter, '-frames:v', '1', '-q:v', '4', out]);
   }
 
   async tail(path: string, length: number, out: string): Promise<void> {

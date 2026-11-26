@@ -12,6 +12,9 @@ export type Cut = {
 /** How clips become one film: each cropped in the middle to the frame they share, at one rate. */
 export type Join = { cuts: Cut[]; width: number; height: number; fps: number; sound: boolean };
 
+/** How a sheet of thumbnails is laid out: a frame every `every` seconds, `count` of them, `columns` to a row. */
+export type Sheet = { every: number; width: number; columns: number; count: number };
+
 /** A picture decoded to bytes: one a pixel in grey, three in RGB, row after row. */
 export type Raster = { width: number; height: number; data: Uint8Array };
 
@@ -28,6 +31,8 @@ export interface Codec {
   frames(path: string, width: number, colour: 'grey' | 'rgb'): AsyncIterable<Raster>;
   /** A video's sound in one channel at a rate, as samples from -1 to 1. */
   sound(path: string, rate: number): Promise<Float32Array>;
+  /** Writes a frame every `every` seconds at a width, tiled `columns` to a row, as one JPEG. */
+  thumbnails(path: string, sheet: Sheet, out: string): Promise<void>;
   /** Encodes RGB frames at a rate into a video that carries the sound of another file. */
   encode(frames: AsyncIterable<Raster>, fps: number, sound: string, out: string): Promise<void>;
 }

@@ -15,6 +15,16 @@ export type Probe = {
   sound: number;
 };
 
+/** Frames taken every `every` seconds, `width` × `height` each, tiled left to right `columns` to a row in one image. */
+export type Thumbnails = {
+  sprite: Asset;
+  every: number;
+  width: number;
+  height: number;
+  columns: number;
+  count: number;
+};
+
 /** One measure of a seam or a part against its limit, and whether it stays within it. */
 export type Check = { value: number; limit: number; ok: boolean };
 
@@ -50,6 +60,8 @@ export type Output =
       measures: Asset;
       /** The film with a panel of its measures under it, when it was composed in debug mode. */
       debug?: Asset;
+      /** A sheet of frames for a player's scrubber, so a preview needs no seeking. */
+      thumbnails: Thumbnails;
     };
 
 /** What a render aims for: the whole film, or only the references and keyframes, to check before motion. */

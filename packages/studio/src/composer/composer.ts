@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import type { Assets } from '#assets.ts';
 import type { Codec } from '#codec.ts';
-import type { Asset, Output, PartVerdict, Probe, SeamVerdict } from '#film/events.ts';
+import type { Asset, Output, PartVerdict, Probe, SeamVerdict, Thumbnails } from '#film/events.ts';
 import type { FilmState } from '#film/state.ts';
 import type { FilmStep } from '#film/steps.ts';
 
@@ -17,12 +17,15 @@ export type ComposerOptions = {
   thresholds: Thresholds;
   /** Whether it also makes a debug film, and how many pixels wide; off by default. */
   debug: false | { width: number };
+  /** The scrubber's sheet: thumbnails this wide, this many to a row, at most this many. */
+  thumbnails: { width: number; columns: number; most: number };
 };
 
 export const composerDefaults: ComposerOptions = {
   measure: { width: 576, rate: 32_000 },
   thresholds: thresholdDefaults,
   debug: false,
+  thumbnails: { width: 160, columns: 10, most: 200 },
 };
 
 type Verdicts = { seams: SeamVerdict[]; parts: PartVerdict[] };
@@ -61,8 +64,18 @@ export class Composer {
     const bytes = new TextEncoder().encode(JSON.stringify(measures));
     const kept: Asset = await this.#assets.put({ bytes }, 'application/json');
     const debug = await this.#debug(film, probe, measures, verdicts);
+    const thumbnails = await this.#thumbnails(film, probe);
 
-    return { kind: 'film', asset, probe, starts, ...verdicts, measures: kept, ...debug };
+    return {
+      kind: 'film',
+      asset,
+      probe,
+      starts,
+      ...verdicts,
+      measures: kept,
+      ...debug,
+      thumbnails,
+    };
   }
 
   async #measure(film: string, probe: Probe): Promise<Measures> {
@@ -99,11 +112,30 @@ export class Composer {
     return { debug: asset };
   }
 
+  /** One frame a second, or fewer on a long film so the sheet stays within `most` thumbnails. */
+  async #thumbnails(film: string, probe: Probe): Promise<Thumbnails> {
+    const { width, columns, most } = this.#options.thumbnails;
+    const seconds = probe.frames / probe.fps;
+    const every = Math.max(1, Math.ceil(seconds / most));
+    const count = Math.ceil(seconds / every);
+    const height = Math.round((width * probe.height) / probe.width / 2) * 2;
+
+    const sheet = { every, width, columns, count };
+    const sprite = await this.#made('thumbnails.jpg', 'image/jpeg', (out) =>
+      this.#codec.thumbnails(film, sheet, out),
+    );
+    return { sprite, height, ...sheet };
+  }
+
   #encoded(name: string, make: (out: string) => Promise<void>): Promise<Asset> {
+    return this.#made(name, 'video/mp4', make);
+  }
+
+  #made(name: string, mime: string, make: (out: string) => Promise<void>): Promise<Asset> {
     return scratch(async (directory) => {
       const out = join(directory, name);
       await make(out);
-      return this.#assets.put({ path: out }, 'video/mp4');
+      return this.#assets.put({ path: out }, mime);
     });
   }
 }

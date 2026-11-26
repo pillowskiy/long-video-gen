@@ -66,6 +66,15 @@ describe('a film', { timeout: 60_000 }, () => {
     expect(silent(output.probe)).toBeCloseTo(last ? silent(last.probe) : 0, -1);
     expect(output.seams.map((seam) => seam.ok)).toEqual([true, true]);
     expect(output.parts.every((part) => part.ok)).toBe(true);
+
+    // The scrubber's sheet: a thumbnail for every second, in one image.
+    const seconds = output.probe.frames / output.probe.fps;
+    const { thumbnails } = output;
+    const sprite = await assets.path(thumbnails.sprite);
+    const sheet = await codec.probe(sprite);
+    expect(thumbnails.count).toBe(Math.ceil(seconds));
+    expect(sheet.width).toBe(thumbnails.columns * thumbnails.width);
+    expect(sheet.height).toBe(Math.ceil(thumbnails.count / thumbnails.columns) * thumbnails.height);
   });
 
   test('a seam where the motion jumps is judged failed, and only that seam', async () => {
