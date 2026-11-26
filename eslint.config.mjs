@@ -1,5 +1,6 @@
 import eslint from '@eslint/js';
 import { defineConfig } from 'eslint/config';
+import reactHooks from 'eslint-plugin-react-hooks';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -62,9 +63,16 @@ export default defineConfig(
     },
   },
   {
-    // Everything runs on Node until a browser app is approved; it brings its own block.
+    // Everything runs on Node but the web app's sources, which bring their own block.
     files: ['**/*.{ts,mjs,js}'],
+    ignores: ['apps/web/src/**'],
     languageOptions: { globals: { ...globals.node, ...globals.es2024 } },
+  },
+  {
+    // The web app runs in the browser, and its components follow the rules of React's hooks.
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ...reactHooks.configs.flat['recommended-latest'],
+    languageOptions: { globals: { ...globals.browser, ...globals.es2024 } },
   },
   {
     // Vitest fixtures must destructure their first argument, even when they need nothing from it.

@@ -29,6 +29,8 @@
     "check:size": "node tools/checks/size.mjs",
     "dev:api": "pnpm --filter @long-video/api dev",
     "dev:api:fake": "pnpm --filter @long-video/api dev:fake",
+    "dev:web": "pnpm --filter @long-video/web dev",
+    "build:web": "pnpm --filter @long-video/web build",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -38,6 +40,7 @@
     "@types/node": "24.13.6",
     "dependency-cruiser": "18.7.0",
     "eslint": "10.11.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "globals": "17.12.0",
     "husky": "9.1.7",

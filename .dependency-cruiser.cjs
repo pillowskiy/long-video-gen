@@ -63,6 +63,51 @@ module.exports = {
         path: '^(node:)?sqlite$|^packages/studio/src/(fal|ffmpeg|disk|testing)/',
       },
     },
+    {
+      name: 'web-sees-the-library-and-the-api-as-types',
+      comment:
+        'The web shows what the API serves and never runs the model: from the library and the API it imports only types.',
+      severity: 'error',
+      from: { path: '^apps/web/' },
+      to: { path: '^(packages|apps/api)/', dependencyTypesNot: ['type-only'] },
+    },
+    {
+      name: 'web-shared-knows-no-feature',
+      comment: 'The web layers point down: app, pages, features, shared.',
+      severity: 'error',
+      from: { path: '^apps/web/src/shared/' },
+      to: { path: '^apps/web/src/(app|pages|features)/' },
+    },
+    {
+      name: 'web-features-know-no-page',
+      severity: 'error',
+      from: { path: '^apps/web/src/features/' },
+      to: { path: '^apps/web/src/(app|pages)/' },
+    },
+    {
+      name: 'web-pages-know-no-other-page',
+      comment: 'A page composes features; what two pages need moves down into a feature.',
+      severity: 'error',
+      from: { path: '^apps/web/src/pages/([^/]+)/' },
+      to: { path: '^apps/web/src/(app/|pages/)', pathNot: '^apps/web/src/pages/$1/' },
+    },
+    {
+      name: 'web-feature-api-stays-inside',
+      comment: 'A feature alone calls its endpoints; pages and other features use its hooks.',
+      severity: 'error',
+      from: { path: '^apps/web/src/(?:features/([^/]+)/|pages/|app/)' },
+      to: {
+        path: '^apps/web/src/features/[^/]+/api/',
+        pathNot: '^apps/web/src/features/$1/api/',
+      },
+    },
+    {
+      name: 'web-fixtures-stay-in-development',
+      comment: 'The design fixtures are loaded by the entry point in development only.',
+      severity: 'error',
+      from: { path: '^apps/web/src/', pathNot: '^apps/web/src/(main\\.tsx$|dev/)' },
+      to: { path: '^apps/web/src/dev/' },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

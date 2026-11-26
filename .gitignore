@@ -15,3 +15,6 @@ coverage/
 
 # Generated media and the local database: blobs are content-addressed and can be regenerated or re-fetched.
 .data/
+
+# Screenshots of the web screens and their design reference, taken to compare them; never tracked.
+apps/web/.screenshots/
