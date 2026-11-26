@@ -117,6 +117,24 @@ export class FfmpegCodec implements Codec {
     ]);
   }
 
+  async tailSound(path: string, length: number, out: string): Promise<void> {
+    // A clip's sound ends a little before its picture, so the cut is measured from the sound's end.
+    const { sound } = await this.probe(path);
+    const from = Math.max(0, sound / 1000 - length);
+    await this.#run([
+      '-v',
+      'error',
+      '-ss',
+      seconds(from),
+      '-i',
+      path,
+      '-vn',
+      '-t',
+      seconds(length),
+      out,
+    ]);
+  }
+
   async join({ cuts, width, height, fps, sound }: Join, out: string): Promise<void> {
     const video = cuts.map(
       (cut, index) =>

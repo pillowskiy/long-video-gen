@@ -70,6 +70,7 @@ export function compose({
     segment: animating(engine, assets, codec),
     frame: framing(codec, assets),
     tail: framing(codec, assets),
+    sound: framing(codec, assets),
     film: composing(codec, assets, composer),
   };
 

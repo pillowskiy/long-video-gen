@@ -17,7 +17,7 @@ export const h3ImageToVideo: FalVideoModel = {
   seconds: { min: 5, max: 15 },
   heights: H3_HEIGHTS,
   references: 0,
-  continues: { motion: false, repeats: 0 },
+  continues: { motion: false, sound: false, repeats: 0 },
   endpoint: 'minimax/h3/image-to-video',
   app: 'minimax/h3',
 

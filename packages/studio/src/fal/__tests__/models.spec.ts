@@ -23,6 +23,7 @@ const files = {
   k0: 'https://v3b.fal.media/files/b/k0.png',
   k1: 'https://v3b.fal.media/files/b/k1.png',
   tail: 'https://v3b.fal.media/files/b/tail.mp4',
+  sound: 'https://v3b.fal.media/files/b/sound.wav',
   fox: 'https://v3b.fal.media/files/b/fox.png',
   river: 'https://v3b.fal.media/files/b/river.png',
   heron: 'https://v3b.fal.media/files/b/heron.png',
@@ -120,13 +121,19 @@ describe('what the video models send', () => {
     expect(input.prompt).toMatch(/^Image 1 is Mira, a red fox\.\nImage 2 is the frozen river\./);
   });
 
-  test('H3 Max sees the clip before as its motion, named in the prompt as Video 1', () => {
-    const request = segment({ motion: { clip: 'tail', seconds: 2.5 } });
+  test('H3 Max sees the clip before as its motion and hears its sound, as Video 1 and Audio 1', () => {
+    const request = segment({ motion: { clip: 'tail', seconds: 2.1, sound: 'sound' } });
 
     const input = h3MaxReferenceToVideo.toInput(request, files, 1);
 
-    expect(input).toMatchObject({ reference_video_urls: [files.tail] });
-    expect(input.prompt).toContain('Video 1 shows the moment just before this shot');
+    expect(input).toMatchObject({
+      reference_video_urls: [files.tail],
+      reference_audio_urls: [files.sound],
+    });
+    expect(input.prompt).toContain(
+      'Video 1 shows the moment just before this shot, and Audio 1 is its sound',
+    );
+    expect(problems(h3MaxReferenceToVideo, input)).toEqual([]);
   });
 
   test.each(videos.map((model) => [model.name, model] as const))(
@@ -169,6 +176,10 @@ describe('what the video models send', () => {
       fromUsd(12_096 * 0.00002),
     );
     expect(price({ picture: low, motion })).toBe(fromUsd(0.25 + (8_718 - 4_096) * 0.00002));
+    // Its sound adds about 80 tokens a second.
+    expect(price({ picture: low, motion: { ...motion, sound: 'sound' } })).toBe(
+      fromUsd(0.25 + (8_718 + 160 - 4_096) * 0.00002),
+    );
   });
 
   test('H3 Max Turbo bills the seconds asked for at its standard rate', () => {

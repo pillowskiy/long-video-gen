@@ -48,6 +48,7 @@ export type Output =
   | { kind: 'text'; asset: Asset }
   | { kind: 'image'; asset: Asset }
   | { kind: 'clip'; asset: Asset; probe: Probe }
+  | { kind: 'sound'; asset: Asset }
   | {
       kind: 'film';
       asset: Asset;

@@ -23,7 +23,7 @@ const CUT_RULE = 1;
 const keyFor = (model: Model, request: unknown, take: number, inputs: StepKey[]) =>
   toStepKey({ model: { name: model.name, version: model.version }, request, take, inputs });
 
-const cutKeyFor = (operation: 'frame' | 'tail', request: unknown, inputs: StepKey[]) =>
+const cutKeyFor = (operation: 'frame' | 'tail' | 'sound', request: unknown, inputs: StepKey[]) =>
   toStepKey({ operation, version: CUT_RULE, request, inputs });
 
 /**
@@ -110,6 +110,7 @@ export function compileContinue(description: Description, profile: Profile): Pla
       const inputs = [
         first,
         ...(before ? [before.clip] : []),
+        ...(before?.sound ? [before.sound] : []),
         ...(last ? [last] : []),
         ...images.map((image) => image.image),
       ];
@@ -140,7 +141,13 @@ export function compileContinue(description: Description, profile: Profile): Pla
       const tail = { clip: clip.key, seconds: motion };
       const key = cutKeyFor('tail', tail, [clip.key]);
       chain.push({ kind: 'tail', key, of: segment.id, request: tail, inputs: [clip.key] });
-      return { opening, motion: { clip: key, seconds: motion } };
+
+      const heard = models.segment.continues.sound;
+      if (!heard) return { opening, motion: { clip: key, seconds: motion } };
+
+      const sound = cutKeyFor('sound', tail, [clip.key]);
+      chain.push({ kind: 'sound', key: sound, of: segment.id, request: tail, inputs: [clip.key] });
+      return { opening, motion: { clip: key, seconds: motion, sound } };
     };
 
     const selected = take(segment.id);

@@ -25,6 +25,8 @@ export interface Codec {
   frame(path: string, out: string): Promise<void>;
   /** Writes the last seconds of a clip, picture and sound, as a clip of its own. */
   tail(path: string, seconds: number, out: string): Promise<void>;
+  /** Writes the last seconds of a clip's sound, counted from where its sound ends, as WAV. */
+  tailSound(path: string, seconds: number, out: string): Promise<void>;
   /** Joins the cuts into one video, the pictures end to end and the sounds end to end, encoded once. */
   join(join: Join, out: string): Promise<void>;
   /** A video's frames scaled to a width, in grey or in RGB, one after another. */

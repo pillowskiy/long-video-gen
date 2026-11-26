@@ -23,8 +23,11 @@ export type VideoModel = Named & {
   /** The frame heights it generates natively, in pixels; the model names them its own way. */
   heights: number[];
   references: number;
-  /** Whether it takes the clip before as motion, and how many seconds of its source a clip repeats. */
-  continues: { motion: boolean; repeats: number };
+  /**
+   * How it continues the clip before: whether it takes that clip as motion, whether it hears that
+   * clip's sound on its own, and how many seconds of its source a clip repeats.
+   */
+  continues: { motion: boolean; sound: boolean; repeats: number };
   price(request: AnimateRequest): Micros;
 };
 

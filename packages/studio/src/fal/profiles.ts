@@ -14,8 +14,8 @@ export type ProfileOptions = {
 };
 
 export const profileDefaults: ProfileOptions = {
-  // H3 refuses a motion clip under 2 s; a little more keeps the clip's sound, which ends early, past 2 s too.
-  motion: 2.5,
+  // H3 takes motion and sound references of 2 to 15 s; a little more than 2 keeps a frame's margin.
+  motion: 2.1,
 };
 
 // About one retake in three parts, until real runs measure it.

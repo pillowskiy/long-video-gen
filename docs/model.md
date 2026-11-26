@@ -94,16 +94,17 @@ The person reads and edits the description before paying for anything else. Any 
 
 **Continue**, the strategy of the first version (ADR-0012):
 
-| Part                      | Step       | Operation       | Inputs                                                              |
-| ------------------------- | ---------- | --------------- | ------------------------------------------------------------------- |
-| reference r               | `ref:r`    | draw            | none                                                                |
-| the keyframe              | `key:k0`   | draw            | the `ref` it shows                                                  |
-| segment 1                 | `seg:s1`   | animate         | `key:k0`; the `ref` it shows                                        |
-| last frame of a clip      | `frame:s`  | frame (local)   | `seg:s`                                                             |
-| last seconds of a clip    | `tail:s`   | tail (local)    | `seg:s`, when the profile shows the model the motion before         |
-| segment i > 1             | `seg:s(i)` | animate         | `frame:s(i-1)`, and `tail:s(i-1)` when used; the `ref` it shows     |
-| segment i remade in place | `seg:s(i)` | animate         | as above, and the `frame` of the take `s(i+1)` continues, to end on |
-| the film                  | `film`     | compose (local) | every `seg`, in order                                               |
+| Part                      | Step       | Operation       | Inputs                                                                         |
+| ------------------------- | ---------- | --------------- | ------------------------------------------------------------------------------ |
+| reference r               | `ref:r`    | draw            | none                                                                           |
+| the keyframe              | `key:k0`   | draw            | the `ref` it shows                                                             |
+| segment 1                 | `seg:s1`   | animate         | `key:k0`; the `ref` it shows                                                   |
+| last frame of a clip      | `frame:s`  | frame (local)   | `seg:s`                                                                        |
+| last seconds of a clip    | `tail:s`   | tail (local)    | `seg:s`, when the profile shows the model the motion before                    |
+| their sound               | `sound:s`  | sound (local)   | `seg:s`, with the tail, when the model hears the sound before                  |
+| segment i > 1             | `seg:s(i)` | animate         | `frame:s(i-1)`; `tail:s(i-1)` and `sound:s(i-1)` when used; the `ref` it shows |
+| segment i remade in place | `seg:s(i)` | animate         | as above, and the `frame` of the take `s(i+1)` continues, to end on            |
+| the film                  | `film`     | compose (local) | every `seg`, in order                                                          |
 
 ```
 ref ─► K0 ─► S1 ─► frame ─► S2 ─► frame ─► S3 ─► film
@@ -125,7 +126,7 @@ type AnimateRequest = {
   look: Look;
   seconds: number;
   first: StepKey; // the frame the clip opens on
-  motion?: { clip: StepKey; seconds: number }; // the clip whose motion it continues
+  motion?: { clip: StepKey; seconds: number; sound?: StepKey }; // the clip whose motion it continues, and its sound
   last?: StepKey; // the frame it ends on, when the segment after it continues an earlier take
   references: { name: string; image: StepKey }[];
   picture: Picture;
@@ -138,7 +139,7 @@ type VideoModel = {
   seconds: Range; // the clip lengths it makes
   heights: number[]; // the frame heights it makes natively
   references: number; // how many reference images it takes
-  continues: { motion: boolean; repeats: number }; // whether it takes a motion clip; seconds of its source it repeats
+  continues: { motion: boolean; sound: boolean; repeats: number }; // whether it takes a motion clip and its sound; seconds of its source it repeats
   price(request: AnimateRequest): Micros; // integer micro-dollars, reference tokens included
 };
 // An engine's own model, such as fal's, adds how it builds the endpoint's input and reads the result.

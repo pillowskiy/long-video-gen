@@ -27,12 +27,16 @@ function frameTokens({ aspect, height }: Picture): number {
 const motionTokens = (seconds: number, picture: Picture) =>
   Math.ceil(seconds * 6) * frameTokens(picture);
 
+// UNVERIFIED: about 80 tokens a second of reference sound, as given when the sound was added.
+const soundTokens = (seconds: number) => Math.ceil(80 * seconds);
+
 function priceOf({ seconds, picture, references, motion, last }: AnimateRequest): Micros {
   // References are drawn at the film's picture, so each adds the tokens of that shape.
   const images = references.length * REFERENCE_TOKENS[picture.aspect];
   const frames = (last ? 2 : 1) * frameTokens(picture);
   const moving = motion ? motionTokens(motion.seconds, picture) : 0;
-  const extra = Math.max(0, frames + images + moving - INCLUDED_TOKENS);
+  const heard = motion?.sound ? soundTokens(motion.seconds) : 0;
+  const extra = Math.max(0, frames + images + moving + heard - INCLUDED_TOKENS);
 
   return Math.round(seconds * rateAt(RATES, picture)) + extra * PER_TOKEN;
 }
@@ -46,13 +50,12 @@ export const h3MaxReferenceToVideo: FalVideoModel = {
   heights: H3_HEIGHTS,
   // fal takes nine; two are what the film profile recommends to keep the price near the included tokens.
   references: 2,
-  continues: { motion: true, repeats: 0 },
+  continues: { motion: true, sound: true, repeats: 0 },
   endpoint: 'minimax/h3-max/reference-to-video',
   app: 'minimax/h3-max',
 
   price: priceOf,
 
-  // UNVERIFIED: whether H3 hears the sound of a motion clip; the run that passed also sent it as reference audio.
   toInput: (request, files, seed) => {
     const references = request.references.map((reference) => urlOf(files, reference.image));
     const { motion } = request;
@@ -62,6 +65,7 @@ export const h3MaxReferenceToVideo: FalVideoModel = {
       ...(request.last ? { end_image_url: urlOf(files, request.last) } : {}),
       ...(references.length > 0 ? { reference_image_urls: references } : {}),
       ...(motion ? { reference_video_urls: [urlOf(files, motion.clip)] } : {}),
+      ...(motion?.sound ? { reference_audio_urls: [urlOf(files, motion.sound)] } : {}),
       resolution: resolutionFor(request.picture),
       duration: request.seconds,
       seed,

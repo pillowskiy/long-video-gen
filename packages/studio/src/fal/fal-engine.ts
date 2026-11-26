@@ -50,6 +50,7 @@ const MIMES: Record<string, string> = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.mp4': 'video/mp4',
+  '.wav': 'audio/wav',
 };
 
 type Reply = { status: number; ok: boolean; body: unknown };

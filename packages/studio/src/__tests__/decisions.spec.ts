@@ -103,6 +103,7 @@ describe('revisions', () => {
       'segment:s2',
       'frame:s2',
       'tail:s2',
+      'sound:s2',
       'segment:s3',
       'film',
     ]);
@@ -119,9 +120,11 @@ describe('revisions', () => {
       'segment:s1',
       'frame:s1',
       'tail:s1',
+      'sound:s1',
       'segment:s2',
       'frame:s2',
       'tail:s2',
+      'sound:s2',
       'segment:s3',
       'film',
     ]);
@@ -146,6 +149,7 @@ describe('revisions', () => {
       'segment:s2',
       'frame:s2',
       'tail:s2',
+      'sound:s2',
       'segment:s3',
       'film',
     ]);
@@ -236,7 +240,7 @@ describe('stale revisions', () => {
 });
 
 describe('continuing', () => {
-  test('a clip just made has its last frame and tail cut here, without a reservation', () => {
+  test('a clip just made has its last frame, tail and sound cut here, without a reservation', () => {
     const film = given(...described, renderStarted, ...pictures, made(s1.key));
 
     const { events, work } = then(film);
@@ -245,6 +249,7 @@ describe('continuing', () => {
     expect(work.map((each) => `${each.do} ${nameOf(each.step)}`)).toEqual([
       'make frame:s1',
       'make tail:s1',
+      'make sound:s1',
     ]);
   });
 });

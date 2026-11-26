@@ -78,6 +78,21 @@ describe('a film', { timeout: 60_000 }, () => {
     expect(sheet.height).toBe(Math.ceil(thumbnails.count / thumbnails.columns) * thumbnails.height);
   });
 
+  test('the sound a part hears from the one before lasts the motion asked, though that sound ends early', async () => {
+    const { person, film, assets, profile } = scene();
+
+    await person.drafts(3);
+    await person.renders();
+
+    const sounds = film()
+      .view()
+      .parts.flatMap((part) => (part.output?.kind === 'sound' ? [part.output.asset] : []));
+    const paths = await Promise.all(sounds.map((asset) => assets.path(asset)));
+    const probes = await Promise.all(paths.map((path) => codec.probe(path)));
+    const asked = profile.motion * 1000;
+    expect(probes.map((probe) => probe.sound)).toEqual([asked, asked]);
+  });
+
   test('a seam where the motion jumps is judged failed, and only that seam', async () => {
     const { person, film, assets } = scene({
       script: (step) => (step.kind === 'segment' && step.of === 's3' ? { pan: 8 } : {}),

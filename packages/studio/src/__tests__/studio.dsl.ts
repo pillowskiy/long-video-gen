@@ -46,6 +46,7 @@ export function scene({
     segment: animating(fal, assets, codec),
     frame: framing(codec, assets),
     tail: framing(codec, assets),
+    sound: framing(codec, assets),
     film: composing(codec, assets, composer),
   };
   const options: Overrides = { clock: new FakeClock(), concurrency: 4, poll: { every: 1_000 } };

@@ -30,8 +30,8 @@ export type AnimateRequest = {
   seconds: number;
   /** The frame the clip opens on. */
   first: StepKey;
-  /** The clip whose motion it continues, and how many seconds long that clip is. */
-  motion?: { clip: StepKey; seconds: number };
+  /** The clip whose motion it continues, how many seconds long it is, and its sound on its own. */
+  motion?: { clip: StepKey; seconds: number; sound?: StepKey };
   /** The frame the clip ends on, when the segment after it continues an earlier take. */
   last?: StepKey;
   references: ReferenceImage[];
@@ -43,6 +43,9 @@ export type FrameRequest = { clip: StepKey };
 
 /** A clip's last seconds, picture and sound, which the next segment is shown as motion. */
 export type TailRequest = { clip: StepKey; seconds: number };
+
+/** A clip's last seconds of sound on its own, counted from where its sound ends, which the next segment hears. */
+export type SoundRequest = { clip: StepKey; seconds: number };
 
 /** What the composer joins: the clips in film order, the seconds of its source each continuation repeats, at the film's picture. */
 export type ComposeRequest = { clips: StepKey[]; repeats: number; picture: Picture };
@@ -66,17 +69,18 @@ type Cut<Kind, Request> = { kind: Kind; key: StepKey; request: Request; inputs: 
 
 export type FrameStep = Cut<'frame', FrameRequest> & { of: string };
 export type TailStep = Cut<'tail', TailRequest> & { of: string };
+export type SoundStep = Cut<'sound', SoundRequest> & { of: string };
 /** The film itself, joined from its clips. */
 export type FilmStep = Cut<'film', ComposeRequest>;
 
 /** A step made locally from what its inputs made: it costs nothing and is never sent. */
-export type LocalStep = FrameStep | TailStep | FilmStep;
+export type LocalStep = FrameStep | TailStep | SoundStep | FilmStep;
 
 export type Step = PaidStep | LocalStep;
 
 export type Plan = { steps: Step[] };
 
 export const isLocal = (step: Step): step is LocalStep =>
-  step.kind === 'frame' || step.kind === 'tail' || step.kind === 'film';
+  step.kind === 'frame' || step.kind === 'tail' || step.kind === 'sound' || step.kind === 'film';
 
 export const isPaid = (step: Step): step is PaidStep => !isLocal(step);

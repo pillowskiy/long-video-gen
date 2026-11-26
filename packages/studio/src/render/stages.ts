@@ -43,6 +43,7 @@ export type Stages = {
   segment: Generated;
   frame: Local;
   tail: Local;
+  sound: Local;
   film: Local;
 };
 
@@ -101,7 +102,7 @@ export function animating(engine: Engine, assets: Assets, codec: Codec): Generat
   };
 }
 
-/** A clip's last frame and its last seconds, which the next segment opens on and is shown as motion. */
+/** A clip's last frame, its last seconds and their sound: what the next segment opens on, sees and hears. */
 export function framing(codec: Codec, assets: Assets): Local {
   return {
     make: (step, state) =>
@@ -118,6 +119,13 @@ export function framing(codec: Codec, assets: Assets): Local {
           await codec.frame(clip, out);
           const asset = await assets.put({ path: out }, 'image/png');
           return { kind: 'image', asset };
+        }
+
+        if (step.kind === 'sound') {
+          const out = join(directory, 'sound.wav');
+          await codec.tailSound(clip, step.request.seconds, out);
+          const asset = await assets.put({ path: out }, 'audio/wav');
+          return { kind: 'sound', asset };
         }
 
         const out = join(directory, 'tail.mp4');

@@ -32,7 +32,7 @@ export function testProfile(changes: Partial<Profile> = {}): Profile {
         seconds: { min: 0.5, max: 15 },
         heights: [480],
         references: 2,
-        continues: { motion: true, repeats: 0 },
+        continues: { motion: true, sound: true, repeats: 0 },
         price: (request) => Math.round(request.seconds * fromUsd(0.05)),
       },
     },

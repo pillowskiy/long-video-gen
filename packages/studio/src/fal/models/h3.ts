@@ -31,8 +31,11 @@ export function rateAt(rates: Record<number, Micros>, { height }: Picture): Micr
 export function promptFor(request: AnimateRequest): string {
   const { action, camera, sound, lines, look, references, motion } = request;
   const named = references.map((reference, index) => `Image ${index + 1} is ${reference.name}.`);
+  const heard = motion?.sound ? ', and Audio 1 is its sound' : '';
   const continued = motion
-    ? ['Video 1 shows the moment just before this shot: go on with its motion, camera and sound.']
+    ? [
+        `Video 1 shows the moment just before this shot${heard}: go on with its motion, camera and sound.`,
+      ]
     : [];
   const keep =
     named.length > 0
