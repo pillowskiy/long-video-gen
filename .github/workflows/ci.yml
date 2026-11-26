@@ -45,5 +45,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # Scenarios run the real ffmpeg; only the generation provider is a stand-in.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
       # Shuffled on main, so a scenario leaning on what another left shows there rather than on someone's pull request.
       - run: pnpm test ${{ inputs.shuffle && format('--sequence.shuffle --sequence.seed={0}', github.run_id) || '' }}
