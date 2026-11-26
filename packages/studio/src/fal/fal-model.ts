@@ -26,9 +26,10 @@ export type FalImageModel = ImageModel & Card<DrawRequest>;
 export type FalVideoModel = VideoModel & Card<AnimateRequest>;
 export type FalModel = FalWriterModel | FalImageModel | FalVideoModel;
 
-export function urlOf(files: FileUrls, key: StepKey): string {
-  const url = files[key];
-  if (!url) throw new Error(`no file was given for input ${key}`);
+/** The URL of an input's file; a model that needs an input its request lacks cannot be sent. */
+export function urlOf(files: FileUrls, key: StepKey | undefined): string {
+  const url = key === undefined ? undefined : files[key];
+  if (!url) throw new Error(`no file was given for input ${key ?? 'missing from the request'}`);
 
   return url;
 }

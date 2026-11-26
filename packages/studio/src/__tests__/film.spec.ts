@@ -9,7 +9,7 @@ import type { Film } from '#film/film.ts';
 import { toRemakes } from '#film/remakes.ts';
 import { thresholdDefaults } from '#models/thresholds.ts';
 import { fromUsd } from '#money.ts';
-import { testProfile } from '#testing/profile.ts';
+import { testExtend, testProfile } from '#testing/profile.ts';
 
 import { scene } from './studio.dsl.ts';
 
@@ -168,6 +168,32 @@ describe('a film', { timeout: 60_000 }, () => {
     expect(debug.sound).toBe(output.probe.sound);
     expect(corner[0]).toBeGreaterThan(200);
     expect(corner[1]).toBeLessThan(120);
+  });
+
+  test('a film continued by extend is joined without its repeats: no frame twice, seams smooth, sound on the picture', async () => {
+    const base = testProfile();
+    const profile = testProfile({
+      segment: 2,
+      motion: 2,
+      models: { ...base.models, segment: testExtend },
+    });
+    const { person, film, assets } = scene({ profile });
+
+    await person.drafts(6);
+    await person.renders();
+
+    const { output, clips } = joined(film());
+    const path = await assets.path(output.asset);
+    const silence = await longestSilence(path, output.probe);
+    const [opened, ...extended] = clips.map((clip) => clip.probe.frames);
+    // Each extended clip opens with 1.625 s, 39 frames, of the clip before it.
+    const repeat = Math.round(1.625 * 24);
+    expect(extended).toEqual([2 * 24 + repeat, 2 * 24 + repeat]);
+    expect(output.probe.frames).toBe(
+      (opened ?? 0) + extended.reduce((sum, frames) => sum + frames - repeat, 0),
+    );
+    expect(judged(film()).seams.map((seam) => seam.ok)).toEqual([true, true]);
+    expect(silence).toBeLessThan(2);
   });
 
   test('a clip that runs past its length is joined whole', async () => {

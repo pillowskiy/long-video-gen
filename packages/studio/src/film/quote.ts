@@ -6,7 +6,12 @@ import type { Quote } from './events.ts';
 import type { FilmState } from './state.ts';
 import { isPaid, type PaidStep, type Plan } from './steps.ts';
 
-export const modelFor = (step: PaidStep, { models }: Profile): Model => models[step.kind];
+/** The video model a segment was asked of: steps carry their model's name. */
+const videoFor = (model: string, models: Profile['models']) =>
+  model === models.opening.name ? models.opening : models.segment;
+
+export const modelFor = (step: PaidStep, { models }: Profile): Model =>
+  step.kind === 'segment' ? videoFor(step.model, models) : models[step.kind];
 
 /** What a step pays for, by the price its model gives. */
 export function priceOf(step: PaidStep, { models }: Profile): Price {
@@ -18,7 +23,7 @@ export function priceOf(step: PaidStep, { models }: Profile): Price {
     case 'keyframe':
       return models.keyframe.price(step.request);
     case 'segment':
-      return models.segment.price(step.request);
+      return videoFor(step.model, models).price(step.request);
   }
 }
 

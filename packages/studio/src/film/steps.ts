@@ -30,8 +30,8 @@ export type AnimateRequest = {
   lines: { speaker: string; text: string }[];
   look: Look;
   seconds: number;
-  /** The frame the clip opens on. */
-  first: StepKey;
+  /** The frame the clip opens on, when its model opens on one. */
+  first?: StepKey;
   /** The clip whose motion it continues, how many seconds long it is, and its sound on its own. */
   motion?: { clip: StepKey; seconds: number; sound?: StepKey };
   /** The frame the clip ends on, when the segment after it continues an earlier take. */
@@ -49,8 +49,12 @@ export type TailRequest = { clip: StepKey; seconds: number };
 /** A clip's last seconds of sound on its own, counted from where its sound ends, which the next segment hears. */
 export type SoundRequest = { clip: StepKey; seconds: number };
 
-/** What the composer joins: the clips in film order, the seconds of its source each continuation repeats, at the film's picture. */
-export type ComposeRequest = { clips: StepKey[]; repeats: number; picture: Picture };
+/**
+ * What the composer joins: the clips in film order, the seconds of the clip before that each one
+ * repeats (as its model declares; 0 for a clip that opens on the frame the one before ended on),
+ * at the film's picture.
+ */
+export type ComposeRequest = { clips: StepKey[]; repeats: number[]; picture: Picture };
 
 /** How the joined film is measured and judged: the measure rule's version and the thresholds. */
 export type JudgeRequest = { film: StepKey; rule: number; thresholds: Thresholds };

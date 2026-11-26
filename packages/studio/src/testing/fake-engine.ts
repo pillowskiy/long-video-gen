@@ -38,6 +38,8 @@ export type FakeEngineOptions = {
 // before its picture, as every real clip's does.
 const PAN = 2;
 const QUIET = 0.015;
+// Extend's continuation opens with this many seconds of its source's end.
+const REPEAT = 1.625;
 
 const exists = (path: string) =>
   access(path).then(
@@ -120,46 +122,14 @@ export class FakeEngine implements Engine {
     if (step.kind === 'segment') {
       const out = join(this.#directory, `${step.key}.mp4`);
       const made = await exists(out);
-      const first = files[step.request.first];
-      if (!made && first) {
-        const seconds = step.request.seconds + this.#overrun;
-        const pan = (behaviour.pan ?? PAN) / width;
-        await exec('ffmpeg', [
-          '-v',
-          'error',
-          '-y',
-          '-framerate',
-          '24',
-          '-loop',
-          '1',
-          '-t',
-          String(seconds),
-          '-i',
-          first,
-          '-f',
-          'lavfi',
-          '-t',
-          String(seconds - QUIET),
-          '-i',
-          'sine=frequency=440:sample_rate=48000',
-          '-filter_complex',
-          `[0:v]scale=${width}:${height},scroll=horizontal=${pan},format=yuv420p[v]`,
-          '-map',
-          '[v]',
-          '-map',
-          '1:a',
-          '-t',
-          String(seconds),
-          '-c:v',
-          'libx264',
-          // Nearly lossless, so a continuation opens on the very frame the clip before ended on.
-          '-crf',
-          '1',
-          '-c:a',
-          'aac',
-          out,
-        ]);
-      }
+      if (made) return { kind: 'file', source: { path: out }, mime: 'video/mp4' };
+
+      const seconds = step.request.seconds + this.#overrun;
+      const pan = (behaviour.pan ?? PAN) / width;
+      const opening = step.request.first && files[step.request.first];
+      const source = step.request.motion && files[step.request.motion.clip];
+      if (opening) await this.#pan(opening, seconds, pan, out);
+      else if (source) await this.#extend(source, seconds, pan, out);
       return { kind: 'file', source: { path: out }, mime: 'video/mp4' };
     }
 
@@ -181,5 +151,105 @@ export class FakeEngine implements Engine {
       ]);
     }
     return { kind: 'file', source: { path: out }, mime: 'image/png' };
+  }
+
+  /** A clip that pans the frame it opens on, with a tone under it that ends a little early. */
+  async #pan(first: string, seconds: number, pan: number, out: string) {
+    const { width, height } = this.#size;
+    await exec('ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-framerate',
+      '24',
+      '-loop',
+      '1',
+      '-t',
+      String(seconds),
+      '-i',
+      first,
+      '-f',
+      'lavfi',
+      '-t',
+      String(seconds - QUIET),
+      '-i',
+      'sine=frequency=440:sample_rate=48000',
+      '-filter_complex',
+      `[0:v]scale=${width}:${height},scroll=horizontal=${pan},format=yuv420p[v]`,
+      '-map',
+      '[v]',
+      '-map',
+      '1:a',
+      '-t',
+      String(seconds),
+      '-c:v',
+      'libx264',
+      // Nearly lossless, so a continuation opens on the very frame the clip before ended on.
+      '-crf',
+      '1',
+      '-c:a',
+      'aac',
+      out,
+    ]);
+  }
+
+  /** As extend does: the source's last 1.625 s again, then the pan going on from its last frame. */
+  async #extend(source: string, seconds: number, pan: number, out: string) {
+    const { width, height } = this.#size;
+    const last = `${out}.last.png`;
+    await exec('ffmpeg', ['-v', 'error', '-y', '-sseof', '-1', '-i', source, '-update', '1', last]);
+
+    const { stdout } = await exec('ffprobe', [
+      '-v',
+      'error',
+      '-count_frames',
+      '-select_streams',
+      'v:0',
+      '-show_entries',
+      'stream=nb_read_frames',
+      '-of',
+      'csv=p=0',
+      source,
+    ]);
+    const frames = Number(stdout.trim());
+    const repeated = Math.round(REPEAT * 24);
+    const fresh = Math.round(seconds * 24);
+    await exec('ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-i',
+      source,
+      '-framerate',
+      '24',
+      '-loop',
+      '1',
+      '-t',
+      String((fresh + 1) / 24),
+      '-i',
+      last,
+      '-f',
+      'lavfi',
+      '-t',
+      String((repeated + fresh) / 24 - QUIET),
+      '-i',
+      'sine=frequency=440:sample_rate=48000',
+      '-filter_complex',
+      `[0:v]scale=${width}:${height},format=yuv420p,trim=start_frame=${frames - repeated},` +
+        `setpts=PTS-STARTPTS[repeat];[1:v]scale=${width}:${height},scroll=horizontal=${pan},` +
+        `format=yuv420p,trim=start_frame=1:end_frame=${fresh + 1},setpts=PTS-STARTPTS[new];` +
+        `[repeat][new]concat=n=2:v=1:a=0[v]`,
+      '-map',
+      '[v]',
+      '-map',
+      '2:a',
+      '-c:v',
+      'libx264',
+      '-crf',
+      '1',
+      '-c:a',
+      'aac',
+      out,
+    ]);
   }
 }

@@ -55,6 +55,7 @@ export const h3MaxReferenceToVideo: FalVideoModel = {
   heights: H3_HEIGHTS,
   // fal takes nine; two are what the film profile recommends to keep the price near the included tokens.
   references: 2,
+  frames: { first: true, last: true },
   continues: { motion: true, sound: true, repeats: 0 },
   endpoint: 'minimax/h3-max/reference-to-video',
   app: 'minimax/h3-max',
@@ -66,7 +67,7 @@ export const h3MaxReferenceToVideo: FalVideoModel = {
     const { motion } = request;
     return {
       prompt: promptFor(request),
-      image_url: urlOf(files, request.first),
+      ...(request.first ? { image_url: urlOf(files, request.first) } : {}),
       ...(request.last ? { end_image_url: urlOf(files, request.last) } : {}),
       ...(references.length > 0 ? { reference_image_urls: references } : {}),
       ...(motion ? { reference_video_urls: [urlOf(files, motion.clip)] } : {}),

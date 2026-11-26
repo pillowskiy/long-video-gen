@@ -9,12 +9,13 @@ import { priceStep } from '#film/quote.ts';
 import { Refusal } from '#film/refusal.ts';
 import { toRemakes } from '#film/remakes.ts';
 import { isMade } from '#film/state.ts';
-import { isPaid, type PaidStep, type Step } from '#film/steps.ts';
+import { type AnimateRequest, isPaid, type PaidStep, type Step } from '#film/steps.ts';
 import { totalOf } from '#models/models.ts';
+import { checkProfile } from '#models/profile.ts';
 import { thresholdDefaults } from '#models/thresholds.ts';
 import { fromUsd } from '#money.ts';
 import { defaults } from '#options.ts';
-import { testProfile } from '#testing/profile.ts';
+import { testExtend, testProfile } from '#testing/profile.ts';
 import { draftFor } from '#testing/writer.ts';
 
 import { describeAgain, IDEA, redraw, retake, rewrite } from './changes.dsl.ts';
@@ -75,19 +76,15 @@ describe('revisions', () => {
   });
 
   test('a quote says what its money pays for: pictures, video and the motion a segment is shown', () => {
-    const segment = profile.models.segment;
-    const priced = testProfile({
-      models: {
-        ...profile.models,
-        segment: {
-          ...segment,
-          price: (request) => ({
-            ...segment.price(request),
-            ...(request.motion ? { motion: fromUsd(0.02) } : {}),
-          }),
-        },
-      },
-    });
+    const { segment } = profile.models;
+    const shown = {
+      ...segment,
+      price: (request: AnimateRequest) => ({
+        ...segment.price(request),
+        ...(request.motion ? { motion: fromUsd(0.02) } : {}),
+      }),
+    };
+    const priced = testProfile({ models: { ...profile.models, opening: shown, segment: shown } });
 
     const quote = Film.replay(described, priced).quote();
 
@@ -267,6 +264,60 @@ describe('stale revisions', () => {
 
     expect(refused?.kind).toBe('stale');
     expect(refused?.quote).toEqual(film.revise(change).quote);
+  });
+});
+
+describe('continuing by extend', () => {
+  const extending = testProfile({
+    segment: 2,
+    motion: 2,
+    models: { ...profile.models, segment: testExtend },
+  });
+  // Three segments of two seconds: s1 opened on the keyframe, s2 and s3 extending the clip before.
+  const story = draftFor({
+    idea: { ...IDEA, seconds: 6 },
+    segment: 2,
+    limits: { min: 2, max: 15 },
+    least: 1,
+  });
+  const segmentsOf = (steps: Step[]) =>
+    steps.flatMap((step) => (step.kind === 'segment' ? [step] : []));
+  const repeatsOf = (steps: Step[]) =>
+    steps.flatMap((step) => (step.kind === 'film' ? step.request.repeats : []));
+
+  test('the opening model opens the film on the keyframe, and extend continues each clip from its tail alone', () => {
+    const steps = compileContinue(story, extending).steps;
+
+    const [s1, s2, s3] = segmentsOf(steps);
+    const tails = steps.filter((step) => step.kind === 'tail').map((step) => step.inputs);
+    expect([s1?.model, s2?.model, s3?.model]).toEqual(['test-clip', 'test-extend', 'test-extend']);
+    expect(s1?.request.first).toBe(steps.find((step) => step.kind === 'keyframe')?.key);
+    expect([s2?.request.first, s3?.request.first]).toEqual([undefined, undefined]);
+    expect(tails).toEqual([[s1?.key], [s2?.key]]);
+    expect(steps.some((step) => step.kind === 'frame')).toBe(false);
+    expect(repeatsOf(steps)).toEqual([0, 1.625, 1.625]);
+  });
+
+  test('a part remade in place on an extend profile is made by the opening model, from frame to frame', () => {
+    const before = compileContinue(story, extending).steps;
+    const after = compileContinue(toRemakes(story, 's2').inPlace, extending).steps;
+
+    const [s1, earlier, remade, s3] = segmentsOf(after);
+    const frameOf = (clip?: Step) =>
+      after.find((step) => step.kind === 'frame' && step.inputs[0] === clip?.key)?.key;
+    expect(remade?.model).toBe('test-clip');
+    expect(remade?.request.first).toBe(frameOf(s1));
+    expect(remade?.request.last).toBe(frameOf(earlier));
+    expect(s3?.key).toBe(segmentsOf(before)[2]?.key);
+    expect(repeatsOf(after)).toEqual([0, 0, 1.625]);
+  });
+
+  test('extend needs motion shown, at least as long as what it repeats', () => {
+    const short = testProfile({ ...extending, motion: 1 });
+
+    expect(checkProfile(short)).toContain(
+      'test-extend repeats 1.625 s, more than the 1 s of motion shown',
+    );
   });
 });
 

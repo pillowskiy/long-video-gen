@@ -44,6 +44,8 @@ export type VideoModel = Named & {
   /** The frame heights it generates natively, in pixels; the model names them its own way. */
   heights: number[];
   references: number;
+  /** Whether it opens on a given frame, and whether it can end on one. */
+  frames: { first: boolean; last: boolean };
   /**
    * How it continues the clip before: whether it takes that clip as motion, whether it hears that
    * clip's sound on its own, and how many seconds of its source a clip repeats.

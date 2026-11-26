@@ -15,6 +15,7 @@ export const h3MaxTurboImageToVideo: FalVideoModel = {
   seconds: { min: 0.92, max: 15 },
   heights: H3_HEIGHTS,
   references: 0,
+  frames: { first: true, last: true },
   continues: { motion: false, sound: false, repeats: 0 },
   endpoint: 'minimax/h3-max-turbo/image-to-video',
   app: 'minimax/h3-max-turbo',

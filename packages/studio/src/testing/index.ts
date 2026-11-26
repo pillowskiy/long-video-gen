@@ -6,5 +6,5 @@ export {
   type Received,
   type Script,
 } from './fake-engine.ts';
-export { testProfile } from './profile.ts';
+export { testExtend, testProfile } from './profile.ts';
 export { draftFor } from './writer.ts';

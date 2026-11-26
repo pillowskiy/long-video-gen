@@ -55,7 +55,12 @@ export const smokeProfile: Profile = {
   least: 2,
   segment: 1,
   motion: motionFor(h3MaxTurboImageToVideo, profileDefaults),
-  models: { writer: defaultWriter, ...pictures, segment: h3MaxTurboImageToVideo },
+  models: {
+    writer: defaultWriter,
+    ...pictures,
+    opening: h3MaxTurboImageToVideo,
+    segment: h3MaxTurboImageToVideo,
+  },
   retakes: RETAKES,
   ...judged,
 };
@@ -78,7 +83,7 @@ export function evalProfile(
     least: 3 * aim,
     segment: aim,
     motion: motionFor(segment, chosen),
-    models: { writer: defaultWriter, ...pictures, segment },
+    models: { writer: defaultWriter, ...pictures, opening: segment, segment },
     retakes: RETAKES,
     ...judged,
   };
@@ -100,7 +105,7 @@ export function filmProfile(
     least: 45,
     segment: 10,
     motion: motionFor(segment, chosen),
-    models: { writer: defaultWriter, ...pictures, segment },
+    models: { writer: defaultWriter, ...pictures, opening: segment, segment },
     retakes: RETAKES,
     ...judged,
   };
