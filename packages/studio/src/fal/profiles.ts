@@ -9,11 +9,13 @@ import { h3MaxTurboImageToVideo } from './models/h3-max-turbo-image-to-video.ts'
 import { defaultWriter } from './models/writer.ts';
 
 export type ProfileOptions = {
-  /** Seconds of the clip before that a segment is shown as motion, when its model takes it. */
+  /** Seconds of the clip before that a segment is shown as motion, when its model takes it; 0 shows none. */
   motion: number;
+  /** The frame height every picture and clip is made at, in pixels. */
+  height: number;
 };
 
-export const profileDefaults: ProfileOptions = {
+export const profileDefaults: { motion: number } = {
   // H3 takes motion and sound references of 2 to 15 s; a little more than 2 keeps a frame's margin.
   motion: 2.1,
 };
@@ -23,8 +25,21 @@ const RETAKES = 0.33;
 
 const pictures = { reference: flux2Flash, keyframe: flux2FlashEdit };
 
-const motionFor = (segment: FalVideoModel, { motion }: ProfileOptions) =>
+const motionFor = (segment: FalVideoModel, { motion }: { motion: number }) =>
   segment.continues.motion ? motion : 0;
+
+// A profile's name says what differs from its kind's defaults, so the person can tell two apart.
+const nameOf = (
+  base: string,
+  segment: FalVideoModel,
+  { motion, height }: ProfileOptions,
+  tall: number,
+) =>
+  [
+    base,
+    ...(height === tall ? [] : [`${height}p`]),
+    ...(segment.continues.motion && motion === 0 ? ['without-motion'] : []),
+  ].join('-');
 
 /** The real endpoints end to end at the lowest price: two segments of about a second, from a fixture. */
 export const smokeProfile: Profile = {
@@ -37,38 +52,57 @@ export const smokeProfile: Profile = {
   retakes: RETAKES,
 };
 
-/** Compares a video model on short films at the films' 768p: three segments of about 4 s. */
+/**
+ * Compares a video model on short films, three segments of about 4 s, at 480p by default, where
+ * H3 Max costs $0.05 a second and a motion clip about 2.6 times fewer tokens; 768p matches the films.
+ */
 export function evalProfile(
   segment: FalVideoModel,
   options: Partial<ProfileOptions> = {},
 ): Profile {
+  const chosen = { ...profileDefaults, height: 480, ...options };
   // Official H3 makes 5 s at the least, so it is compared on its shortest segment.
   const aim = Math.max(4, segment.seconds.min);
   return {
-    name: `eval-${segment.name}`,
-    height: 768,
+    // The height is always named, so a film made before the default changed keeps its own profile.
+    name: nameOf(`eval-${segment.name}`, segment, chosen, 0),
+    height: chosen.height,
     least: 3 * aim,
     segment: aim,
-    motion: motionFor(segment, { ...profileDefaults, ...options }),
+    motion: motionFor(segment, chosen),
     models: { writer: defaultWriter, ...pictures, segment },
     retakes: RETAKES,
   };
 }
 
-/** The finished films: H3 Max reference-to-video at 768p, segments near 10 s, 45 s at the least. */
-export const filmProfile: Profile = {
-  name: 'film',
-  height: 768,
-  least: 45,
-  segment: 10,
-  motion: motionFor(h3MaxReferenceToVideo, profileDefaults),
-  models: { writer: defaultWriter, ...pictures, segment: h3MaxReferenceToVideo },
-  retakes: RETAKES,
-};
+/**
+ * The finished films: 768p, 45 s at the least, segments near 10 s for fewer seams and motion clips.
+ * H3 Max reference-to-video by default; a model that takes no motion continues from the last frame alone.
+ */
+export function filmProfile(
+  segment: FalVideoModel = h3MaxReferenceToVideo,
+  options: Partial<ProfileOptions> = {},
+): Profile {
+  const chosen = { ...profileDefaults, height: 768, ...options };
+  const base = segment === h3MaxReferenceToVideo ? 'film' : `film-${segment.name}`;
+  return {
+    name: nameOf(base, segment, chosen, 768),
+    height: chosen.height,
+    least: 45,
+    segment: 10,
+    motion: motionFor(segment, chosen),
+    models: { writer: defaultWriter, ...pictures, segment },
+    retakes: RETAKES,
+  };
+}
 
 export const falProfiles: Profile[] = [
   smokeProfile,
   evalProfile(h3ImageToVideo),
   evalProfile(h3MaxReferenceToVideo),
-  filmProfile,
+  evalProfile(h3MaxReferenceToVideo, { height: 768 }),
+  evalProfile(h3MaxTurboImageToVideo),
+  filmProfile(),
+  filmProfile(h3MaxReferenceToVideo, { motion: 0 }),
+  filmProfile(h3MaxTurboImageToVideo),
 ];
