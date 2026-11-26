@@ -2,6 +2,7 @@ import { join } from 'node:path';
 
 import {
   animating,
+  type ComposerOptions,
   composing,
   drawing,
   type Engine,
@@ -38,6 +39,8 @@ export type Config = {
   options?: Overrides;
   /** How long a write waits for a locked database, in milliseconds. */
   busyTimeout?: number;
+  /** The composer's options over the library's defaults, such as making debug films. */
+  composer?: Partial<ComposerOptions>;
 };
 
 export type Composition = {
@@ -56,6 +59,7 @@ export function compose({
   logger,
   options = {},
   busyTimeout,
+  composer = {},
 }: Config): Composition {
   const assets = new DiskAssets(join(directory, 'assets'));
   const codec = new FfmpegCodec();
@@ -66,7 +70,7 @@ export function compose({
     segment: animating(engine, assets, codec),
     frame: framing(codec, assets),
     tail: framing(codec, assets),
-    film: composing(codec, assets),
+    film: composing(codec, assets, composer),
   };
 
   const database = new Database(
