@@ -109,9 +109,6 @@ function inputFor(step: PaidStep, card: FalModel, files: FileUrls, seed: number)
   throw new Error(`${card.name} cannot make a ${step.kind}`);
 }
 
-// fal serves status and result under the owner and the app only; the endpoint's own path there is a 405.
-const appOf = (endpoint: string) => endpoint.split('/').slice(0, 2).join('/');
-
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /**
@@ -169,7 +166,7 @@ export class FalEngine implements Engine {
 
   async check(_step: PaidStep, model: Model, requestId: string): Promise<Checked> {
     const card = this.#cardFor(model);
-    const request = `${this.#queue}/${appOf(card.endpoint)}/requests/${encodeURIComponent(requestId)}`;
+    const request = `${this.#queue}/${card.app}/requests/${encodeURIComponent(requestId)}`;
 
     const status = await this.#call(`${request}/status`, { headers: this.#headers() });
     if (!status.ok) throw new Error(`reading the status of ${requestId}: ${reasonFor(status)}`);

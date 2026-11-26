@@ -48,6 +48,7 @@ export const h3MaxReferenceToVideo: FalVideoModel = {
   references: 2,
   continues: { motion: true, repeats: 0 },
   endpoint: 'minimax/h3-max/reference-to-video',
+  app: 'minimax/h3-max',
 
   price: priceOf,
 

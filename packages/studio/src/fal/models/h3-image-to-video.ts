@@ -19,6 +19,7 @@ export const h3ImageToVideo: FalVideoModel = {
   references: 0,
   continues: { motion: false, repeats: 0 },
   endpoint: 'minimax/h3/image-to-video',
+  app: 'minimax/h3',
 
   price: (request) => durationOf(request.seconds) * rateAt(RATES, request.picture),
 

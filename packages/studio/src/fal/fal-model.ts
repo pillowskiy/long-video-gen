@@ -14,6 +14,8 @@ export type Answer = Exclude<Checked, { outcome: 'running' }>;
 type Card<Request> = {
   /** The fal endpoint id a request is POSTed to. */
   endpoint: string;
+  /** The fal app whose queue serves a request's status and result, under `/requests/{id}`. */
+  app: string;
   toInput(request: Request, files: FileUrls, seed: number): FalInput;
   /** Reads the endpoint's result; throws when it is not the shape the endpoint's schema promises. */
   read(result: unknown): Answer;

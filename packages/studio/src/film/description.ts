@@ -39,6 +39,15 @@ export const descriptionSchema = z.object({
   takes: z.record(id, z.number().int().nonnegative()),
 });
 
+/** What the writer drafts: the bible and the storyboard, as a first draft continues no earlier take. */
+export const draftSchema = z.object({
+  bible: descriptionSchema.shape.bible,
+  storyboard: z.object({
+    opening: keyframeSchema,
+    segments: z.array(segmentSchema.omit({ continues: true })).min(1),
+  }),
+});
+
 export type Aspect = z.infer<typeof aspectSchema>;
 export type Idea = z.infer<typeof ideaSchema>;
 export type Look = z.infer<typeof lookSchema>;

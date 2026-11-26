@@ -17,6 +17,7 @@ export const h3MaxTurboImageToVideo: FalVideoModel = {
   references: 0,
   continues: { motion: false, repeats: 0 },
   endpoint: 'minimax/h3-max-turbo/image-to-video',
+  app: 'minimax/h3-max-turbo',
 
   price: (request) => Math.round(request.seconds * rateAt(RATES, request.picture)),
 

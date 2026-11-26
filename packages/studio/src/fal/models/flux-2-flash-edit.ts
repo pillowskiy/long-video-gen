@@ -9,6 +9,7 @@ export const flux2FlashEdit: FalImageModel = {
   // fal uses the first four images and ignores the rest.
   references: 4,
   endpoint: 'fal-ai/flux-2/flash/edit',
+  app: 'fal-ai/flux-2',
 
   // fal bills each input as one megapixel, since it resizes inputs to 1 MP, plus the output.
   price: (request) =>

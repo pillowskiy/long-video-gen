@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { describe } from '#film/description.ts';
+import { draftSchema } from '#film/description.ts';
 import type { WriteRequest } from '#film/steps.ts';
 import { fromUsd, type Micros } from '#money.ts';
 
@@ -36,15 +36,14 @@ Rules:
 - The opening keyframe and each segment list in shows the ids of the references visible in them, at least one; a place counts.
 - Each segment lasts within the limits given, near the length to aim for, and together they last at least the length given.
 - Ids are lowercase letters, digits and hyphens, and each id is used once across references, the opening keyframe and segments.
-- idea repeats the idea exactly as given, and takes is {}.
 
-Answer with one JSON object that matches this JSON Schema and nothing else: no prose and no Markdown fence. Indent it with two spaces, one field to a line, so every bracket closes where it opened.`;
+Answer with the bible and the storyboard as one JSON object that matches this JSON Schema.`;
 
-function systemFor({ least, limits }: WriteRequest): string {
-  // The schema's rules beyond the shape are not in JSON Schema, so RULES states them in words.
-  const shape = z.toJSONSchema(describe({ least, segment: limits }));
-  return `${RULES}\n${JSON.stringify(shape)}`;
-}
+// The draft's shape, given as the response format and, for a provider that only reads the prompt, in it too.
+const SHAPE = z.toJSONSchema(draftSchema);
+
+// The rules beyond the shape, such as ids that must be known, are not in JSON Schema, so RULES states them.
+const systemFor = () => `${RULES}\n${JSON.stringify(SHAPE)}`;
 
 const leastOf = ({ least, idea }: WriteRequest) => Math.max(least, idea.seconds);
 
@@ -63,55 +62,65 @@ const CHARS_PER_TOKEN = 4;
 const ANSWER = { base: 500, perSecond: 40 };
 const REASONING = 4_000;
 
-// Without a response format on the router, an LLM may still wrap its JSON in a Markdown fence.
-const FENCED = /^```(?:json)?\s*\n([\s\S]*?)\n?```$/;
-
-const unfenced = (text: string) => {
-  const trimmed = text.trim();
-  return FENCED.exec(trimmed)?.[1] ?? trimmed;
-};
-
-const result = z.object({
-  output: z.string(),
-  error: z.string().nullish(),
-  partial: z.boolean().optional(),
+// An OpenAI chat completion, as fal's router passes it back.
+const completion = z.object({
+  choices: z
+    .array(
+      z.object({
+        message: z.object({ content: z.string().nullish(), refusal: z.string().nullish() }),
+        finish_reason: z.string().nullish(),
+      }),
+    )
+    .min(1),
 });
 
-/** The writer through fal's OpenRouter router: one call drafts the bible and the storyboard as JSON. */
+/**
+ * The writer through fal's OpenRouter router, on its OpenAI chat route: one call drafts the bible
+ * and the storyboard as JSON, held to the draft's JSON Schema by the response format.
+ */
 export function writer(options: Partial<WriterOptions> = {}): FalWriterModel {
   const { llm, rates } = { ...writerDefaults, ...options };
 
   return {
     name: `writer-${llm}`,
-    version: 3,
+    version: 4,
     operation: 'write',
-    endpoint: 'openrouter/router',
+    endpoint: 'openrouter/router/openai/v1/chat/completions',
+    app: 'openrouter/router',
 
     // UNVERIFIED: whether fal adds a margin to OpenRouter's rates.
     price: (request): Micros => {
-      const prompt = systemFor(request).length + ideaFor(request).length;
+      const prompt = systemFor().length + ideaFor(request).length;
       const input = Math.ceil(prompt / CHARS_PER_TOKEN);
       const output = ANSWER.base + ANSWER.perSecond * leastOf(request) + REASONING;
       return fromUsd((input * rates.input + output * rates.output) / 1_000_000);
     },
 
-    // The router takes no seed; its output is kept as an event, so a draft is reproduced from history.
+    // No seed: the draft is kept as an event, so it is reproduced from history.
+    // Not strict: strict mode rejects keywords the shape uses, such as minLength; the edge checks it.
     toInput: (request): FalInput => ({
       model: llm,
-      system_prompt: systemFor(request),
-      prompt: ideaFor(request),
+      messages: [
+        { role: 'system', content: systemFor() },
+        { role: 'user', content: ideaFor(request) },
+      ],
+      response_format: {
+        type: 'json_schema',
+        json_schema: { name: 'draft', strict: false, schema: SHAPE },
+      },
     }),
 
-    // UNVERIFIED: when the router sets error or partial on a 200; either is held for the person.
     read: (answer): Answer => {
-      const { output, error, partial } = result.parse(answer);
-      if (error) {
-        return { outcome: 'failed', kind: 'refused', reason: `the router reported: ${error}` };
+      const [choice] = completion.parse(answer).choices;
+      const { content, refusal } = choice?.message ?? {};
+      if (refusal) {
+        return { outcome: 'failed', kind: 'refused', reason: `the writer refused: ${refusal}` };
       }
-      if (partial) {
+      const cut = choice?.finish_reason === 'length';
+      if (cut || !content) {
         return { outcome: 'failed', kind: 'refused', reason: "the writer's answer was cut off" };
       }
-      return { outcome: 'done', produced: { kind: 'text', text: unfenced(output) } };
+      return { outcome: 'done', produced: { kind: 'text', text: content } };
     },
   };
 }

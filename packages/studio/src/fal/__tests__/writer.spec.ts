@@ -1,6 +1,7 @@
 import { describe as scenario, expect, test } from 'vitest';
+import { z } from 'zod';
 
-import { describe, type Description } from '#film/description.ts';
+import { type Description, draftSchema } from '#film/description.ts';
 import type { WriteRequest } from '#film/steps.ts';
 import { fromUsd } from '#money.ts';
 
@@ -77,36 +78,47 @@ const draft: Description = {
 
 const fal = writer();
 
+const answer = (content: string, finish = 'stop') => ({
+  id: 'gen-1',
+  object: 'chat.completion',
+  choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: finish }],
+  usage: { prompt_tokens: 3000, completion_tokens: 2500, cost: 0.0007 },
+});
+
 scenario('the writer', () => {
-  test('it asks fal’s router for the description, with the rules and the schema in its system prompt', () => {
+  test('it asks the router’s chat route for a draft held to the draft’s JSON Schema', () => {
     const input = fal.toInput(request, {}, 1);
 
-    expect(problemsWith(input, 'openrouter-router', 'openrouter/router')).toEqual([]);
-    expect(input).toMatchObject({ model: 'deepseek/deepseek-v4.1-flash' });
-    expect(input.system_prompt).toContain('one continuous take');
-    expect(input.system_prompt).toContain('"opening"');
-    expect(input.system_prompt).toContain('"lines"');
-    expect(input.prompt).toContain('at least 45 seconds');
-    expect(input.prompt).toContain('from 0.92 to 15 seconds; aim for about 10');
+    const route = 'openrouter/router/openai/v1/chat/completions';
+    const messages = z
+      .array(z.object({ role: z.string(), content: z.string() }))
+      .parse(input.messages);
+    expect(problemsWith(input, 'openrouter-router-chat-completions', route)).toEqual([]);
+    expect(input).toMatchObject({
+      model: 'deepseek/deepseek-v4.1-flash',
+      response_format: {
+        type: 'json_schema',
+        json_schema: { schema: z.toJSONSchema(draftSchema) },
+      },
+    });
+    expect(messages[0]?.content).toContain('one continuous take');
+    expect(messages[1]?.content).toContain('at least 45 seconds');
+    expect(messages[1]?.content).toContain('from 0.92 to 15 seconds; aim for about 10');
   });
 
-  test.each([
-    ['plain', JSON.stringify(draft)],
-    ['in a Markdown fence', `\`\`\`json\n${JSON.stringify(draft, null, 2)}\n\`\`\``],
-  ])('a valid answer, %s, reads as a description', (_how, output) => {
-    const read = fal.read({ output, usage: { cost: 0.0004 } });
+  test('a completion’s content reads as a draft', () => {
+    const { bible, storyboard } = draft;
+
+    const read = fal.read(answer(JSON.stringify({ bible, storyboard })));
+
     if (read.outcome !== 'done' || read.produced.kind !== 'text')
       throw new Error('the answer was not read as text');
-
     const raw: unknown = JSON.parse(read.produced.text);
-    const parsed = describe({ least: request.least, segment: request.limits }).safeParse(raw);
-
-    expect(parsed.error?.issues ?? []).toEqual([]);
-    expect(parsed.data).toEqual(draft);
+    expect(draftSchema.parse(raw)).toEqual({ bible, storyboard });
   });
 
-  test('an error reported by the router is a refusal', () => {
-    expect(fal.read({ output: '', error: 'provider returned an error' })).toMatchObject({
+  test('an answer cut off at its length is a refusal', () => {
+    expect(fal.read(answer('{"bible": {', 'length'))).toMatchObject({
       outcome: 'failed',
       kind: 'refused',
     });

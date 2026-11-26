@@ -18,6 +18,7 @@ type Schema = {
   minLength?: number | undefined;
   maxLength?: number | undefined;
   maxItems?: number | undefined;
+  additionalProperties?: boolean | Schema | undefined;
 };
 
 const schema: z.ZodType<Schema> = z.object({
@@ -41,6 +42,9 @@ const schema: z.ZodType<Schema> = z.object({
   minLength: z.number().optional(),
   maxLength: z.number().optional(),
   maxItems: z.number().optional(),
+  get additionalProperties() {
+    return z.union([z.boolean(), schema]).optional();
+  },
 });
 
 const document = z.object({
@@ -73,7 +77,8 @@ const TYPES: Record<string, (value: unknown) => boolean> = {
 
 /**
  * What is wrong with an input by an endpoint's saved OpenAPI schema: required fields, types, enums
- * and ranges, and any field the endpoint does not declare, since fal would silently ignore a typo.
+ * and ranges, and any field the endpoint does not declare, since fal would silently ignore a typo,
+ * unless the schema passes fields it does not declare through.
  */
 export function problemsWith(input: unknown, file: string, endpoint: string): string[] {
   const text = readFileSync(new URL(`../schemas/${file}.json`, import.meta.url), 'utf8');
@@ -134,8 +139,9 @@ export function problemsWith(input: unknown, file: string, endpoint: string): st
 
       for (const [name, field] of Object.entries(fields.data)) {
         const known = declared[name];
+        const open = at.additionalProperties === true;
         if (known) problems.push(...check(field, known, `${path}.${name}`));
-        else problems.push(`${path}.${name} is not a field of ${endpoint}`);
+        else if (!open) problems.push(`${path}.${name} is not a field of ${endpoint}`);
       }
     }
     return problems;

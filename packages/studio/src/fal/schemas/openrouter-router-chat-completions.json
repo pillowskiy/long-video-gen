@@ -1,0 +1,169 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Queue OpenAPI for openrouter/router/openai/v1/chat/completions",
+    "version": "1.0.0",
+    "description": "The OpenAPI schema for the openrouter/router/openai/v1/chat/completions queue.",
+    "x-fal-metadata": {
+      "endpointId": "openrouter/router/openai/v1/chat/completions",
+      "category": "llm",
+      "thumbnailUrl": "https://v3b.fal.media/files/b/kangaroo/tll4XzKQE4bopYdZOX1q2_c3e4d28642484971932f8dbe3523af5a.jpg",
+      "playgroundUrl": "https://fal.ai/models/openrouter/router/openai/v1/chat/completions",
+      "documentationUrl": "https://fal.ai/models/openrouter/router/openai/v1/chat/completions/api",
+      "about": "Run any LLM (Large Language Model) with fal, powered by OpenRouter.\nThis endpoint is compatible with the OpenAI API. You can use this endpoint\nwith any OpenAI compatible client."
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Fal Key"
+      }
+    },
+    "schemas": {
+      "QueueStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["IN_QUEUE", "IN_PROGRESS", "COMPLETED"] },
+          "request_id": { "type": "string", "description": "The request id." },
+          "response_url": { "type": "string", "description": "The response url." },
+          "status_url": { "type": "string", "description": "The status url." },
+          "cancel_url": { "type": "string", "description": "The cancel url." },
+          "logs": { "type": "object", "description": "The logs.", "additionalProperties": true },
+          "metrics": {
+            "type": "object",
+            "description": "The metrics.",
+            "additionalProperties": true
+          },
+          "queue_position": { "type": "integer", "description": "The queue position." }
+        },
+        "required": ["status", "request_id"]
+      },
+      "RouterOpenaiV1ChatCompletionsInput": {
+        "additionalProperties": true,
+        "type": "object",
+        "properties": {
+          "image_urls": {
+            "items": { "type": "string" },
+            "type": "array",
+            "nullable": true,
+            "description": "Optional HTTP(S) image URLs or base64 image data URLs (up to 16 MiB decoded per inline image) appended to the final user message."
+          }
+        },
+        "description": "OpenAI-format request. This endpoint is an OpenAI-compatible passthrough to OpenRouter's Chat Completions API: the request body follows the OpenAI Chat Completions wire format and is forwarded with minimal normalization (usage accounting is enabled, and when a fal caller id is available, a privacy-preserving hash of it replaces any caller-supplied `user`); the response follows the OpenAI wire format except that `usage`, when returned non-null, is replaced with fal's accounting shape (`prompt_tokens`, `completion_tokens`, `total_tokens`, `cost`, `prompt_tokens_details`; fields may be null). When `stream` is true on a synchronous invocation, the response is delivered as server-sent events instead of a single JSON object. Authoritative behavior, including which fields each model accepts, is defined by OpenRouter's implementation (https://openrouter.ai/docs/api-reference); see also the OpenAI Chat Completions API reference (https://platform.openai.com/docs/api-reference/chat). Any field accepted there is accepted here, subject to the normalization above. Fal also accepts optional `image_urls` (HTTP(S) URLs or base64 image data URLs, up to 16 MiB decoded per inline image). These are appended as native image parts to the final user message, or a new user message if the final item is not a user message; the convenience field is removed upstream."
+      },
+      "RouterOpenaiV1ChatCompletionsOutput": {
+        "additionalProperties": true,
+        "type": "object",
+        "description": "OpenAI-format response. This endpoint is an OpenAI-compatible passthrough to OpenRouter's Chat Completions API: the request body follows the OpenAI Chat Completions wire format and is forwarded with minimal normalization (usage accounting is enabled, and when a fal caller id is available, a privacy-preserving hash of it replaces any caller-supplied `user`); the response follows the OpenAI wire format except that `usage`, when returned non-null, is replaced with fal's accounting shape (`prompt_tokens`, `completion_tokens`, `total_tokens`, `cost`, `prompt_tokens_details`; fields may be null). When `stream` is true on a synchronous invocation, the response is delivered as server-sent events instead of a single JSON object. Authoritative behavior, including which fields each model accepts, is defined by OpenRouter's implementation (https://openrouter.ai/docs/api-reference); see also the OpenAI Chat Completions API reference (https://platform.openai.com/docs/api-reference/chat)."
+      }
+    }
+  },
+  "paths": {
+    "/openrouter/router/openai/v1/chat/completions/requests/{request_id}/status": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          },
+          {
+            "name": "logs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "description": "Whether to include logs (`1`) in the response or not (`0`)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/openrouter/router/openai/v1/chat/completions/requests/{request_id}/cancel": {
+      "put": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request was cancelled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "description": "Whether the request was cancelled successfully."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openrouter/router/openai/v1/chat/completions": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RouterOpenaiV1ChatCompletionsInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/openrouter/router/openai/v1/chat/completions/requests/{request_id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result of the request.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RouterOpenaiV1ChatCompletionsOutput" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [{ "url": "https://queue.fal.run" }],
+  "security": [{ "apiKeyAuth": [] }]
+}

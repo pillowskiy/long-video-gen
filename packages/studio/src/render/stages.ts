@@ -5,7 +5,7 @@ import type { Codec } from '#codec.ts';
 import { Composer, type ComposerOptions } from '#composer/composer.ts';
 import { scratch } from '#composer/scratch.ts';
 import type { Engine, Produced } from '#engine.ts';
-import { describe, type Description } from '#film/description.ts';
+import { describe, type Description, draftSchema } from '#film/description.ts';
 import type { Asset, Output } from '#film/events.ts';
 import type { FilmState } from '#film/state.ts';
 import type { LocalStep, PaidStep, StepKey } from '#film/steps.ts';
@@ -46,12 +46,16 @@ export type Stages = {
   film: Local;
 };
 
-/** The writer: its answer is read at the edge, and an answer outside the schema is refused, still paid. */
+/**
+ * The writer: its draft is read at the edge and completed with the idea it was given and no takes
+ * yet; a draft outside the schema is refused, still paid.
+ */
 export function writing(engine: Engine, assets: Assets): Generated {
   return {
     engine,
     assets,
-    async inspect({ produced, asset, profile }) {
+    async inspect({ step, produced, asset, profile }) {
+      if (step.kind !== 'writer') throw new Error(`a ${step.kind} is not written`);
       if (produced.kind !== 'text') return { refused: 'the writer did not answer with text' };
 
       let raw: unknown;
@@ -61,7 +65,12 @@ export function writing(engine: Engine, assets: Assets): Generated {
         return { refused: 'the writer did not answer with JSON' };
       }
 
-      const read = describe(limitsFor(profile)).safeParse(raw);
+      const draft = draftSchema.safeParse(raw);
+      if (!draft.success)
+        return { refused: draft.error.issues.map((each) => each.message).join('; ') };
+
+      const description = { idea: step.request.idea, ...draft.data, takes: {} };
+      const read = describe(limitsFor(profile)).safeParse(description);
       if (!read.success)
         return { refused: read.error.issues.map((each) => each.message).join('; ') };
 
