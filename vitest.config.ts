@@ -5,8 +5,6 @@ export default defineConfig({
   server: { watch: { ignored: ['**/.claude/**'] } },
   test: {
     include: ['packages/*/src/**/*.spec.ts', 'apps/*/src/**/*.spec.ts'],
-    // The scaffold has no code yet; the first scenario lands with the first package.
-    passWithNoTests: true,
     restoreMocks: true,
   },
 });
