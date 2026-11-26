@@ -38,7 +38,7 @@ Rules:
 - Ids are lowercase letters, digits and hyphens, and each id is used once across references, the opening keyframe and segments.
 - idea repeats the idea exactly as given, and takes is {}.
 
-Answer with one JSON object that matches this JSON Schema and nothing else: no prose and no Markdown fence.`;
+Answer with one JSON object that matches this JSON Schema and nothing else: no prose and no Markdown fence. Indent it with two spaces, one field to a line, so every bracket closes where it opened.`;
 
 function systemFor({ least, limits }: WriteRequest): string {
   // The schema's rules beyond the shape are not in JSON Schema, so RULES states them in words.
@@ -83,7 +83,7 @@ export function writer(options: Partial<WriterOptions> = {}): FalWriterModel {
 
   return {
     name: `writer-${llm}`,
-    version: 2,
+    version: 3,
     operation: 'write',
     endpoint: 'openrouter/router',
 
