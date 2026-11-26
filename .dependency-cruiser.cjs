@@ -43,10 +43,25 @@ module.exports = {
     },
     {
       name: 'tests-stay-out-of-production',
-      comment: 'Scenarios, their language and the test doubles are for tests and evals only.',
+      comment:
+        'Scenarios, their language and the test doubles are for tests and evals only; the API composition root may choose the stand-in provider, for a free demo.',
       severity: 'error',
-      from: { pathNot: '/__tests__/|/testing/|\\.spec\\.ts$|^evals/' },
+      from: { pathNot: '/__tests__/|/testing/|\\.spec\\.ts$|^evals/|^apps/api/src/main\\.ts$' },
       to: { path: '/__tests__/|/testing/' },
+    },
+    {
+      name: 'api-services-see-only-interfaces',
+      comment:
+        'The services of the API depend on interfaces: SQLite stays in its stores, the providers and adapters in the composition. Packages in node_modules are outside the cruise, so Hono and pino are kept out by review.',
+      severity: 'error',
+      from: {
+        path: '^apps/api/src/',
+        pathNot:
+          '^apps/api/src/(main|compose|app|http)\\.ts$|/routes\\.ts$|/__tests__/|^apps/api/src/store/(database|sqlite-[a-z-]+)\\.ts$',
+      },
+      to: {
+        path: '^(node:)?sqlite$|^packages/studio/src/(fal|ffmpeg|disk|testing)/',
+      },
     },
   ],
   options: {

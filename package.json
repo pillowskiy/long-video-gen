@@ -26,6 +26,8 @@
     "check:boundaries": "depcruise . --config .dependency-cruiser.cjs",
     "check:secrets": "node tools/checks/secrets.mjs",
     "check:size": "node tools/checks/size.mjs",
+    "dev:api": "pnpm --filter @long-video/api dev",
+    "dev:api:fake": "pnpm --filter @long-video/api dev:fake",
     "prepare": "husky"
   },
   "devDependencies": {
