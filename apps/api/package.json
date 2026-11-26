@@ -1,0 +1,27 @@
+{
+  "name": "@long-video/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The long-video API: stores each film's events, serves its views and quotes, runs and resumes its renders.",
+  "type": "module",
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",
+    "dev:fake": "node --watch src/main.ts --fake",
+    "start": "node --env-file-if-exists=../../.env src/main.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.7",
+    "@hono/zod-validator": "0.9.1",
+    "@long-video/studio": "workspace:*",
+    "hono": "4.13.18",
+    "pino": "10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "pino-pretty": "13.2.0"
+  }
+}
