@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { access, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Assets } from '#assets.ts';
@@ -56,6 +56,16 @@ export class DiskAssets implements Assets {
 
   async path(asset: Asset): Promise<string> {
     return this.#pathFor(asset);
+  }
+
+  /** The asset kept under a hash, for those who know only the hash, such as a browser. */
+  async find(hash: string): Promise<Asset | undefined> {
+    for (const mime of Object.keys(EXTENSIONS)) {
+      const path = this.#pathFor({ hash, mime, bytes: 0 });
+      const found = await stat(path).catch(() => undefined);
+      if (found) return { hash, mime, bytes: found.size };
+    }
+    return undefined;
   }
 
   #pathFor(asset: Asset) {
