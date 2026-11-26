@@ -15,6 +15,25 @@ export type Probe = {
   sound: number;
 };
 
+/** One measure of a seam or a part against its limit, and whether it stays within it. */
+export type Check = { value: number; limit: number; ok: boolean };
+
+/** How a seam looks and sounds, at the film's frame where the later segment starts. */
+export type SeamVerdict = {
+  frame: number;
+  ok: boolean;
+  checks: { camera: Check; subject: Check; snap: Check; pop: Check; sound: Check; detail: Check };
+};
+
+/** How a part moves inside itself: the frames where it skips, and how much its camera's speed swings. */
+export type PartVerdict = {
+  start: number;
+  end: number;
+  skips: number[];
+  swing: Check;
+  ok: boolean;
+};
+
 export type Output =
   | { kind: 'text'; asset: Asset }
   | { kind: 'image'; asset: Asset }

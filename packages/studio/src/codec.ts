@@ -12,6 +12,9 @@ export type Cut = {
 /** How clips become one film: each cropped in the middle to the frame they share, at one rate. */
 export type Join = { cuts: Cut[]; width: number; height: number; fps: number; sound: boolean };
 
+/** A picture decoded to bytes: one a pixel in grey, three in RGB, row after row. */
+export type Raster = { width: number; height: number; data: Uint8Array };
+
 /** What decodes, cuts and encodes media. */
 export interface Codec {
   probe(path: string): Promise<Probe>;
