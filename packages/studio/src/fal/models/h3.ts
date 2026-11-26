@@ -29,7 +29,7 @@ export function rateAt(rates: Record<number, Micros>, { height }: Picture): Micr
  * What is said comes last and alone, since H3 speaks the words that stand next to a quote.
  */
 export function promptFor(request: AnimateRequest): string {
-  const { action, camera, sound, lines, look, references, motion } = request;
+  const { references, motion } = request;
   const named = references.map((reference, index) => `Image ${index + 1} is ${reference.name}.`);
   // The model voices instructions that read like speech ("go on with its motion" was spoken aloud on a real
   // run), so the prompt only labels and describes, and says outright which words, if any, are spoken.
@@ -37,6 +37,15 @@ export function promptFor(request: AnimateRequest): string {
   const continued = motion ? [`Video 1 is the moment just before this shot.${heard}`] : [];
   const keep =
     named.length > 0 ? ['Everyone and everything looks as in their reference images.'] : [];
+
+  return [...named, ...continued, ...keep, ...happens(request)].join('\n');
+}
+
+/** A continuation's prompt: only what happens next, since the video it extends is no reference. */
+export const continuationFor = (request: AnimateRequest) => happens(request).join('\n');
+
+/** What happens in a segment, with what is said last and alone. */
+function happens({ action, camera, sound, lines, look }: AnimateRequest): string[] {
   const spoken = lines.map((line) => `${line.speaker} says: "${line.text}"`);
   const dialogue =
     spoken.length > 0
@@ -44,9 +53,6 @@ export function promptFor(request: AnimateRequest): string {
       : ['Dialogue: none; no one speaks.'];
 
   return [
-    ...named,
-    ...continued,
-    ...keep,
     action,
     `Camera: ${camera}`,
     `Sound: ${sound}`,
@@ -54,7 +60,7 @@ export function promptFor(request: AnimateRequest): string {
     `Mood: ${look.mood}`,
     `Camera language: ${look.camera}`,
     ...dialogue,
-  ].join('\n');
+  ];
 }
 
 const result = z.object({

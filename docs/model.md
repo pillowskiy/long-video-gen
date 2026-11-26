@@ -25,8 +25,8 @@
 | **Takes**      | The selected take of each reference, the keyframe and each segment; part of the description                                                                           |
 | **Step**       | One generation (draw, animate, write) or one local operation (a clip's last frame or tail, compose), with a key                                                       |
 | **Model**      | A model as the engine offers it: its endpoint, operation, limits, price, and how it builds the endpoint's input from a request                                        |
-| **Strategy**   | How the storyboard becomes steps and how segments continue each other. The first version continues each segment from the last frame of the one before                 |
-| **Profile**    | A strategy with its models and settings: one testable configuration                                                                                                   |
+| **Strategy**   | How the storyboard becomes steps and how segments continue each other: from the last frame of the one before, or by extending its last seconds                        |
+| **Profile**    | A strategy with its models and settings: one model that opens the film, one that continues it; one testable configuration                                             |
 | **Revision**   | A new version of the description, with the parts it affects and its price, before it is applied                                                                       |
 | **Quote**      | The price of the steps without outputs, plus a stated allowance for retakes                                                                                           |
 | **Budget**     | The cap the person approved for a render                                                                                                                              |
@@ -94,26 +94,26 @@ The person reads and edits the description before paying for anything else. Any 
 
 **Continue**, the strategy of the first version (ADR-0012):
 
-| Part                      | Step       | Operation       | Inputs                                                                         |
-| ------------------------- | ---------- | --------------- | ------------------------------------------------------------------------------ |
-| reference r               | `ref:r`    | draw            | none                                                                           |
-| the keyframe              | `key:k0`   | draw            | the `ref` it shows                                                             |
-| segment 1                 | `seg:s1`   | animate         | `key:k0`; the `ref` it shows                                                   |
-| last frame of a clip      | `frame:s`  | frame (local)   | `seg:s`                                                                        |
-| last seconds of a clip    | `tail:s`   | tail (local)    | `seg:s`, when the profile shows the model the motion before                    |
-| their sound               | `sound:s`  | sound (local)   | `seg:s`, with the tail, when the model hears the sound before                  |
-| segment i > 1             | `seg:s(i)` | animate         | `frame:s(i-1)`; `tail:s(i-1)` and `sound:s(i-1)` when used; the `ref` it shows |
-| segment i remade in place | `seg:s(i)` | animate         | as above, and the `frame` of the take `s(i+1)` continues, to end on            |
-| the film                  | `film`     | compose (local) | every `seg`, in order                                                          |
-| its judgement             | `judge`    | judge (local)   | `film`; the measure rule and the profile's thresholds in its request           |
-| its debug film            | `debug`    | draw (local)    | `film` and `judge`, when the profile asks for one                              |
+| Part                      | Step       | Operation       | Inputs                                                                                                                                  |
+| ------------------------- | ---------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| reference r               | `ref:r`    | draw            | none                                                                                                                                    |
+| the keyframe              | `key:k0`   | draw            | the `ref` it shows                                                                                                                      |
+| segment 1                 | `seg:s1`   | animate         | `key:k0`; the `ref` it shows; by the opening model                                                                                      |
+| last frame of a clip      | `frame:s`  | frame (local)   | `seg:s`                                                                                                                                 |
+| last seconds of a clip    | `tail:s`   | tail (local)    | `seg:s`, when the profile shows the model the motion before                                                                             |
+| their sound               | `sound:s`  | sound (local)   | `seg:s`, with the tail, when the model hears the sound before                                                                           |
+| segment i > 1             | `seg:s(i)` | animate         | by the continuing model: `frame:s(i-1)` when it opens on a frame; `tail:s(i-1)` and `sound:s(i-1)` when used; the `ref` it shows        |
+| segment i remade in place | `seg:s(i)` | animate         | as above, and the `frame` of the take `s(i+1)` continues, to end on; by the opening model when the continuing one cannot end on a frame |
+| the film                  | `film`     | compose (local) | every `seg`, in order                                                                                                                   |
+| its judgement             | `judge`    | judge (local)   | `film`; the measure rule and the profile's thresholds in its request                                                                    |
+| its debug film            | `debug`    | draw (local)    | `film` and `judge`, when the profile asks for one                                                                                       |
 
 ```
 ref ─► K0 ─► S1 ─► frame ─► S2 ─► frame ─► S3 ─► film
               └──► tail ───┘└──► tail ───┘
 ```
 
-Each segment depends on the one before it, so segments are made one after another, and a fix makes again every segment after the one fixed, unless it is remade in place: the next segment then continues the take it continued before, whose clip, last frame and tail stay in the steps, and the remade take ends on that last frame (ADR-0012, amended). Anchors (a keyframe at every seam) and native extend were tried and dropped; `investigate.md` §8 has the evidence.
+Each segment depends on the one before it, so segments are made one after another, and a fix makes again every segment after the one fixed, unless it is remade in place: the next segment then continues the take it continued before, whose clip, last frame and tail stay in the steps, and the remade take ends on that last frame (ADR-0012, amended). Anchors (a keyframe at every seam) were tried and dropped; `investigate.md` §8 has the evidence. Native extend returns as a continuing model (ADR-0012, amended): it extends the tail before, and its clip opens with a 1.625 s repeat of it, which the composer drops. A clip's last frame, tail and sound are steps only when a request uses them.
 
 A request names its inputs by key. At dispatch the flow substitutes the files the inputs made, and the model builds the endpoint's input:
 
@@ -127,7 +127,7 @@ type AnimateRequest = {
   lines: { speaker: string; text: string }[];
   look: Look;
   seconds: number;
-  first: StepKey; // the frame the clip opens on
+  first?: StepKey; // the frame the clip opens on, when its model opens on one
   motion?: { clip: StepKey; seconds: number; sound?: StepKey }; // the clip whose motion it continues, and its sound
   last?: StepKey; // the frame it ends on, when the segment after it continues an earlier take
   references: { name: string; image: StepKey }[];
@@ -141,6 +141,7 @@ type VideoModel = {
   seconds: Range; // the clip lengths it makes
   heights: number[]; // the frame heights it makes natively
   references: number; // how many reference images it takes
+  frames: { first: boolean; last: boolean }; // whether it opens on a given frame, and whether it can end on one
   continues: { motion: boolean; sound: boolean; repeats: number }; // whether it takes a motion clip and its sound; seconds of its source it repeats
   price(request: AnimateRequest): Price; // integer micro-dollars by what they pay for (video, motion), reference tokens included
 };
@@ -295,7 +296,7 @@ The composer joins the selected clips of the film into one video through the cod
 
 1. It normalises each clip once: fps, pixel format, colour tags, timebase, and every clip cropped in the middle to the frame they share.
 2. It keeps every clip whole, past the length asked for (H3 makes up to 0.7 s more).
-3. It drops what a continuation repeats: the first frame it opened on, or the seconds its model declares it repeats.
+3. It drops what each continuation repeats, as the request says clip by clip: the first frame it opened on, or the seconds its model declares it repeats (1.625 s for extend).
 4. It lays each clip's sound on its picture's timeline. A clip's sound ends 15-28 ms before its picture, so butting the tracks would leave a gap or a jump at every seam.
 5. As a step of its own, the judge measures the joined film and judges every seam and part (see Quality), by the thresholds of the profile, which are in its key. The verdicts are its output; the measures per frame are an asset next to them. New thresholds judge a film again without joining it again.
 6. It encodes once. The output carries the frame where each segment starts.

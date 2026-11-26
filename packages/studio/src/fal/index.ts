@@ -10,6 +10,7 @@ export type {
 } from './fal-model.ts';
 export { flux2Flash } from './models/flux-2-flash.ts';
 export { flux2FlashEdit } from './models/flux-2-flash-edit.ts';
+export { h3MaxExtend, h3MaxTurboExtend } from './models/h3-extend.ts';
 export { h3ImageToVideo } from './models/h3-image-to-video.ts';
 export { h3MaxReferenceToVideo } from './models/h3-max-reference-to-video.ts';
 export { h3MaxTurboImageToVideo } from './models/h3-max-turbo-image-to-video.ts';

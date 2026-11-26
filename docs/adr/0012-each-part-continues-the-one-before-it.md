@@ -1,6 +1,6 @@
 # ADR-0012. Each part continues the one before it
 
-- **Status:** accepted, 2026-11-26; replaces the "anchors first" decision of ADR-0003 and the keyframe storyboard of ADR-0002. Amended 2026-11-27: a part can be remade in place.
+- **Status:** accepted, 2026-11-26; replaces the "anchors first" decision of ADR-0003 and the keyframe storyboard of ADR-0002. Amended 2026-11-27: a part can be remade in place; native extend returns as a continuing model.
 - **Sources:** `docs/investigate.md` §8; `docs/evidence/seams/`
 
 ## Context
@@ -38,6 +38,13 @@ ADR-0003 shipped anchors first: every keyframe drawn, each segment animated from
 - **A model declares how it continues:** whether it opens on a given frame, whether it takes a motion reference, and how many seconds of its source it repeats. The composer cuts by that declaration and knows no endpoint.
 - **Whether the motion reference is on by default is settled by the small test** that follows this change: it is dropped if the last frame alone passes the seams.
 
+- **Extend returns as a continuing model (amended 2026-11-27).**
+  - On two real films a person saw every seam of reference-to-video: each part is redrawn from one frame, so its light, texture, detail (+10-27 %), manner of motion and sound restart; a tune restarted at each seam. The only seams the person liked were native extend's, which goes on with the same video.
+  - A profile names two video models: one opens the film on the keyframe (and remakes a part in place), one continues every later part. Existing profiles use one model for both.
+  - Extend continues from the clip before alone, opens on no given frame, cannot end on one, and repeats the last 1.625 s of its source, which the composer drops by the repeat the model declares, clip by clip.
+  - A part remade in place on an extend profile is made by the opening model, from the frame before it to the frame the next part opens on.
+  - Its known flaws stand: about one skipped frame a second, more along a chain; scripted lines not spoken; the frame cropped. The judge measures them; the model, not fal, decides how a seam looks.
+
 ## Alternatives
 
 - **Anchors, keyframes drawn independently.** Rejected: the camera's speed jumps at each seam.
@@ -51,4 +58,5 @@ ADR-0003 shipped anchors first: every keyframe drawn, each segment animated from
 - **A fix costs more the earlier its part is.** The quote shows the whole tail, so the person decides knowing it.
 - **The motion reference costs about $0.26 per part at 768p,** about a third more per minute with 10 s parts, if the small test keeps it.
 - **The seam after a part remade in place is pinned to a frame,** so its velocity may step: the remade part is told where to end, not how fast to arrive. The judge measures that seam like any other (ADR-0013).
+- **With extend, the model decides how a seam looks.** Its skipped frames and unspoken lines are its own, flagged by the judge, not repaired.
 - **A part's camera may still swing in speed inside itself.** That comes from the model, is measured and flagged (ADR-0013), and is not hidden.

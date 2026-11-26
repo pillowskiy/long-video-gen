@@ -4,6 +4,7 @@ import { thresholdDefaults } from '#models/thresholds.ts';
 import type { FalVideoModel } from './fal-model.ts';
 import { flux2Flash } from './models/flux-2-flash.ts';
 import { flux2FlashEdit } from './models/flux-2-flash-edit.ts';
+import { h3MaxExtend } from './models/h3-extend.ts';
 import { h3ImageToVideo } from './models/h3-image-to-video.ts';
 import { h3MaxReferenceToVideo } from './models/h3-max-reference-to-video.ts';
 import { h3MaxTurboImageToVideo } from './models/h3-max-turbo-image-to-video.ts';
@@ -14,6 +15,10 @@ export type ProfileOptions = {
   motion: number;
   /** The frame height every picture and clip is made at, in pixels. */
   height: number;
+  /** The model that opens the film on its keyframe and remakes a part in place; the continuing one by default. */
+  opening: FalVideoModel;
+  /** A name of its own, for a profile its kind's name would not tell apart. */
+  name: string;
 };
 
 export const profileDefaults: { motion: number } = {
@@ -39,7 +44,7 @@ const motionFor = (segment: FalVideoModel, { motion }: { motion: number }) =>
 const nameOf = (
   base: string,
   segment: FalVideoModel,
-  { motion, height }: ProfileOptions,
+  { motion, height }: { motion: number; height: number },
   tall: number,
 ) =>
   [
@@ -78,12 +83,12 @@ export function evalProfile(
   const aim = Math.max(4, segment.seconds.min);
   return {
     // The height is always named, so a film made before the default changed keeps its own profile.
-    name: nameOf(`eval-${segment.name}`, segment, chosen, 0),
+    name: chosen.name ?? nameOf(`eval-${segment.name}`, segment, chosen, 0),
     height: chosen.height,
     least: 3 * aim,
     segment: aim,
     motion: motionFor(segment, chosen),
-    models: { writer: defaultWriter, ...pictures, opening: segment, segment },
+    models: { writer: defaultWriter, ...pictures, opening: chosen.opening ?? segment, segment },
     retakes: RETAKES,
     ...judged,
   };
@@ -100,12 +105,12 @@ export function filmProfile(
   const chosen = { ...profileDefaults, height: 768, ...options };
   const base = segment === h3MaxReferenceToVideo ? 'film' : `film-${segment.name}`;
   return {
-    name: nameOf(base, segment, chosen, 768),
+    name: chosen.name ?? nameOf(base, segment, chosen, 768),
     height: chosen.height,
     least: 45,
     segment: 10,
     motion: motionFor(segment, chosen),
-    models: { writer: defaultWriter, ...pictures, opening: segment, segment },
+    models: { writer: defaultWriter, ...pictures, opening: chosen.opening ?? segment, segment },
     retakes: RETAKES,
     ...judged,
   };
@@ -120,4 +125,7 @@ export const falProfiles: Profile[] = [
   filmProfile(),
   filmProfile(h3MaxReferenceToVideo, { motion: 0 }),
   filmProfile(h3MaxTurboImageToVideo),
+  // Extend continues the same video, opened by reference-to-video, which also remakes a part in place.
+  evalProfile(h3MaxExtend, { opening: h3MaxReferenceToVideo }),
+  filmProfile(h3MaxExtend, { opening: h3MaxReferenceToVideo, name: 'film-extend' }),
 ];

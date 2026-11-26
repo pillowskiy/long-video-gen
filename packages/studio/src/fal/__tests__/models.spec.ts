@@ -9,6 +9,7 @@ import type { FalImageModel, FalVideoModel } from '../fal-model.ts';
 import { sizeFor } from '../models/flux-2.ts';
 import { flux2Flash } from '../models/flux-2-flash.ts';
 import { flux2FlashEdit } from '../models/flux-2-flash-edit.ts';
+import { h3MaxExtend, h3MaxTurboExtend } from '../models/h3-extend.ts';
 import { h3ImageToVideo } from '../models/h3-image-to-video.ts';
 import { h3MaxReferenceToVideo } from '../models/h3-max-reference-to-video.ts';
 import { h3MaxTurboImageToVideo } from '../models/h3-max-turbo-image-to-video.ts';
@@ -65,6 +66,8 @@ const SCHEMAS = new Map<string, string>([
   [h3MaxTurboImageToVideo.name, 'h3-max-turbo-image-to-video'],
   [flux2Flash.name, 'flux-2-flash'],
   [flux2FlashEdit.name, 'flux-2-flash-edit'],
+  [h3MaxExtend.name, 'h3-max-extend-video'],
+  [h3MaxTurboExtend.name, 'h3-max-turbo-extend-video'],
 ]);
 
 const problems = (model: FalVideoModel | FalImageModel, input: unknown) =>
@@ -223,6 +226,43 @@ describe('what the video models send', () => {
         mime: 'video/mp4',
       },
     });
+  });
+});
+
+describe('what extend sends', () => {
+  const extensions = [h3MaxExtend, h3MaxTurboExtend];
+  // Extend opens on no frame: it is given only the clip before.
+  const continuing = (picture: Picture): AnimateRequest => {
+    const { action, camera, sound, lines, look, seconds, references } = segment();
+    const motion = { clip: 'tail', seconds: 2.1 };
+    return { action, camera, sound, lines, look, seconds, references, picture, motion };
+  };
+
+  test.each(
+    extensions.flatMap((model) => pictures.map((picture) => [model.name, model, picture] as const)),
+  )('%s extends the clip before as a continuation, at every picture', (_name, model, picture) => {
+    const input = model.toInput(continuing(picture), files, 7);
+
+    expect(problems(model, input)).toEqual([]);
+    expect(input).toMatchObject({
+      video_url: files.tail,
+      output: 'continuation',
+      aspect_ratio: 'auto',
+      enable_prompt_expansion: false,
+      duration: 6,
+      seed: 7,
+    });
+    expect(input).not.toHaveProperty('image_url');
+    expect(input.prompt).not.toContain('Video 1');
+  });
+
+  test('extend bills the seconds of new footage asked for, at its rate', () => {
+    const low = continuing({ aspect: '16:9', height: 480 });
+    const high = continuing({ aspect: '16:9', height: 768 });
+
+    expect(h3MaxExtend.price(low)).toEqual({ video: fromUsd(6 * 0.05) });
+    expect(h3MaxExtend.price(high)).toEqual({ video: fromUsd(6 * 0.08) });
+    expect(h3MaxTurboExtend.price(low)).toEqual({ video: fromUsd(6 * 0.025) });
   });
 });
 

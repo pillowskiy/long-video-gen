@@ -11,6 +11,7 @@ import type { Model } from '#models/models.ts';
 import type { FalInput, FalModel, FileUrls } from './fal-model.ts';
 import { flux2Flash } from './models/flux-2-flash.ts';
 import { flux2FlashEdit } from './models/flux-2-flash-edit.ts';
+import { h3MaxExtend, h3MaxTurboExtend } from './models/h3-extend.ts';
 import { h3ImageToVideo } from './models/h3-image-to-video.ts';
 import { h3MaxReferenceToVideo } from './models/h3-max-reference-to-video.ts';
 import { h3MaxTurboImageToVideo } from './models/h3-max-turbo-image-to-video.ts';
@@ -37,6 +38,8 @@ export const falDefaults = {
     h3ImageToVideo,
     h3MaxReferenceToVideo,
     h3MaxTurboImageToVideo,
+    h3MaxExtend,
+    h3MaxTurboExtend,
   ],
   queue: 'https://queue.fal.run',
 };

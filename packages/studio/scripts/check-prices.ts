@@ -6,7 +6,9 @@ import {
   flux2Flash,
   flux2FlashEdit,
   h3ImageToVideo,
+  h3MaxExtend,
   h3MaxReferenceToVideo,
+  h3MaxTurboExtend,
   h3MaxTurboImageToVideo,
 } from '../src/fal/index.ts';
 import { type AnimateRequest, type DrawRequest, totalOf, toUsd } from '../src/index.ts';
@@ -35,7 +37,13 @@ const megapixel: DrawRequest = {
 };
 
 const declared = [
-  ...[h3ImageToVideo, h3MaxReferenceToVideo, h3MaxTurboImageToVideo].map((model) => ({
+  ...[
+    h3ImageToVideo,
+    h3MaxReferenceToVideo,
+    h3MaxTurboImageToVideo,
+    h3MaxExtend,
+    h3MaxTurboExtend,
+  ].map((model) => ({
     endpoint: model.endpoint,
     per: 'second at 480p',
     price: toUsd(totalOf(model.price(second))),
