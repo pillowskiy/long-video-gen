@@ -1,0 +1,294 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* A control that cannot act does not answer the pointer, whoever styles it. */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled='true']) {
+      @slot;
+    }
+  }
+}
+@custom-variant active (&:active:not(:disabled, [aria-disabled='true']));
+
+/*
+ * Every colour is measured from the reference's own computed styles, in both themes; the few it
+ * has no step for (a darker orange for text, the dark theme's indigo) are derived and marked so.
+ */
+
+/* Light: white pages and cards, warm greys for raised parts, ink text, one bright green action. */
+:root {
+  --background: #ffffff;
+  --foreground: #010103;
+  --card: #ffffff;
+  --surface: #f5f5f2;
+  --surface-strong: #f1f0ec;
+  --muted: #686868;
+  --subtle: #99999a;
+  --border: #e9e9e9;
+  --border-strong: #e0e0e0;
+
+  --primary: #1dc53c;
+  --primary-hover: #08a124;
+  --primary-ink: #010103;
+  --link: #08a124;
+
+  --made: #08a124;
+  --made-surface: #edfaef;
+  --busy: #5057f0;
+  --busy-surface: #e7e2ff;
+  --held: #b35c00; /* derived: the reference's orange #ff8800 is too light for text on white */
+  --held-surface: #ffe2c0;
+  --failed: #c13615;
+  --failed-surface: rgb(193 54 21 / 0.1);
+
+  --overlay: rgb(1 1 3 / 0.4);
+  --glow: rgb(203 223 255 / 0.7);
+  --chart: #5057f0;
+  --elevation-card: 0 4px 24px rgb(0 0 0 / 0.08);
+  --elevation-pop: 0 12px 40px rgb(0 0 0 / 0.14);
+}
+
+/* Dark: near-black page, panels a step up, raised parts a step more, white text at two strengths. */
+[data-theme='dark'] {
+  --background: #0b080c;
+  --foreground: #f3f4f8;
+  --card: #121214;
+  --surface: #1d1d21;
+  --surface-strong: #29292d;
+  --muted: #99999a;
+  --subtle: #76777f;
+  --border: #29292d;
+  --border-strong: #2f2f33;
+
+  --primary: #1dc53c;
+  --primary-hover: #08a124;
+  --primary-ink: #010103;
+  --link: #1dc53c;
+
+  --made: #1dc53c;
+  --made-surface: rgb(29 197 60 / 0.14);
+  --busy: #e7e2ff; /* derived: the reference's indigo #5057f0 is too dark for text here */
+  --busy-surface: rgb(80 87 240 / 0.28);
+  --held: #ff8800;
+  --held-surface: rgb(255 136 0 / 0.15);
+  --failed: #ff4f4f;
+  --failed-surface: rgb(193 54 21 / 0.22);
+
+  --overlay: rgb(0 0 0 / 0.6);
+  --glow: rgb(70 32 120 / 0.45);
+  --chart: #8f94ff;
+  --elevation-card: none;
+  --elevation-pop: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-ink: var(--primary-ink);
+  --color-link: var(--link);
+  --color-made: var(--made);
+  --color-made-surface: var(--made-surface);
+  --color-busy: var(--busy);
+  --color-busy-surface: var(--busy-surface);
+  --color-held: var(--held);
+  --color-held-surface: var(--held-surface);
+  --color-failed: var(--failed);
+  --color-failed-surface: var(--failed-surface);
+  --color-overlay: var(--overlay);
+  --color-glow: var(--glow);
+  --color-chart: var(--chart);
+
+  --shadow-card: var(--elevation-card);
+  --shadow-pop: var(--elevation-pop);
+}
+
+@theme {
+  /* The reference's radii by role: icon tiles, fields, rows and thumbnails, cards, panels. Chips and buttons are pills. */
+  --radius-tile: 8px;
+  --radius-field: 10px;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-panel: 24px;
+
+  --spacing-sidebar: 240px;
+  --spacing-aside: 360px;
+
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+
+  --text-display: 2.75rem;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.04em;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.02em;
+  --text-heading: 1.0625rem;
+  --text-heading--line-height: 1.4;
+  --text-heading--letter-spacing: -0.01em;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.45;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.35;
+
+  --animate-fade: fade 160ms ease-out;
+  --animate-rise: rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide: slide 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-sheet: sheet 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Keyframes move by transform, so they compose with the translate utilities that place a dialog. */
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background font-sans text-body text-foreground antialiased;
+  }
+
+  /* A quiet ring: focus is shown without competing with the one green action. */
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--foreground) 35%, transparent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    @apply bg-primary text-primary-ink;
+  }
+
+  /* Every control answers the pointer alike: a hand, a press, and a refusal while it cannot act. */
+  :where(
+    button,
+    a[href],
+    summary,
+    select,
+    label:has(> input[type='checkbox'], > input[type='radio']),
+    input[type='range'],
+    [role='button'],
+    [role='option'],
+    [role='radio'],
+    [role='slider'],
+    [role='switch'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='menuitemradio']
+  ):not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+  }
+  :where(
+      button,
+      a[href],
+      summary,
+      [role='button'],
+      [role='option'],
+      [role='radio'],
+      [role='tab'],
+      [role='menuitem'],
+      [role='menuitemradio']
+    ):not(:disabled, [aria-disabled='true']):active {
+    translate: 0 1px;
+  }
+  :where(button, input, select, textarea, [role='option'], [role='radio'], [role='menuitem']):is(
+    :disabled,
+    [aria-disabled='true']
+  ) {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+/* The player's controls are media-chrome's web components, dressed by their custom properties. */
+@layer components {
+  .film-player {
+    --media-control-background: transparent;
+    --media-control-hover-background: rgb(255 255 255 / 0.1);
+    --media-primary-color: #fff;
+    --media-secondary-color: transparent;
+    --media-text-color: rgb(255 255 255 / 0.9);
+    --media-font-family: inherit;
+    --media-font-size: 13px;
+    --media-button-icon-width: 20px;
+    --media-control-padding: 0 8px;
+    --media-menu-background: rgb(20 20 22 / 0.95);
+  }
+
+  .film-player .film-control {
+    height: 2.25rem;
+    border-radius: var(--radius-control);
+  }
+}
+
+/* The composer's length slider: a thin track and a round thumb 1rem wide, so ticks can sit under its values. */
+@layer components {
+  .length-slider {
+    appearance: none;
+    height: 1.25rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  .length-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--border-strong);
+  }
+  .length-slider::-moz-range-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--border-strong);
+  }
+  .length-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: calc((4px - 1rem) / 2);
+    border-radius: 9999px;
+    background: var(--primary);
+    box-shadow: 0 0 0 3px var(--card);
+  }
+  .length-slider::-moz-range-thumb {
+    width: 1rem;
+    height: 1rem;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--primary);
+    box-shadow: 0 0 0 3px var(--card);
+  }
+}
