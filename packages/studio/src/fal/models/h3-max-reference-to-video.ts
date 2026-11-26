@@ -49,7 +49,7 @@ function priceOf({ seconds, picture, references, motion, last }: AnimateRequest)
 /** fal's H3 Max reference-to-video: opens on a given frame, sees the clip before as motion, keeps identity from references. */
 export const h3MaxReferenceToVideo: FalVideoModel = {
   name: 'h3-max-reference-to-video',
-  version: 2,
+  version: 3,
   operation: 'animate',
   seconds: { min: 0.92, max: 15 },
   heights: H3_HEIGHTS,

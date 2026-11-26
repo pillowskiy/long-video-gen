@@ -31,18 +31,17 @@ export function rateAt(rates: Record<number, Micros>, { height }: Picture): Micr
 export function promptFor(request: AnimateRequest): string {
   const { action, camera, sound, lines, look, references, motion } = request;
   const named = references.map((reference, index) => `Image ${index + 1} is ${reference.name}.`);
-  const heard = motion?.sound ? ', and Audio 1 is its sound' : '';
-  const continued = motion
-    ? [
-        `Video 1 shows the moment just before this shot${heard}: go on with its motion, camera and sound.`,
-      ]
-    : [];
+  // The model voices instructions that read like speech ("go on with its motion" was spoken aloud on a real
+  // run), so the prompt only labels and describes, and says outright which words, if any, are spoken.
+  const heard = motion?.sound ? ' Audio 1 is its sound.' : '';
+  const continued = motion ? [`Video 1 is the moment just before this shot.${heard}`] : [];
   const keep =
-    named.length > 0
-      ? ['Keep everyone and everything consistent with their reference images.']
-      : [];
+    named.length > 0 ? ['Everyone and everything looks as in their reference images.'] : [];
   const spoken = lines.map((line) => `${line.speaker} says: "${line.text}"`);
-  const dialogue = spoken.length > 0 ? [`Dialogue: ${spoken.join(' ')}`] : [];
+  const dialogue =
+    spoken.length > 0
+      ? [`Dialogue, the only words spoken: ${spoken.join(' ')}`]
+      : ['Dialogue: none; no one speaks.'];
 
   return [
     ...named,

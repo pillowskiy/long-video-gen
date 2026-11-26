@@ -12,7 +12,7 @@ const durationOf = (seconds: number) => Math.ceil(seconds);
 /** MiniMax H3 image-to-video: the official model, opening on a given frame. */
 export const h3ImageToVideo: FalVideoModel = {
   name: 'h3-image-to-video',
-  version: 2,
+  version: 3,
   operation: 'animate',
   seconds: { min: 5, max: 15 },
   heights: H3_HEIGHTS,

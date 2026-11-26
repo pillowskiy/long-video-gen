@@ -10,7 +10,7 @@ const RATES = { 480: fromUsd(0.025), 768: fromUsd(0.04) };
 /** fal's H3 Max Turbo image-to-video: the cheapest H3 that opens on a given frame. */
 export const h3MaxTurboImageToVideo: FalVideoModel = {
   name: 'h3-max-turbo-image-to-video',
-  version: 2,
+  version: 3,
   operation: 'animate',
   seconds: { min: 0.92, max: 15 },
   heights: H3_HEIGHTS,

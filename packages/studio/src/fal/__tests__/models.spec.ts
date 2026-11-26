@@ -132,7 +132,7 @@ describe('what the video models send', () => {
       reference_audio_urls: [files.sound],
     });
     expect(input.prompt).toContain(
-      'Video 1 shows the moment just before this shot, and Audio 1 is its sound',
+      'Video 1 is the moment just before this shot. Audio 1 is its sound.',
     );
     expect(problems(h3MaxReferenceToVideo, input)).toEqual([]);
   });
@@ -153,8 +153,23 @@ describe('what the video models send', () => {
     const input = h3MaxReferenceToVideo.toInput(segment({ lines }), files, 1);
 
     const prompt = String(input.prompt);
-    expect(prompt.split('\n').at(-1)).toBe('Dialogue: Mira says: "Not yet."');
+    expect(prompt.split('\n').at(-1)).toBe(
+      'Dialogue, the only words spoken: Mira says: "Not yet."',
+    );
     expect(prompt.match(/"/g)).toHaveLength(2);
+  });
+
+  test('a part with no lines says so, and no instruction reads like speech', () => {
+    const input = h3MaxReferenceToVideo.toInput(
+      segment({ motion: { clip: 'tail', seconds: 2.1, sound: 'sound' } }),
+      files,
+      1,
+    );
+
+    const prompt = String(input.prompt);
+    expect(prompt.split('\n').at(-1)).toBe('Dialogue: none; no one speaks.');
+    expect(prompt).toContain('Video 1 is the moment just before this shot. Audio 1 is its sound.');
+    expect(prompt).not.toMatch(/\b(go on|keep|continue)\b/i);
   });
 
   test('H3 Max charges reference tokens past the 4,096 a request includes, frame and motion counted', () => {
