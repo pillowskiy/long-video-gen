@@ -6,6 +6,7 @@ import {
   drawing,
   type Engine,
   type Film,
+  framing,
   type Overrides,
   type Profile,
   type Stages,
@@ -63,6 +64,8 @@ export function compose({
     reference: drawing(engine, assets),
     keyframe: drawing(engine, assets),
     segment: animating(engine, assets, codec),
+    frame: framing(codec, assets),
+    tail: framing(codec, assets),
     film: composing(codec, assets),
   };
 

@@ -21,7 +21,7 @@ const look = {
 
 const files = {
   k0: 'https://v3b.fal.media/files/b/k0.png',
-  k1: 'https://v3b.fal.media/files/b/k1.png',
+  tail: 'https://v3b.fal.media/files/b/tail.mp4',
   fox: 'https://v3b.fal.media/files/b/fox.png',
   river: 'https://v3b.fal.media/files/b/river.png',
   heron: 'https://v3b.fal.media/files/b/heron.png',
@@ -38,10 +38,11 @@ const cast = [
 const segment = (changes: Partial<AnimateRequest> = {}): AnimateRequest => ({
   action: 'Mira steps onto the ice and crosses toward the far bank.',
   camera: 'a slow push in',
+  sound: 'wind over the ice, her paws on the snow',
+  lines: [],
   look,
   seconds: 6,
   first: 'k0',
-  last: 'k1',
   references: [],
   picture: { aspect: '16:9', height: 768 },
   ...changes,
@@ -78,21 +79,25 @@ describe('what the video models send', () => {
   )('%s sends what its endpoint takes, at every picture', (_name, model, picture) => {
     const seconds = Math.max(model.seconds.min, 5.5);
     const references = cast.slice(0, model.references);
-    const input = model.toInput(segment({ seconds, picture, references }), files, 3_141_592_653);
+    const motion = model.continues.motion ? { motion: { clip: 'tail', seconds: 2.5 } } : {};
+    const request = segment({ seconds, picture, references, ...motion });
+    const input = model.toInput(request, files, 3_141_592_653);
 
     expect(problems(model, input)).toEqual([]);
   });
 
   test.each(videos.map((model) => [model.name, model] as const))(
-    '%s carries the seed, an explicit resolution and no prompt expansion',
+    '%s opens on the frame before it, with the seed, an explicit resolution and no prompt expansion',
     (_name, model) => {
       const input = model.toInput(segment({ picture: { aspect: '16:9', height: 480 } }), files, 7);
 
       expect(input).toMatchObject({
+        image_url: files.k0,
         seed: 7,
         resolution: '480P',
         prompt_expansion_mode: 'disabled',
       });
+      expect(input).not.toHaveProperty('end_image_url');
     },
   );
 
@@ -114,27 +119,20 @@ describe('what the video models send', () => {
     expect(input.prompt).toMatch(/^Image 1 is Mira, a red fox\.\nImage 2 is the frozen river\./);
   });
 
-  test('H3 Max charges reference tokens past the 4,096 a request includes, frames counted', () => {
+  test('H3 Max charges reference tokens past the 4,096 a request includes, its first frame counted', () => {
     const square = { aspect: '1:1', height: 768 } as const;
     const wide = { aspect: '16:9', height: 768 } as const;
+    const low = { aspect: '16:9', height: 480 } as const;
+    const references = cast.slice(0, 2);
+    const price = (changes: Partial<AnimateRequest>) =>
+      h3MaxReferenceToVideo.price(segment({ seconds: 5, references, ...changes }));
 
-    // Two square frames (2 x 576) and two square references (2 x 1,024) stay within the allowance.
-    expect(
-      h3MaxReferenceToVideo.price(
-        segment({ seconds: 5, picture: square, references: cast.slice(0, 2) }),
-      ),
-    ).toBe(fromUsd(0.4));
-    // Two 16:9 frames (2 x 1,008) and two 16:9 references (2 x 1,824) are 1,568 tokens over.
-    expect(
-      h3MaxReferenceToVideo.price(
-        segment({ seconds: 5, picture: wide, references: cast.slice(0, 2) }),
-      ),
-    ).toBe(fromUsd(0.4 + 1_568 * 0.00002));
-    expect(
-      h3MaxReferenceToVideo.price(
-        segment({ seconds: 5, picture: { aspect: '16:9', height: 480 } }),
-      ),
-    ).toBe(fromUsd(0.25));
+    // A square frame (576) and two square references (2 x 1,024) stay within the allowance.
+    expect(price({ picture: square })).toBe(fromUsd(0.4));
+    // A 16:9 frame (1,008) and two 16:9 references (2 x 1,824) are 560 tokens over.
+    expect(price({ picture: wide })).toBe(fromUsd(0.4 + 560 * 0.00002));
+    // A 16:9 frame at 480p (390) and two references (2 x 1,824) stay within it.
+    expect(price({ picture: low })).toBe(fromUsd(0.25));
   });
 
   test('H3 Max Turbo bills the seconds asked for at its standard rate', () => {

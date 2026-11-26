@@ -19,6 +19,7 @@ export const smokeProfile: Profile = {
   height: 480,
   least: 2,
   segment: 1,
+  motion: 0,
   models: { writer: defaultWriter, ...pictures, segment: h3MaxTurboImageToVideo },
   retakes: RETAKES,
 };
@@ -32,6 +33,7 @@ export function evalProfile(segment: FalVideoModel): Profile {
     height: 768,
     least: 3 * aim,
     segment: aim,
+    motion: 0,
     models: { writer: defaultWriter, ...pictures, segment },
     retakes: RETAKES,
   };
@@ -43,6 +45,7 @@ export const filmProfile: Profile = {
   height: 768,
   least: 45,
   segment: 10,
+  motion: 0,
   models: { writer: defaultWriter, ...pictures, segment: h3MaxReferenceToVideo },
   retakes: RETAKES,
 };

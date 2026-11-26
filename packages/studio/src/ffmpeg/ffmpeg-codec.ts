@@ -9,12 +9,10 @@ const exec = promisify(execFile);
 export type FfmpegOptions = {
   ffmpeg: string;
   ffprobe: string;
-  /** x264 quality of the one final encode; lower is better. */
+  /** x264 quality of every encode; lower is better. */
   crf: number;
   preset: string;
   audioBitrate: string;
-  /** The size two images are scaled to before SSIM compares them. */
-  compareAt: { width: number; height: number };
 };
 
 export const ffmpegDefaults: FfmpegOptions = {
@@ -23,7 +21,6 @@ export const ffmpegDefaults: FfmpegOptions = {
   crf: 18,
   preset: 'medium',
   audioBitrate: '192k',
-  compareAt: { width: 256, height: 144 },
 };
 
 type Streams = { streams?: Array<Record<string, string | number | undefined>> };
@@ -74,23 +71,25 @@ export class FfmpegCodec implements Codec {
     };
   }
 
-  async frame(path: string, at: 'first' | 'last', out: string): Promise<void> {
-    const args =
-      at === 'first'
-        ? ['-i', path, '-frames:v', '1', out]
-        : ['-sseof', '-1', '-i', path, '-update', '1', out];
-    await this.#run(['-v', 'error', ...args]);
+  async frame(path: string, out: string): Promise<void> {
+    await this.#run(['-v', 'error', '-sseof', '-1', '-i', path, '-update', '1', out]);
   }
 
-  async similarity(a: string, b: string): Promise<number> {
-    const { width, height } = this.#options.compareAt;
-    const scale = `scale=${width}:${height},format=gray`;
-    const graph = `[0:v]${scale}[a];[1:v]${scale}[b];[a][b]ssim`;
-    const { stderr } = await this.#run(['-i', a, '-i', b, '-lavfi', graph, '-f', 'null', '-']);
-    const found = /All:([\d.]+)/.exec(stderr);
-    if (!found?.[1]) throw new Error(`ffmpeg gave no SSIM for ${a} and ${b}`);
-
-    return Number(found[1]);
+  async tail(path: string, length: number, out: string): Promise<void> {
+    await this.#run([
+      '-v',
+      'error',
+      '-sseof',
+      seconds(-length),
+      '-i',
+      path,
+      ...this.#encoding(),
+      '-c:a',
+      'aac',
+      '-b:a',
+      this.#options.audioBitrate,
+      out,
+    ]);
   }
 
   async join({ cuts, width, height, fps, sound }: Join, out: string): Promise<void> {

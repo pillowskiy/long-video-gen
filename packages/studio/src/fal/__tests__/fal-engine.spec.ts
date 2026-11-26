@@ -37,24 +37,23 @@ const REQUEST = `${QUEUE}/minimax/h3-max-turbo/requests/req-1`;
 
 const cdn: Upload = { upload: async ({ name }) => `https://cdn.test/${name}` };
 
-function keyframes() {
+function opening() {
   const directory = mkdtempSync(join(tmpdir(), 'fal-engine-'));
   const first = join(directory, 'k0.png');
-  const last = join(directory, 'k1.png');
   writeFileSync(first, 'the fox on the bank');
-  writeFileSync(last, 'the fox on the ice');
-  return { directory, first, last };
+  return first;
 }
 
 function segment(): Dispatch {
-  const { first, last } = keyframes();
+  const first = opening();
   const request: AnimateRequest = {
     action: 'The fox steps onto the ice and crosses toward the far bank.',
     camera: 'a slow push in',
+    sound: 'wind over the ice',
+    lines: [],
     look: { style: 'watercolour', mood: 'hushed dawn', camera: 'steady, eye level' },
     seconds: 1,
     first: 'k0',
-    last: 'k1',
     references: [],
     picture: { aspect: '16:9', height: 480 },
   };
@@ -64,9 +63,9 @@ function segment(): Dispatch {
     of: 's1',
     model: h3MaxTurboImageToVideo.name,
     request,
-    inputs: ['k0', 'k1'],
+    inputs: ['k0'],
   };
-  return { step, model: h3MaxTurboImageToVideo, seed: 42, files: { k0: first, k1: last } };
+  return { step, model: h3MaxTurboImageToVideo, seed: 42, files: { k0: first } };
 }
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
@@ -88,7 +87,6 @@ describe('sending a step to fal', () => {
     expect(post?.headers.get('x-app-fal-disable-fallback')).toBe('true');
     expect(JSON.parse(post?.body ?? '{}')).toMatchObject({
       image_url: 'https://cdn.test/k0.png',
-      end_image_url: 'https://cdn.test/k1.png',
       seed: 42,
     });
   });
@@ -274,16 +272,12 @@ describe('input files', () => {
 
     const starts = fal.calls.filter((call) => call.url.includes('/storage/upload/initiate'));
     const puts = fal.calls.filter((call) => call.method === 'PUT');
-    expect(starts).toHaveLength(2);
-    expect(puts.map((call) => call.headers.get('content-type'))).toEqual([
-      'image/png',
-      'image/png',
-    ]);
+    expect(starts).toHaveLength(1);
+    expect(puts.map((call) => call.headers.get('content-type'))).toEqual(['image/png']);
     expect(starts.every((call) => call.headers.get('authorization') === 'Key secret')).toBe(true);
     expect(fal.posts()).toHaveLength(2);
     expect(JSON.parse(fal.posts()[1]?.body ?? '{}')).toMatchObject({
       image_url: 'https://v3b.fal.media/files/b/k0.png',
-      end_image_url: 'https://v3b.fal.media/files/b/k1.png',
     });
   });
 });

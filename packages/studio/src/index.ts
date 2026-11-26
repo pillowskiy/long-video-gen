@@ -1,6 +1,6 @@
 export type { Assets } from './assets.ts';
 export { type Clock, systemClock } from './clock.ts';
-export type { Codec, Cut } from './codec.ts';
+export type { Codec, Cut, Join } from './codec.ts';
 export type { Checked, Dispatch, Engine, Produced, Sent, Source } from './engine.ts';
 export type { Command } from './film/decide.ts';
 export * from './film/description.ts';
@@ -17,11 +17,12 @@ export { defaults, type Options, type Overrides, type Retry } from './options.ts
 export { draft, redraft, Render, render, resume, type RunOptions } from './render/render.ts';
 export {
   animating,
-  type Composed,
   composing,
   type Delivery,
   drawing,
+  framing,
   type Generated,
+  type Local,
   type Reading,
   type Stages,
   writing,

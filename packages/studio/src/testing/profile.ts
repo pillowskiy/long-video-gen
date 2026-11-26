@@ -8,6 +8,7 @@ export function testProfile(changes: Partial<Profile> = {}): Profile {
     height: 480,
     least: 1,
     segment: 1,
+    motion: 0.5,
     models: {
       writer: { name: 'test-writer', version: 1, operation: 'write', price: () => fromUsd(0.001) },
       reference: {
@@ -31,6 +32,7 @@ export function testProfile(changes: Partial<Profile> = {}): Profile {
         seconds: { min: 0.5, max: 15 },
         heights: [480],
         references: 2,
+        continues: { motion: true, repeats: 0 },
         price: (request) => Math.round(request.seconds * fromUsd(0.05)),
       },
     },

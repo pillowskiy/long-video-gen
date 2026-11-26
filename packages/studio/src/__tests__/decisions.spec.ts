@@ -1,21 +1,22 @@
 import { describe, expect, test } from 'vitest';
 
-import { compileAnchors } from '#chunking/anchors.ts';
+import { compileContinue } from '#chunking/continue.ts';
 import { compileDraft } from '#chunking/draft.ts';
 import type { Description } from '#film/description.ts';
 import type { FailureKind, FilmEvent } from '#film/events.ts';
 import { Film } from '#film/film.ts';
 import { priceStep } from '#film/quote.ts';
 import { Refusal } from '#film/refusal.ts';
-import type { PaidStep } from '#film/steps.ts';
+import { isPaid, type PaidStep, type Step } from '#film/steps.ts';
 import { fromUsd } from '#money.ts';
 import { defaults } from '#options.ts';
 import { testProfile } from '#testing/profile.ts';
 import { draftFor } from '#testing/writer.ts';
 
-import { IDEA, redraw, retake } from './changes.dsl.ts';
+import { describeAgain, IDEA, redraw, retake, rewrite } from './changes.dsl.ts';
 
 const profile = testProfile();
+// Three segments of a second: s1, s2 and s3.
 const draft = draftFor({
   idea: { ...IDEA, seconds: 3 },
   segment: 1,
@@ -29,16 +30,19 @@ const described: FilmEvent[] = [
   { type: 'drafted', data: { description: draft } },
 ];
 
-// Every step of the drafted film made, as after a finished render.
-const rendered: FilmEvent[] = compileAnchors(draft, profile).steps.map((step) => ({
+const made = (key: string): FilmEvent => ({
   type: 'step-made',
   data: {
-    key: step.key,
+    key,
     attempt: 1,
-    output: { kind: 'image', asset: { hash: step.key, mime: 'image/png', bytes: 1 } },
+    output: { kind: 'image', asset: { hash: key, mime: 'image/png', bytes: 1 } },
     cost: 0,
   },
-}));
+});
+
+const plan = compileContinue(draft, profile).steps;
+// Every step of the drafted film made, as after a finished render.
+const rendered: FilmEvent[] = plan.map((step) => made(step.key));
 
 const refusal = (run: () => unknown) => {
   try {
@@ -49,11 +53,10 @@ const refusal = (run: () => unknown) => {
   return undefined;
 };
 
-const keysFor = (description: Description) => {
-  const plan = compileAnchors(description, profile);
-  return Object.fromEntries(
-    plan.steps.map((step) => ['of' in step ? step.of : step.kind, step.key]),
-  );
+const nameOf = (step: Step) => `${step.kind}${'of' in step ? `:${step.of}` : ''}`;
+const named = (description: Description, keys: string[]) => {
+  const names = new Map(compileContinue(description, profile).steps.map((s) => [s.key, nameOf(s)]));
+  return keys.map((key) => names.get(key));
 };
 
 describe('revisions', () => {
@@ -65,62 +68,70 @@ describe('revisions', () => {
     expect(kind).toBe('stale');
   });
 
-  test('a revision that leaves a segment without a keyframe is refused as invalid', () => {
+  test('a line spoken by someone the bible lacks is refused as invalid', () => {
     const film = given(...described);
-    const broken = {
-      ...draft,
-      storyboard: { ...draft.storyboard, keyframes: draft.storyboard.keyframes.slice(1) },
-    };
+    const broken = rewrite('s2', { lines: [{ speaker: 'heron', text: 'Who goes there?' }] })(draft);
 
     const kind = refusal(() => film.revise(broken));
 
     expect(kind).toBe('invalid');
   });
 
-  test('a retake makes again only its segment and the film', () => {
+  test('a retake makes again its segment and every segment after it', () => {
     const after = retake('s2')(draft);
 
     const revision = given(...described, ...rendered).revise(after);
 
-    const keys = keysFor(after);
-    expect(revision.affects).toEqual([keys.s2, keys.film]);
-    expect(revision.quote.certain).toBe(fromUsd(0.05));
+    expect(named(after, revision.affects)).toEqual([
+      'segment:s2',
+      'frame:s2',
+      'tail:s2',
+      'segment:s3',
+      'film',
+    ]);
+    expect(revision.quote.certain).toBe(fromUsd(2 * 0.05));
   });
 
-  test('redrawing a keyframe makes it again with the segments on both sides', () => {
-    const after = redraw('k1', 'the fox stops mid-river and looks back')(draft);
+  test('redrawing the opening keyframe makes it again with every segment', () => {
+    const after = redraw('the fox stops at the edge and looks back')(draft);
 
     const revision = given(...described, ...rendered).revise(after);
 
-    const keys = keysFor(after);
-    expect(revision.affects).toEqual([keys.k1, keys.s1, keys.s2, keys.film]);
+    expect(named(after, revision.affects)).toEqual([
+      'keyframe:k0',
+      'segment:s1',
+      'frame:s1',
+      'tail:s1',
+      'segment:s2',
+      'frame:s2',
+      'tail:s2',
+      'segment:s3',
+      'film',
+    ]);
   });
 
-  test('editing a place draws again only the keyframes that show it', () => {
-    const [first, ...rest] = draft.storyboard.keyframes;
-    if (!first) throw new Error('the draft has keyframes');
-    const before = {
+  test('editing a place draws it again and makes again from the first segment that shows it', () => {
+    const before = rewrite('s1', { shows: ['fox'] })({
       ...draft,
-      storyboard: { ...draft.storyboard, keyframes: [{ ...first, shows: ['fox'] }, ...rest] },
-    };
-    const after = {
-      ...before,
-      bible: {
-        ...before.bible,
-        references: before.bible.references.map((reference) =>
-          reference.id === 'river'
-            ? { ...reference, description: 'a river under falling snow' }
-            : reference,
-        ),
-      },
-    };
+      storyboard: { ...draft.storyboard, opening: { ...draft.storyboard.opening, shows: ['fox'] } },
+    });
+    const after = describeAgain('river', { description: 'a river under falling snow' })(before);
+    const history: FilmEvent[] = [
+      ...described.slice(0, 1),
+      { type: 'drafted', data: { description: before } },
+      ...compileContinue(before, profile).steps.map((step) => made(step.key)),
+    ];
 
-    const keys = keysFor(before);
-    const changed = keysFor(after);
+    const revision = given(...history).revise(after);
 
-    expect(changed.k0).toBe(keys.k0);
-    expect(changed.k1).not.toBe(keys.k1);
-    expect(changed.s1).not.toBe(keys.s1);
+    expect(named(after, revision.affects)).toEqual([
+      'reference:river',
+      'segment:s2',
+      'frame:s2',
+      'tail:s2',
+      'segment:s3',
+      'film',
+    ]);
   });
 });
 
@@ -149,9 +160,8 @@ describe('renders', () => {
 
 const NOW = Date.parse('2026-11-25T10:00:00Z');
 const AT = new Date(NOW).toISOString();
-const plan = compileAnchors(draft, profile).steps;
-const paid = plan.flatMap((step) => (step.kind === 'film' ? [] : [step]));
-const [s1] = paid.filter((step) => step.kind === 'segment');
+const paid = plan.filter(isPaid);
+const s1 = paid.find((step) => step.kind === 'segment');
 const join = plan.find((step) => step.kind === 'film');
 if (!s1 || !join) throw new Error('the draft has segments and a film');
 
@@ -160,15 +170,6 @@ const renderStarted: FilmEvent = {
   data: { budget: fromUsd(1), until: 'film' },
 };
 const renderEnded: FilmEvent = { type: 'render-ended', data: { outcome: 'blocked' } };
-const made = (key: string): FilmEvent => ({
-  type: 'step-made',
-  data: {
-    key,
-    attempt: 1,
-    output: { kind: 'image', asset: { hash: key, mime: 'image/png', bytes: 1 } },
-    cost: 0,
-  },
-});
 const sending = (step: PaidStep, attempt: number): FilmEvent => ({
   type: 'step-sending',
   data: { step, attempt, reserved: priceStep(step, profile), at: AT },
@@ -184,9 +185,6 @@ const tries = (step: PaidStep, count: number, kind: FailureKind): FilmEvent[] =>
 const pictures = paid
   .filter((step) => step.kind === 'reference' || step.kind === 'keyframe')
   .map((step) => made(step.key));
-const otherClips = paid
-  .filter((step) => step.kind === 'segment' && step.key !== s1.key)
-  .map((step) => made(step.key));
 
 const then = (film: Film, ...events: FilmEvent[]) =>
   events.reduce((each, event) => each.apply(event), film).next(NOW, defaults);
@@ -197,13 +195,26 @@ const sent = (film: Film, ...events: FilmEvent[]) =>
       : [],
   );
 
+describe('continuing', () => {
+  test('a clip just made has its last frame and tail cut here, without a reservation', () => {
+    const film = given(...described, renderStarted, ...pictures, made(s1.key));
+
+    const { events, work } = then(film);
+
+    expect(events).toEqual([]);
+    expect(work.map((each) => `${each.do} ${nameOf(each.step)}`)).toEqual([
+      'make frame:s1',
+      'make tail:s1',
+    ]);
+  });
+});
+
 describe('retries count per render', () => {
   test('within one render, a transient failure is tried up to the limit and no more', () => {
     const film = given(
       ...described,
       renderStarted,
       ...pictures,
-      ...otherClips,
       ...tries(s1, defaults.retry.attempts, 'transient'),
     );
 
@@ -217,7 +228,6 @@ describe('retries count per render', () => {
       ...described,
       renderStarted,
       ...pictures,
-      ...otherClips,
       ...tries(s1, defaults.retry.attempts, 'transient'),
       renderEnded,
     );
@@ -231,7 +241,7 @@ describe('retries count per render', () => {
     const broke: FilmEvent[] = [
       ...described,
       renderStarted,
-      ...paid.map((step) => made(step.key)),
+      ...plan.filter((step) => step.kind !== 'film').map((step) => made(step.key)),
       {
         type: 'step-failed',
         data: { key: join.key, attempt: 1, kind: 'broken', reason: 'ffmpeg', cost: 0, at: AT },
@@ -256,7 +266,6 @@ describe('retries count per render', () => {
       ...described,
       renderStarted,
       ...pictures,
-      ...otherClips,
       ...tries(s1, 1, 'refused'),
       renderEnded,
     );
@@ -312,7 +321,6 @@ describe('resolving an unknown outcome', () => {
     ...described,
     renderStarted,
     ...pictures,
-    ...otherClips,
     sending(s1, 1),
     { type: 'step-unknown', data: { key: s1.key, attempt: 1, reason: 'a timeout' } },
   ];

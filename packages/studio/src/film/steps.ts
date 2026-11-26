@@ -23,16 +23,27 @@ export type DrawRequest = {
 export type AnimateRequest = {
   action: string;
   camera: string;
+  sound: string;
+  /** What is said, each line by the name of the reference who says it. */
+  lines: { speaker: string; text: string }[];
   look: Look;
   seconds: number;
+  /** The frame the clip opens on. */
   first: StepKey;
-  last: StepKey;
+  /** The clip whose motion it continues, and how many seconds long that clip is. */
+  motion?: { clip: StepKey; seconds: number };
   references: ReferenceImage[];
   picture: Picture;
 };
 
-/** What the composer joins: the clips in film order, at the film's picture. */
-export type ComposeRequest = { clips: StepKey[]; picture: Picture };
+/** A clip's last frame, which the next segment opens on. */
+export type FrameRequest = { clip: StepKey };
+
+/** A clip's last seconds, picture and sound, which the next segment is shown as motion. */
+export type TailRequest = { clip: StepKey; seconds: number };
+
+/** What the composer joins: the clips in film order, the seconds of its source each continuation repeats, at the film's picture. */
+export type ComposeRequest = { clips: StepKey[]; repeats: number; picture: Picture };
 
 type Made<Kind, Request> = {
   kind: Kind;
@@ -49,11 +60,21 @@ export type PaidStep =
   | (Made<'keyframe', DrawRequest> & { of: string })
   | (Made<'segment', AnimateRequest> & { of: string });
 
-/** The film itself, joined locally from its clips. */
-export type FilmStep = { kind: 'film'; key: StepKey; request: ComposeRequest; inputs: StepKey[] };
+type Cut<Kind, Request> = { kind: Kind; key: StepKey; request: Request; inputs: StepKey[] };
 
-export type Step = PaidStep | FilmStep;
+export type FrameStep = Cut<'frame', FrameRequest> & { of: string };
+export type TailStep = Cut<'tail', TailRequest> & { of: string };
+/** The film itself, joined from its clips. */
+export type FilmStep = Cut<'film', ComposeRequest>;
+
+/** A step made locally from what its inputs made: it costs nothing and is never sent. */
+export type LocalStep = FrameStep | TailStep | FilmStep;
+
+export type Step = PaidStep | LocalStep;
 
 export type Plan = { steps: Step[] };
 
-export const isPaid = (step: Step): step is PaidStep => step.kind !== 'film';
+export const isLocal = (step: Step): step is LocalStep =>
+  step.kind === 'frame' || step.kind === 'tail' || step.kind === 'film';
+
+export const isPaid = (step: Step): step is PaidStep => !isLocal(step);

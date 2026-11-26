@@ -1,4 +1,4 @@
-import { compileAnchors } from '#chunking/anchors.ts';
+import { compileContinue } from '#chunking/continue.ts';
 import { limitsFor, type Profile } from '#models/profile.ts';
 import type { Micros } from '#money.ts';
 
@@ -51,9 +51,9 @@ export function decide(command: Command, state: FilmState, profile: Profile): Fi
       if (!read.success) throw new Refusal('invalid', read.error.issues);
 
       const before = new Set(
-        compileAnchors(stage.description, profile).steps.map((step) => step.key),
+        compileContinue(stage.description, profile).steps.map((step) => step.key),
       );
-      const after = compileAnchors(read.data, profile);
+      const after = compileContinue(read.data, profile);
       const affects = after.steps.map((step) => step.key).filter((key) => !before.has(key));
       return [
         {

@@ -1,4 +1,4 @@
-import type { Description } from '#film/description.ts';
+import type { Description, Reference, Segment } from '#film/description.ts';
 
 /** The idea the scenarios start from. */
 export const IDEA = {
@@ -7,21 +7,45 @@ export const IDEA = {
   aspect: '16:9' as const,
 };
 
+type Change = (description: Description) => Description;
+
 export const retake =
-  (part: string) =>
-  (description: Description): Description => ({
+  (part: string): Change =>
+  (description) => ({
     ...description,
     takes: { ...description.takes, [part]: (description.takes[part] ?? 0) + 1 },
   });
 
 export const redraw =
-  (keyframe: string, text: string) =>
-  (description: Description): Description => ({
+  (text: string): Change =>
+  (description) => ({
     ...description,
     storyboard: {
       ...description.storyboard,
-      keyframes: description.storyboard.keyframes.map((each) =>
-        each.id === keyframe ? { ...each, description: text } : each,
+      opening: { ...description.storyboard.opening, description: text },
+    },
+  });
+
+export const rewrite =
+  (id: string, change: Partial<Segment>): Change =>
+  (description) => ({
+    ...description,
+    storyboard: {
+      ...description.storyboard,
+      segments: description.storyboard.segments.map((each) =>
+        each.id === id ? { ...each, ...change } : each,
+      ),
+    },
+  });
+
+export const describeAgain =
+  (id: string, change: Partial<Reference>): Change =>
+  (description) => ({
+    ...description,
+    bible: {
+      ...description.bible,
+      references: description.bible.references.map((each) =>
+        each.id === id ? { ...each, ...change } : each,
       ),
     },
   });

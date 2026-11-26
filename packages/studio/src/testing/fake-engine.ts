@@ -26,13 +26,15 @@ export type FakeEngineOptions = {
   script?: Script;
   /** How many looks a request takes before it is done. */
   polls?: number;
-  /** The side of the tiny frames it makes, in pixels. */
+  /** The side of the small frames it makes, in pixels. */
   size?: { width: number; height: number };
-  /** Seconds a clip runs past the length asked for, still ending on its last keyframe, as H3 Max may. */
+  /** Seconds a clip runs past the length asked for, as H3 Max may. */
   overrun?: number;
 };
 
-// A clip's sound ends this many seconds before its picture, as every real clip's does.
+// A clip pans its opening frame this many pixels a frame, and its sound ends this many seconds
+// before its picture, as every real clip's does.
+const PAN = 2;
 const QUIET = 0.015;
 
 const exists = (path: string) =>
@@ -42,9 +44,9 @@ const exists = (path: string) =>
   );
 
 /**
- * A stand-in for the generation provider that makes real, tiny media with ffmpeg: a picture is a
- * flat colour, a clip moves from its first keyframe to its last with a tone under it. It remembers
- * every POST it received.
+ * A stand-in for the generation provider that makes real, small media with ffmpeg: a picture is a
+ * coloured grain, a clip pans the frame it opens on with a tone under it, so a continuation goes on
+ * exactly where the clip before ended. It remembers every POST it received.
  */
 export class FakeEngine implements Engine {
   readonly received: Received[] = [];
@@ -52,20 +54,20 @@ export class FakeEngine implements Engine {
   readonly #directory: string;
   readonly #script: Script;
   readonly #polls: number;
-  readonly #size: string;
+  readonly #size: { width: number; height: number };
   readonly #overrun: number;
 
   constructor({
     directory,
     script = () => ({}),
     polls = 1,
-    size = { width: 64, height: 36 },
+    size = { width: 128, height: 72 },
     overrun = 0,
   }: FakeEngineOptions) {
     this.#directory = directory;
     this.#script = script;
     this.#polls = polls;
-    this.#size = `${size.width}:${size.height}`;
+    this.#size = size;
     this.#overrun = overrun;
   }
 
@@ -107,46 +109,45 @@ export class FakeEngine implements Engine {
     if (step.kind === 'writer')
       return { kind: 'text', text: JSON.stringify(draftFor(step.request)) };
 
+    const { width, height } = this.#size;
     if (step.kind === 'segment') {
       const out = join(this.#directory, `${step.key}.mp4`);
       const made = await exists(out);
       const first = files[step.request.first];
-      const last = files[step.request.last];
-      if (!made && first && last) {
-        const seconds = String(step.request.seconds + this.#overrun);
-        const fade = `A*(1-T/${seconds})+B*(T/${seconds})`;
+      if (!made && first) {
+        const seconds = step.request.seconds + this.#overrun;
+        const pan = PAN / width;
         await exec('ffmpeg', [
           '-v',
           'error',
           '-y',
+          '-framerate',
+          '24',
           '-loop',
           '1',
           '-t',
-          seconds,
+          String(seconds),
           '-i',
           first,
-          '-loop',
-          '1',
-          '-t',
-          seconds,
-          '-i',
-          last,
           '-f',
           'lavfi',
           '-t',
-          String(Number(seconds) - QUIET),
+          String(seconds - QUIET),
           '-i',
           `sine=frequency=${220 + (seed % 440)}:sample_rate=48000`,
           '-filter_complex',
-          `[0:v]scale=${this.#size},format=rgb24[a];[1:v]scale=${this.#size},format=rgb24[b];[a][b]blend=all_expr='${fade}',format=yuv420p[v]`,
+          `[0:v]scale=${width}:${height},scroll=horizontal=${pan},format=yuv420p[v]`,
           '-map',
           '[v]',
           '-map',
-          '2:a',
-          '-r',
-          '24',
+          '1:a',
           '-t',
-          seconds,
+          String(seconds),
+          '-c:v',
+          'libx264',
+          // Nearly lossless, so a continuation opens on the very frame the clip before ended on.
+          '-crf',
+          '1',
           '-c:a',
           'aac',
           out,
@@ -159,7 +160,6 @@ export class FakeEngine implements Engine {
     const made = await exists(out);
     if (!made) {
       const colour = (seed % 0xffffff).toString(16).padStart(6, '0');
-      const size = this.#size.replace(':', 'x');
       await exec('ffmpeg', [
         '-v',
         'error',
@@ -167,7 +167,7 @@ export class FakeEngine implements Engine {
         '-f',
         'lavfi',
         '-i',
-        `color=c=0x${colour}:s=${size}`,
+        `color=c=0x${colour}:s=${width}x${height},noise=alls=80:allf=u:all_seed=${seed % 2 ** 31}`,
         '-frames:v',
         '1',
         out,

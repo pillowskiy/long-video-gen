@@ -5,7 +5,7 @@ import { Film } from '#film/film.ts';
 import { toSeed } from '#film/keys.ts';
 import type { Work } from '#film/next.ts';
 import { modelFor, priceStep } from '#film/quote.ts';
-import type { FilmStep, PaidStep, StepKey } from '#film/steps.ts';
+import type { LocalStep, PaidStep, StepKey } from '#film/steps.ts';
 import { checkProfile, type Profile } from '#models/profile.ts';
 import type { Micros } from '#money.ts';
 import { type Options, type Overrides, withDefaults } from '#options.ts';
@@ -235,9 +235,9 @@ export class Render implements AsyncIterable<FilmEvent> {
     return recordReading(step.key, attempt, reading, price, this.#at());
   }
 
-  async #make(step: FilmStep, attempt: number, film: Film): Promise<FilmEvent[]> {
+  async #make(step: LocalStep, attempt: number, film: Film): Promise<FilmEvent[]> {
     try {
-      const output = await this.#stages.film.make(step, film.state);
+      const output = await this.#stages[step.kind].make(step, film.state);
       return recordMade(step.key, attempt, output, 0);
     } catch (error) {
       return recordBroken(step.key, attempt, reasonFor(error), this.#at());

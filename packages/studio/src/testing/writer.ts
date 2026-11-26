@@ -20,15 +20,18 @@ export function draftFor(request: WriteRequest): Description {
       ],
     },
     storyboard: {
-      keyframes: Array.from({ length: count + 1 }, (_, index) => ({
-        id: `k${index}`,
-        description: `the fox at mark ${index} on the ice`,
+      opening: {
+        id: 'k0',
+        description: 'the fox at the edge of the ice, one paw raised',
         shows: ['fox', 'river'],
-      })),
+      },
       segments: Array.from({ length: count }, (_, index) => ({
         id: `s${index + 1}`,
         action: `the fox keeps walking to mark ${index + 1}`,
         camera: 'slow dolly forward',
+        sound: 'wind over the ice, paws on snow',
+        lines: [],
+        shows: ['fox', 'river'],
         seconds,
       })),
     },

@@ -15,7 +15,7 @@ const REFERENCE_TOKENS: Record<Aspect, number> = { '1:1': 1_024, '16:9': 1_824, 
 
 const LONG_SIDE: Record<Aspect, number> = { '16:9': 16 / 9, '9:16': 16 / 9, '1:1': 1 };
 
-// A first or end frame adds the output canvas, (width / 32) x (height / 32): 1,008 at 16:9 768p.
+// A first frame adds the output canvas, (width / 32) x (height / 32): 1,008 at 16:9 768p.
 // UNVERIFIED: the canvas at 480p and in portrait, taken here as the height being the short side.
 function frameTokens({ aspect, height }: Picture): number {
   const long = height * LONG_SIDE[aspect];
@@ -24,21 +24,22 @@ function frameTokens({ aspect, height }: Picture): number {
 
 function priceOf({ seconds, picture, references }: AnimateRequest): Micros {
   // References are drawn at the film's picture, so each adds the tokens of that shape.
-  const tokens = 2 * frameTokens(picture) + references.length * REFERENCE_TOKENS[picture.aspect];
-  const extra = Math.max(0, tokens - INCLUDED_TOKENS);
+  const images = references.length * REFERENCE_TOKENS[picture.aspect];
+  const extra = Math.max(0, frameTokens(picture) + images - INCLUDED_TOKENS);
 
   return Math.round(seconds * rateAt(RATES, picture)) + extra * PER_TOKEN;
 }
 
-/** fal's H3 Max reference-to-video: opens and ends exactly on given frames while references keep identity. */
+/** fal's H3 Max reference-to-video: opens on a given frame while references keep identity. */
 export const h3MaxReferenceToVideo: FalVideoModel = {
   name: 'h3-max-reference-to-video',
-  version: 1,
+  version: 2,
   operation: 'animate',
   seconds: { min: 0.92, max: 15 },
   heights: H3_HEIGHTS,
-  // fal takes nine; two are what the film profile recommends to stay near the included tokens.
+  // fal takes nine; two are what the film profile recommends to keep the price near the included tokens.
   references: 2,
+  continues: { motion: false, repeats: 0 },
   endpoint: 'minimax/h3-max/reference-to-video',
 
   price: priceOf,
@@ -48,7 +49,6 @@ export const h3MaxReferenceToVideo: FalVideoModel = {
     return {
       prompt: promptFor(request),
       image_url: urlOf(files, request.first),
-      end_image_url: urlOf(files, request.last),
       ...(references.length > 0 ? { reference_image_urls: references } : {}),
       resolution: resolutionFor(request.picture),
       duration: request.seconds,

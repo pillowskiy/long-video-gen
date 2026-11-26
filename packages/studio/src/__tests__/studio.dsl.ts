@@ -12,7 +12,7 @@ import type { Profile } from '#models/profile.ts';
 import { fromUsd, type Micros } from '#money.ts';
 import type { Overrides } from '#options.ts';
 import { draft, render, resume } from '#render/render.ts';
-import { animating, composing, drawing, type Stages, writing } from '#render/stages.ts';
+import { animating, composing, drawing, framing, type Stages, writing } from '#render/stages.ts';
 import { FakeClock, FakeEngine, type Script, testProfile } from '#testing/index.ts';
 
 import { IDEA } from './changes.dsl.ts';
@@ -36,6 +36,8 @@ export function scene({
     reference: drawing(fal, assets),
     keyframe: drawing(fal, assets),
     segment: animating(fal, assets, codec),
+    frame: framing(codec, assets),
+    tail: framing(codec, assets),
     film: composing(codec, assets),
   };
   const options: Overrides = { clock: new FakeClock(), concurrency: 4, poll: { every: 1_000 } };

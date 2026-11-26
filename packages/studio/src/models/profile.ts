@@ -11,15 +11,18 @@ export type Profile = {
   least: number;
   /** The segment length the writer aims for, in seconds. */
   segment: number;
+  /** Seconds of the clip before that a segment is shown as motion; 0 shows none. */
+  motion: number;
   models: { writer: WriterModel; reference: ImageModel; keyframe: ImageModel; segment: VideoModel };
   /** The share of the segments' price a quote sets aside for retakes, until real runs measure it. */
   retakes: number;
 };
 
-export const limitsFor = (profile: Profile): Limits => ({
-  least: profile.least,
-  segment: profile.models.segment.seconds,
-});
+export function limitsFor(profile: Profile): Limits {
+  const { min, max } = profile.models.segment.seconds;
+  // The motion a segment is shown is cut from the segment before, so that one must last as long.
+  return { least: profile.least, segment: { min: Math.max(min, profile.motion), max } };
+}
 
 /** What makes a profile unusable, found when it is chosen rather than in the middle of a render. */
 export function checkProfile(profile: Profile): string[] {
@@ -31,12 +34,15 @@ export function checkProfile(profile: Profile): string[] {
       `${segment.name} makes ${segment.heights.join(', ')} px high, not ${profile.height}`,
     );
   }
-  const { min, max } = segment.seconds;
+
+  const { min, max } = limitsFor(profile).segment;
   const aimFits = profile.segment >= min && profile.segment <= max;
   if (!aimFits)
-    problems.push(
-      `${segment.name} makes ${min} to ${max} s, not the ${profile.segment} s aimed for`,
-    );
+    problems.push(`segments last ${min} to ${max} s, not the ${profile.segment} s aimed for`);
+
+  const showsMotion = profile.motion > 0;
+  if (showsMotion && !segment.continues.motion)
+    problems.push(`${segment.name} takes no motion, so it cannot be shown ${profile.motion} s`);
 
   return problems;
 }

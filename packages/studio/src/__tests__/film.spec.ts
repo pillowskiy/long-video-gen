@@ -2,14 +2,36 @@ import { describe, expect, test } from 'vitest';
 
 import { FfmpegCodec } from '#ffmpeg/ffmpeg-codec.ts';
 import type { Probe } from '#film/events.ts';
+import type { Film } from '#film/film.ts';
 import { fromUsd } from '#money.ts';
 
 import { scene } from './studio.dsl.ts';
 
+const codec = new FfmpegCodec();
+
+const joined = (film: Film) => {
+  const parts = film.view().parts;
+  const output = parts.find((part) => part.kind === 'film')?.output;
+  if (output?.kind !== 'film') throw new Error('the film was not made');
+
+  const clips = parts.flatMap((part) =>
+    part.kind === 'segment' && part.output?.kind === 'clip' ? [part.output] : [],
+  );
+  return { output, clips };
+};
+
+const statuses = (film: Film) =>
+  Object.fromEntries(
+    film
+      .view()
+      .parts.filter((part) => part.kind === 'segment' || part.kind === 'film')
+      .map((part) => [part.of ?? part.kind, part.status]),
+  );
+
 /** The longest run of a film's sound that is digital silence, in milliseconds, within its length. */
 async function longestSilence(path: string, { sound }: Probe): Promise<number> {
   const rate = 48_000;
-  const decoded = await new FfmpegCodec().sound(path, rate);
+  const decoded = await codec.sound(path, rate);
   // A decoder plays the encoder's padding after the last sample, past the length the film declares.
   const samples = decoded.subarray(0, Math.round((sound * rate) / 1000));
   let longest = 0;
@@ -22,42 +44,34 @@ async function longestSilence(path: string, { sound }: Probe): Promise<number> {
 }
 
 describe('a film', { timeout: 60_000 }, () => {
-  test('an idea becomes one film, its parts joined without repeated frames, its sound on the picture', async () => {
+  test('an idea becomes one film: no frame repeated, its sound on the picture', async () => {
     const { person, film, assets } = scene();
 
-    await person.drafts();
+    await person.drafts(3);
     await person.renders();
 
-    const parts = film().view().parts;
-    const made = parts.find((part) => part.kind === 'film')?.output;
-    const clips = parts.flatMap((part) => (part.output?.kind === 'clip' ? [part.output] : []));
-    if (made?.kind !== 'film') throw new Error('the film was not made');
-
-    const path = await assets.path(made.asset);
-    const silence = await longestSilence(path, made.probe);
+    const { output, clips } = joined(film());
+    const path = await assets.path(output.asset);
+    const silence = await longestSilence(path, output.probe);
+    const frames = clips.map((clip) => clip.probe.frames);
     const silent = ({ frames, fps, sound }: Probe) => (1000 * frames) / fps - sound;
     const last = clips.at(-1);
-    const frames = clips.reduce((sum, clip) => sum + clip.probe.frames, 0) - (clips.length - 1);
-    expect(made.probe.frames).toBe(frames);
-    expect(made.starts).toEqual([0, clips[0]?.probe.frames]);
+    expect(output.probe.frames).toBe(frames.reduce((sum, each) => sum + each, 0) - 2);
+    expect(output.starts).toEqual([0, frames[0], (frames[0] ?? 0) + (frames[1] ?? 0) - 1]);
     expect(silence).toBeLessThan(2);
     // The film's sound ends where its last clip's does, so none was lost or added at a seam.
-    expect(silent(made.probe)).toBeCloseTo(last ? silent(last.probe) : 0, -1);
+    expect(silent(output.probe)).toBeCloseTo(last ? silent(last.probe) : 0, -1);
   });
 
-  test('a clip that runs past its length is joined whole, so each seam keeps its keyframe', async () => {
+  test('a clip that runs past its length is joined whole', async () => {
     const { person, film } = scene({ overrun: 0.5 });
 
     await person.drafts();
     await person.renders();
 
-    const parts = film().view().parts;
-    const made = parts.find((part) => part.kind === 'film')?.output;
-    const clips = parts.flatMap((part) => (part.output?.kind === 'clip' ? [part.output] : []));
-    if (made?.kind !== 'film') throw new Error('the film was not made');
-
+    const { output, clips } = joined(film());
     expect(clips.every((clip) => clip.probe.frames > 24)).toBe(true);
-    expect(made.probe.frames).toBe(clips.reduce((sum, clip) => sum + clip.probe.frames, 0) - 1);
+    expect(output.probe.frames).toBe(clips.reduce((sum, clip) => sum + clip.probe.frames, 0) - 1);
   });
 
   test('a delivered clip that cannot be read fails its part instead of being polled forever', async () => {
@@ -72,11 +86,10 @@ describe('a film', { timeout: 60_000 }, () => {
     await person.drafts();
     await person.renders();
 
-    const { parts, run, spent } = film().view();
-    const segments = parts.filter((part) => part.kind === 'segment');
-    expect(segments.map((part) => part.status)).toEqual(['failed', 'failed']);
+    const { run, spent } = film().view();
+    expect(statuses(film())).toEqual({ s1: 'failed', s2: 'waiting', film: 'waiting' });
     expect(run.kind).toBe('idle');
-    expect(spent).toBe(fromUsd(0.001 + 0.02 + 0.03 + 0.1));
+    expect(spent).toBe(fromUsd(0.001 + 0.02 + 0.01 + 0.05));
   });
 
   test('a render spends what it quoted when nothing fails', async () => {
@@ -89,20 +102,16 @@ describe('a film', { timeout: 60_000 }, () => {
     expect(film().state.spent - fromUsd(0.001)).toBe(quoted);
   });
 
-  test('a refused part waits while the rest of the film is made', async () => {
-    const { person, film } = scene({
-      script: (step) => (step.kind === 'segment' && step.of === 's1' ? { send: 'refuse' } : {}),
+  test('a refused part holds back every part after it', async () => {
+    const { person, film, fal } = scene({
+      script: (step) => (step.kind === 'segment' && step.of === 's2' ? { send: 'refuse' } : {}),
     });
 
-    await person.drafts();
+    await person.drafts(3);
     await person.renders();
 
-    const statuses = Object.fromEntries(
-      film()
-        .view()
-        .parts.map((part) => [part.of ?? part.kind, part.status]),
-    );
-    expect(statuses).toMatchObject({ s1: 'failed', s2: 'made', film: 'waiting' });
+    expect(statuses(film())).toEqual({ s1: 'made', s2: 'failed', s3: 'waiting', film: 'waiting' });
+    expect(fal.received.filter((each) => each.kind === 'segment')).toHaveLength(2);
   });
 
   test('an unknown outcome is held, never sent again', async () => {
@@ -116,9 +125,9 @@ describe('a film', { timeout: 60_000 }, () => {
 
     const s1 = film()
       .view()
-      .parts.find((part) => part.of === 's1');
+      .parts.find((part) => part.of === 's1' && part.kind === 'segment');
     expect(s1?.status).toBe('unknown');
-    expect(fal.received.filter((each) => each.key === s1?.key)).toHaveLength(1);
+    expect(fal.received.filter((each) => each.kind === 'segment')).toHaveLength(1);
     expect(film().view().reserved).toBe(fromUsd(0.05));
   });
 
@@ -131,15 +140,12 @@ describe('a film', { timeout: 60_000 }, () => {
     await person.drafts();
     await person.renders();
 
-    const made = film()
-      .view()
-      .parts.find((part) => part.kind === 'film');
-    expect(made?.status).toBe('made');
+    expect(statuses(film()).film).toBe('made');
   });
 
-  test('a retake costs one part, and the rest of the film is kept', async () => {
+  test('a retake costs its part and every part after it, and the parts before are kept', async () => {
     const { person, film, fal } = scene();
-    await person.drafts();
+    await person.drafts(3);
     await person.renders();
     const before = fal.received.length;
 
@@ -147,13 +153,14 @@ describe('a film', { timeout: 60_000 }, () => {
     person.applies(revision);
     await person.renders();
 
-    expect(revision.quote.certain).toBe(fromUsd(0.05));
-    expect(fal.received.slice(before).map((each) => each.kind)).toEqual(['segment']);
-    expect(
-      film()
-        .view()
-        .parts.find((part) => part.kind === 'film')?.status,
-    ).toBe('made');
+    const sent = fal.received.slice(before);
+    const s2 = film()
+      .view()
+      .parts.find((part) => part.of === 's2' && part.kind === 'segment');
+    expect(revision.quote.certain).toBe(fromUsd(2 * 0.05));
+    expect(sent.map((each) => each.kind)).toEqual(['segment', 'segment']);
+    expect(sent[0]?.key).toBe(s2?.key);
+    expect(statuses(film()).film).toBe('made');
   });
 
   test('the budget halts a render before it would overspend', async () => {

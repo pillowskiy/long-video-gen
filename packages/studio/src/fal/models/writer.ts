@@ -23,18 +23,19 @@ const RULES = `You are the writer of a film made of short generated video clips 
 
 The bible holds what must not change:
 - look: the style, the mood and the camera language of the whole film;
-- references: every character and every place the film shows, each with an id, a name and a description precise enough to draw it the same way every time.
+- references: every character and every place the film shows, each with an id, a name and a description precise enough to draw it the same way every time. Every place is a reference of its own, so the background is drawn the same way throughout.
 
-The storyboard alternates keyframes and segments: K0 S1 K1 S2 K2 ... SN KN. Segment i runs from keyframes[i] to keyframes[i + 1], so there is exactly one keyframe more than there are segments.
+The storyboard is the opening keyframe, then the segments in order: K0 S1 S2 ... SN. The first segment opens on the opening keyframe, and every later segment opens on the last frame of the segment before it.
 
 Rules:
 - The film is one continuous take: no cuts, no transitions, no jump in time or place.
-- Each segment is one action, phrased as a continuation of the keyframe before it, and it ends in the keyframe after it.
-- Each segment's camera is its camera move.
-- Each keyframe is a full frame at a clean pose: the place, the light, the pose and the framing.
-- Each keyframe lists in shows the ids of the references visible in it, at least one; a place counts.
+- The opening keyframe is a full frame at a clean pose: the place, the light, the pose and the framing.
+- Each segment is one action, phrased as a continuation of the segment before it.
+- Each segment's camera is its camera move, and its sound is what is heard besides speech: the place, the action, the weather.
+- What is said goes in lines, each with the id of the reference who says it and the words alone; never put speech, quotes or dialogue in the action.
+- The opening keyframe and each segment list in shows the ids of the references visible in them, at least one; a place counts.
 - Each segment lasts within the limits given, near the length to aim for, and together they last at least the length given.
-- Ids are lowercase letters, digits and hyphens, and each id is used once across references, keyframes and segments.
+- Ids are lowercase letters, digits and hyphens, and each id is used once across references, the opening keyframe and segments.
 - idea repeats the idea exactly as given, and takes is {}.
 
 Answer with one JSON object that matches this JSON Schema and nothing else: no prose and no Markdown fence.`;
@@ -82,7 +83,7 @@ export function writer(options: Partial<WriterOptions> = {}): FalWriterModel {
 
   return {
     name: `writer-${llm}`,
-    version: 1,
+    version: 2,
     operation: 'write',
     endpoint: 'openrouter/router',
 

@@ -28,40 +28,46 @@ const draft: Description = {
     ],
   },
   storyboard: {
-    keyframes: [
-      {
-        id: 'k0',
-        description: 'Mira at the edge of the ice, one paw raised',
-        shows: ['mira', 'river'],
-      },
-      { id: 'k1', description: 'Mira mid-river, low to the ice', shows: ['mira', 'river'] },
-      { id: 'k2', description: 'Mira near the far bank, looking back', shows: ['mira', 'river'] },
-      { id: 'k3', description: 'Mira on the far bank in the first sun', shows: ['mira', 'river'] },
-      { id: 'k4', description: 'the empty river, her tracks across it', shows: ['river'] },
-    ],
+    opening: {
+      id: 'k0',
+      description: 'Mira at the edge of the ice, one paw raised',
+      shows: ['mira', 'river'],
+    },
     segments: [
       {
         id: 's1',
         action: 'She steps onto the ice and starts across.',
         camera: 'a slow push in',
+        sound: 'wind over the ice, the ice creaking under her',
+        lines: [],
+        shows: ['mira', 'river'],
         seconds: 12,
       },
       {
         id: 's2',
-        action: 'She keeps low and crosses the middle.',
+        action: 'She keeps low and crosses the middle, then stops and listens.',
         camera: 'a slow track left',
+        sound: 'the wind dropping, a far crack in the ice',
+        lines: [{ speaker: 'mira', text: 'Not yet.' }],
+        shows: ['mira', 'river'],
         seconds: 11,
       },
       {
         id: 's3',
-        action: 'She reaches the bank and turns her head.',
+        action: 'She goes on and reaches the far bank.',
         camera: 'a gentle tilt up',
+        sound: 'paws on snow, birds waking in the pines',
+        lines: [],
+        shows: ['mira', 'river'],
         seconds: 11,
       },
       {
         id: 's4',
-        action: 'She trots off into the pines.',
+        action: 'She trots off into the pines, leaving her tracks on the river.',
         camera: 'a slow pull back',
+        sound: 'birds, the wind in the pines',
+        lines: [],
+        shows: ['mira', 'river'],
         seconds: 11,
       },
     ],
@@ -78,7 +84,8 @@ scenario('the writer', () => {
     expect(problemsWith(input, 'openrouter-router', 'openrouter/router')).toEqual([]);
     expect(input).toMatchObject({ model: 'deepseek/deepseek-v4.1-flash' });
     expect(input.system_prompt).toContain('one continuous take');
-    expect(input.system_prompt).toContain('"storyboard"');
+    expect(input.system_prompt).toContain('"opening"');
+    expect(input.system_prompt).toContain('"lines"');
     expect(input.prompt).toContain('at least 45 seconds');
     expect(input.prompt).toContain('from 0.92 to 15 seconds; aim for about 10');
   });

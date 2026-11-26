@@ -1,11 +1,14 @@
+import { join } from 'node:path';
+
 import type { Assets } from '#assets.ts';
 import type { Codec } from '#codec.ts';
 import { Composer } from '#composer/composer.ts';
+import { scratch } from '#composer/scratch.ts';
 import type { Engine, Produced } from '#engine.ts';
 import { describe, type Description } from '#film/description.ts';
 import type { Asset, Output } from '#film/events.ts';
 import type { FilmState } from '#film/state.ts';
-import type { FilmStep, PaidStep, StepKey } from '#film/steps.ts';
+import type { LocalStep, PaidStep, StepKey } from '#film/steps.ts';
 import { limitsFor, type Profile } from '#models/profile.ts';
 
 /** What a generated step delivered, kept where files live, with the local files its inputs made. */
@@ -29,8 +32,8 @@ export type Generated = {
   inspect(delivery: Delivery): Promise<Reading>;
 };
 
-/** A step made locally: the film joined from its made clips. */
-export type Composed = { make(step: FilmStep, state: FilmState): Promise<Output> };
+/** A step made here from what its inputs made; a throw breaks it. */
+export type Local = { make(step: LocalStep, state: FilmState): Promise<Output> };
 
 /** How each kind of step is made; the app that runs renders builds it from its engine, codec and assets. */
 export type Stages = {
@@ -38,7 +41,9 @@ export type Stages = {
   reference: Generated;
   keyframe: Generated;
   segment: Generated;
-  film: Composed;
+  frame: Local;
+  tail: Local;
+  film: Local;
 };
 
 /** The writer: its answer is read at the edge, and an answer outside the schema is refused, still paid. */
@@ -74,30 +79,56 @@ export function drawing(engine: Engine, assets: Assets): Generated {
   };
 }
 
-/** Segments: a clip is probed and measured against the keyframes it was asked to start and end on. */
+/** Segments: a clip is probed, so the composer knows its frames and the length of its sound. */
 export function animating(engine: Engine, assets: Assets, codec: Codec): Generated {
-  const composer = new Composer(codec, assets);
   return {
     engine,
     assets,
-    async inspect({ step, asset, inputs }) {
-      if (step.kind !== 'segment') throw new Error(`a ${step.kind} is not animated`);
-
-      const opening = inputs[step.request.first];
-      const closing = inputs[step.request.last];
-      if (!opening || !closing)
-        throw new Error(`segment ${step.key} has no keyframes to be measured against`);
-
+    async inspect({ asset }) {
       const clip = await assets.path(asset);
       const probe = await codec.probe(clip);
-      const measures = await composer.measure(clip, opening, closing);
-      return { made: { kind: 'clip', asset, probe, measures } };
+      return { made: { kind: 'clip', asset, probe } };
     },
   };
 }
 
+/** A clip's last frame and its last seconds, which the next segment opens on and is shown as motion. */
+export function framing(codec: Codec, assets: Assets): Local {
+  return {
+    make: (step, state) =>
+      scratch(async (directory): Promise<Output> => {
+        if (step.kind === 'film') throw new Error('a film is composed, not cut from a clip');
+
+        const fact = state.steps[step.request.clip];
+        if (fact?.state !== 'made' || fact.output.kind !== 'clip')
+          throw new Error(`clip ${step.request.clip} is not made`);
+
+        const clip = await assets.path(fact.output.asset);
+        if (step.kind === 'frame') {
+          const out = join(directory, 'last.png');
+          await codec.frame(clip, out);
+          const asset = await assets.put({ path: out }, 'image/png');
+          return { kind: 'image', asset };
+        }
+
+        const out = join(directory, 'tail.mp4');
+        await codec.tail(clip, step.request.seconds, out);
+        const asset = await assets.put({ path: out }, 'video/mp4');
+        const kept = await assets.path(asset);
+        const probe = await codec.probe(kept);
+        return { kind: 'clip', asset, probe };
+      }),
+  };
+}
+
 /** The film: its made clips joined by the composer. */
-export function composing(codec: Codec, assets: Assets): Composed {
+export function composing(codec: Codec, assets: Assets): Local {
   const composer = new Composer(codec, assets);
-  return { make: (step, state) => composer.compose(step, state) };
+  return {
+    make(step, state) {
+      if (step.kind !== 'film') throw new Error(`a ${step.kind} is cut from a clip, not composed`);
+
+      return composer.compose(step, state);
+    },
+  };
 }

@@ -1,4 +1,4 @@
-import { compileAnchors } from '#chunking/anchors.ts';
+import { compileContinue } from '#chunking/continue.ts';
 import type { Profile } from '#models/profile.ts';
 import type { Micros } from '#money.ts';
 
@@ -34,7 +34,7 @@ export type FilmView = {
 export function view(state: FilmState, profile: Profile): FilmView {
   const plan =
     state.stage.kind === 'described'
-      ? compileAnchors(state.stage.description, profile)
+      ? compileContinue(state.stage.description, profile)
       : planFor(state, profile);
 
   const parts = plan.steps.map((step): Part => {

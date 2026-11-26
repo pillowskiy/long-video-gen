@@ -1,4 +1,4 @@
-import { compileAnchors } from '#chunking/anchors.ts';
+import { compileContinue } from '#chunking/continue.ts';
 import { compileDraft } from '#chunking/draft.ts';
 import type { Profile } from '#models/profile.ts';
 
@@ -11,7 +11,7 @@ export function planFor(state: FilmState, profile: Profile): Plan {
   if (stage.kind === 'empty') return { steps: [] };
   if (stage.kind === 'drafting') return compileDraft(stage.idea, profile, stage.take);
 
-  const plan = compileAnchors(stage.description, profile);
+  const plan = compileContinue(stage.description, profile);
   const aimsAtKeyframes = run.kind === 'running' && run.until === 'keyframes';
   if (!aimsAtKeyframes) return plan;
 

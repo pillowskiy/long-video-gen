@@ -15,13 +15,10 @@ export type Probe = {
   sound: number;
 };
 
-/** How closely a clip met the keyframes it was asked to start and end on, as SSIM from 0 to 1. */
-export type Measures = { start: number; end: number };
-
 export type Output =
   | { kind: 'text'; asset: Asset }
   | { kind: 'image'; asset: Asset }
-  | { kind: 'clip'; asset: Asset; probe: Probe; measures: Measures }
+  | { kind: 'clip'; asset: Asset; probe: Probe }
   | { kind: 'film'; asset: Asset; probe: Probe; starts: number[] };
 
 /** What a render aims for: the whole film, or only the references and keyframes, to check before motion. */

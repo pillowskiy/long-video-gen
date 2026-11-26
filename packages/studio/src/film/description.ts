@@ -17,10 +17,15 @@ export const referenceSchema = z.object({ id, name: words, description: words })
 
 export const keyframeSchema = z.object({ id, description: words, shows: z.array(id) });
 
+export const lineSchema = z.object({ speaker: id, text: words });
+
 export const segmentSchema = z.object({
   id,
   action: words,
   camera: words,
+  sound: words,
+  lines: z.array(lineSchema),
+  shows: z.array(id),
   seconds: z.number().positive(),
 });
 
@@ -28,10 +33,7 @@ export const segmentSchema = z.object({
 export const descriptionSchema = z.object({
   idea: ideaSchema,
   bible: z.object({ look: lookSchema, references: z.array(referenceSchema).min(1) }),
-  storyboard: z.object({
-    keyframes: z.array(keyframeSchema).min(2),
-    segments: z.array(segmentSchema).min(1),
-  }),
+  storyboard: z.object({ opening: keyframeSchema, segments: z.array(segmentSchema).min(1) }),
   takes: z.record(id, z.number().int().nonnegative()),
 });
 
@@ -40,6 +42,7 @@ export type Idea = z.infer<typeof ideaSchema>;
 export type Look = z.infer<typeof lookSchema>;
 export type Reference = z.infer<typeof referenceSchema>;
 export type Keyframe = z.infer<typeof keyframeSchema>;
+export type Line = z.infer<typeof lineSchema>;
 export type Segment = z.infer<typeof segmentSchema>;
 /** What the person describes and edits: the bible, the storyboard and the selected takes. */
 export type Description = z.infer<typeof descriptionSchema>;
@@ -53,64 +56,62 @@ export type Limits = { least: number; segment: { min: number; max: number } };
  */
 export function describe(limits: Limits) {
   return descriptionSchema.superRefine(({ idea, bible, storyboard, takes }, context) => {
-    const { keyframes, segments } = storyboard;
+    const { opening, segments } = storyboard;
+    const issue = (path: (string | number)[], message: string) =>
+      context.addIssue({ code: 'custom', path, message });
 
-    if (keyframes.length !== segments.length + 1) {
-      context.addIssue({
-        code: 'custom',
-        path: ['storyboard', 'keyframes'],
-        message: `${segments.length} segments need ${segments.length + 1} keyframes, one on each side of every segment`,
-      });
-    }
-
-    const ids = [...bible.references, ...keyframes, ...segments].map((element) => element.id);
+    const ids = [...bible.references, opening, ...segments].map((element) => element.id);
     for (const repeated of new Set(ids.filter((each, index) => ids.indexOf(each) !== index))) {
-      context.addIssue({
-        code: 'custom',
-        path: ['storyboard'],
-        message: `the id ${repeated} is used twice`,
-      });
+      issue(['storyboard'], `the id ${repeated} is used twice`);
     }
 
     const references = new Set(bible.references.map((reference) => reference.id));
-    keyframes.forEach((keyframe, index) => {
-      for (const unknown of keyframe.shows.filter((shown) => !references.has(shown))) {
-        context.addIssue({
-          code: 'custom',
-          path: ['storyboard', 'keyframes', index, 'shows'],
-          message: `keyframe ${keyframe.id} shows ${unknown}, which the bible does not have`,
-        });
+    for (const unknown of opening.shows.filter((shown) => !references.has(shown))) {
+      issue(
+        ['storyboard', 'opening', 'shows'],
+        `keyframe ${opening.id} shows ${unknown}, which the bible does not have`,
+      );
+    }
+    segments.forEach((segment, index) => {
+      for (const unknown of segment.shows.filter((shown) => !references.has(shown))) {
+        issue(
+          ['storyboard', 'segments', index, 'shows'],
+          `segment ${segment.id} shows ${unknown}, which the bible does not have`,
+        );
       }
+      segment.lines.forEach((line, at) => {
+        const known = references.has(line.speaker);
+        if (!known) {
+          issue(
+            ['storyboard', 'segments', index, 'lines', at, 'speaker'],
+            `segment ${segment.id} has ${line.speaker} speak, whom the bible does not have`,
+          );
+        }
+      });
     });
 
     const known = new Set(ids);
     for (const unknown of Object.keys(takes).filter((taken) => !known.has(taken))) {
-      context.addIssue({
-        code: 'custom',
-        path: ['takes', unknown],
-        message: `there is no ${unknown} to take`,
-      });
+      issue(['takes', unknown], `there is no ${unknown} to take`);
     }
 
     const seconds = segments.reduce((sum, segment) => sum + segment.seconds, 0);
     const least = Math.max(limits.least, idea.seconds);
     if (seconds < least) {
-      context.addIssue({
-        code: 'custom',
-        path: ['storyboard', 'segments'],
-        message: `the segments last ${seconds} s, the film needs at least ${least} s`,
-      });
+      issue(
+        ['storyboard', 'segments'],
+        `the segments last ${seconds} s, the film needs at least ${least} s`,
+      );
     }
 
     const { min, max } = limits.segment;
     segments.forEach((segment, index) => {
       const fits = segment.seconds >= min && segment.seconds <= max;
       if (!fits) {
-        context.addIssue({
-          code: 'custom',
-          path: ['storyboard', 'segments', index, 'seconds'],
-          message: `segment ${segment.id} lasts ${segment.seconds} s, the model makes ${min} to ${max} s`,
-        });
+        issue(
+          ['storyboard', 'segments', index, 'seconds'],
+          `segment ${segment.id} lasts ${segment.seconds} s, the model makes ${min} to ${max} s`,
+        );
       }
     });
   });

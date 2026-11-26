@@ -5,12 +5,12 @@ import type { FilmEvent } from './events.ts';
 import { planFor } from './plan.ts';
 import { priceStep } from './quote.ts';
 import { type FilmState, isMade, reservedIn, type StepFact } from './state.ts';
-import type { FilmStep, PaidStep } from './steps.ts';
+import { isLocal, type LocalStep, type PaidStep } from './steps.ts';
 
 export type Work =
   | { do: 'send'; step: PaidStep; attempt: number }
   | { do: 'poll'; step: PaidStep; attempt: number; requestId: string }
-  | { do: 'make'; step: FilmStep; attempt: number };
+  | { do: 'make'; step: LocalStep; attempt: number };
 
 /** The events to record, the work to do, and, when only a retry is pending, when it falls due. */
 export type Next = { events: FilmEvent[]; work: Work[]; wake?: number };
@@ -71,7 +71,7 @@ export function next(state: FilmState, profile: Profile, options: Options, now: 
     }
 
     const attempt = (fact?.attempt ?? 0) + 1;
-    if (step.kind === 'film') {
+    if (isLocal(step)) {
       work.push({ do: 'make', step, attempt });
       continue;
     }

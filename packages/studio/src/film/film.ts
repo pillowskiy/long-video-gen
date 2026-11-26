@@ -1,4 +1,4 @@
-import { compileAnchors } from '#chunking/anchors.ts';
+import { compileContinue } from '#chunking/continue.ts';
 import type { Profile } from '#models/profile.ts';
 import type { Options } from '#options.ts';
 
@@ -61,7 +61,7 @@ export class Film {
 
   /** What making the whole film still costs. */
   quote(): Quote {
-    return quote(compileAnchors(this.description, this.profile), this.state, this.profile);
+    return quote(compileContinue(this.description, this.profile), this.state, this.profile);
   }
 
   revise(description: Description, expectedVersion = this.state.version): Revision {
