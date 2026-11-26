@@ -2,24 +2,30 @@ import { join } from 'node:path';
 
 import type { Assets } from '#assets.ts';
 import type { Codec } from '#codec.ts';
-import type { Asset, Output, Probe } from '#film/events.ts';
+import type { Asset, Output, PartVerdict, Probe, SeamVerdict } from '#film/events.ts';
 import type { FilmState } from '#film/state.ts';
 import type { FilmStep } from '#film/steps.ts';
 
 import { type Clip, cutsFor } from './cuts.ts';
 import { judge, thresholdDefaults, type Thresholds } from './judge.ts';
 import { levelsOf, type MeasureOptions, measurePictures, type Measures } from './measures.ts';
+import { debugFrames } from './panel.ts';
 import { scratch } from './scratch.ts';
 
 export type ComposerOptions = {
   measure: MeasureOptions;
   thresholds: Thresholds;
+  /** Whether it also makes a debug film, and how many pixels wide; off by default. */
+  debug: false | { width: number };
 };
 
 export const composerDefaults: ComposerOptions = {
   measure: { width: 576, rate: 32_000 },
   thresholds: thresholdDefaults,
+  debug: false,
 };
+
+type Verdicts = { seams: SeamVerdict[]; parts: PartVerdict[] };
 
 /** Joins the made clips of a film into one video, then measures it and judges every seam and part. */
 export class Composer {
@@ -54,8 +60,9 @@ export class Composer {
     const verdicts = judge(measures, starts, this.#options.thresholds);
     const bytes = new TextEncoder().encode(JSON.stringify(measures));
     const kept: Asset = await this.#assets.put({ bytes }, 'application/json');
+    const debug = await this.#debug(film, probe, measures, verdicts);
 
-    return { kind: 'film', asset, probe, starts, ...verdicts, measures: kept };
+    return { kind: 'film', asset, probe, starts, ...verdicts, measures: kept, ...debug };
   }
 
   async #measure(film: string, probe: Probe): Promise<Measures> {
@@ -72,6 +79,24 @@ export class Composer {
     return heard
       ? this.#codec.sound(film, this.#options.measure.rate)
       : Promise.resolve(new Float32Array(0));
+  }
+
+  /** The film again with a panel of its measures under it, when the composer is in debug mode. */
+  async #debug(
+    film: string,
+    probe: Probe,
+    measures: Measures,
+    verdicts: Verdicts,
+  ): Promise<{ debug?: Asset }> {
+    const { debug } = this.#options;
+    if (!debug) return {};
+
+    const pictures = this.#codec.frames(film, debug.width, 'rgb');
+    const frames = debugFrames(pictures, measures, verdicts);
+    const asset = await this.#encoded('debug.mp4', (out) =>
+      this.#codec.encode(frames, probe.fps, film, out),
+    );
+    return { debug: asset };
   }
 
   #encoded(name: string, make: (out: string) => Promise<void>): Promise<Asset> {

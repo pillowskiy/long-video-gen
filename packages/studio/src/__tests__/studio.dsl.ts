@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Codec } from '#codec.ts';
+import type { ComposerOptions } from '#composer/composer.ts';
 import { DiskAssets } from '#disk/disk-assets.ts';
 import { FfmpegCodec } from '#ffmpeg/ffmpeg-codec.ts';
 import type { Description } from '#film/description.ts';
@@ -23,7 +24,14 @@ export function scene({
   profile = testProfile(),
   overrun = 0,
   codec = new FfmpegCodec(),
-}: { script?: Script; profile?: Profile; overrun?: number; codec?: Codec } = {}) {
+  composer = {},
+}: {
+  script?: Script;
+  profile?: Profile;
+  overrun?: number;
+  codec?: Codec;
+  composer?: Partial<ComposerOptions>;
+} = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'long-video-scene-'));
   const fal = new FakeEngine({
     directory: join(directory, 'fal'),
@@ -38,7 +46,7 @@ export function scene({
     segment: animating(fal, assets, codec),
     frame: framing(codec, assets),
     tail: framing(codec, assets),
-    film: composing(codec, assets),
+    film: composing(codec, assets, composer),
   };
   const options: Overrides = { clock: new FakeClock(), concurrency: 4, poll: { every: 1_000 } };
   const history: FilmEvent[] = [];

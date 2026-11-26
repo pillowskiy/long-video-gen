@@ -28,4 +28,6 @@ export interface Codec {
   frames(path: string, width: number, colour: 'grey' | 'rgb'): AsyncIterable<Raster>;
   /** A video's sound in one channel at a rate, as samples from -1 to 1. */
   sound(path: string, rate: number): Promise<Float32Array>;
+  /** Encodes RGB frames at a rate into a video that carries the sound of another file. */
+  encode(frames: AsyncIterable<Raster>, fps: number, sound: string, out: string): Promise<void>;
 }

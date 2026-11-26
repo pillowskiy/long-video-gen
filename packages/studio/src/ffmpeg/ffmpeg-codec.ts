@@ -1,4 +1,5 @@
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { promisify } from 'node:util';
 
 import type { Codec, Join, Raster } from '#codec.ts';
@@ -184,6 +185,63 @@ export class FfmpegCodec implements Codec {
     });
     const copy = new Uint8Array(stdout);
     return new Float32Array(copy.buffer, 0, Math.floor(copy.byteLength / 4));
+  }
+
+  async encode(
+    frames: AsyncIterable<Raster>,
+    fps: number,
+    sound: string,
+    out: string,
+  ): Promise<void> {
+    const iterator = frames[Symbol.asyncIterator]();
+    const opening = await iterator.next();
+    if (opening.done) throw new Error('there is no frame to encode');
+
+    const { width, height } = opening.value;
+    const encoder = spawn(
+      this.#options.ffmpeg,
+      [
+        '-hide_banner',
+        '-y',
+        '-v',
+        'error',
+        '-f',
+        'rawvideo',
+        '-pix_fmt',
+        'rgb24',
+        '-s',
+        `${width}x${height}`,
+        '-r',
+        String(fps),
+        '-i',
+        '-',
+        '-i',
+        sound,
+        '-map',
+        '0:v',
+        '-map',
+        '1:a?',
+        ...this.#encoding(),
+        '-c:a',
+        'copy',
+        out,
+      ],
+      { stdio: ['pipe', 'ignore', 'pipe'] },
+    );
+    const ended = exited(encoder, `encoding ${out}`);
+    // An encoder that dies breaks the pipe; its exit says why.
+    encoder.stdin.on('error', () => {});
+
+    let next: IteratorResult<Raster> = opening;
+    while (!next.done) {
+      const written = encoder.stdin.write(next.value.data);
+      if (!written) await once(encoder.stdin, 'drain');
+      next = await iterator.next();
+    }
+    encoder.stdin.end();
+
+    const failure = await ended;
+    if (failure) throw failure;
   }
 
   #encoding(): string[] {

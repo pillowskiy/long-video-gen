@@ -85,6 +85,33 @@ describe('a film', { timeout: 60_000 }, () => {
     expect(measures.cameraX).toHaveLength(output.probe.frames);
   });
 
+  test('in debug mode the film comes again with its measures under it and a failed seam framed red', async () => {
+    const { person, film, assets } = scene({
+      script: (step) => (step.kind === 'segment' && step.of === 's2' ? { pan: 8 } : {}),
+      composer: { debug: { width: 320 } },
+    });
+
+    await person.drafts();
+    await person.renders();
+
+    const { output } = joined(film());
+    if (!output.debug) throw new Error('the debug film was not made');
+    const path = await assets.path(output.debug);
+    const debug = await codec.probe(path);
+    const seam = output.seams[0]?.frame ?? 0;
+    let corner: number[] = [];
+    let frame = 0;
+    for await (const picture of codec.frames(path, 320, 'rgb')) {
+      if (frame === seam) corner = [...picture.data.subarray(0, 3)];
+      frame += 1;
+    }
+    expect(debug.frames).toBe(output.probe.frames);
+    expect(debug.height).toBe(180 + 276);
+    expect(debug.sound).toBe(output.probe.sound);
+    expect(corner[0]).toBeGreaterThan(200);
+    expect(corner[1]).toBeLessThan(120);
+  });
+
   test('a clip that runs past its length is joined whole', async () => {
     const { person, film } = scene({ overrun: 0.5 });
 
