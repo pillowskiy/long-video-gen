@@ -1,6 +1,7 @@
 import type { Limits } from '#film/description.ts';
 
 import type { ImageModel, VideoModel, WriterModel } from './models.ts';
+import type { Thresholds } from './thresholds.ts';
 
 /** What a film is made with: one testable configuration of models and the settings they recommend. */
 export type Profile = {
@@ -16,6 +17,10 @@ export type Profile = {
   models: { writer: WriterModel; reference: ImageModel; keyframe: ImageModel; segment: VideoModel };
   /** The share of the segments' price a quote sets aside for retakes, until real runs measure it. */
   retakes: number;
+  /** How a film's seams and parts are judged; changed, every film is judged again without joining it. */
+  thresholds: Thresholds;
+  /** Whether a film is also made as a debug film, and how many pixels wide. */
+  debug: false | { width: number };
 };
 
 export function limitsFor(profile: Profile): Limits {

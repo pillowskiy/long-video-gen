@@ -45,6 +45,8 @@ export type Stages = {
   tail: Local;
   sound: Local;
   film: Local;
+  judge: Local;
+  debug: Local;
 };
 
 /**
@@ -107,7 +109,8 @@ export function framing(codec: Codec, assets: Assets): Local {
   return {
     make: (step, state) =>
       scratch(async (directory): Promise<Output> => {
-        if (step.kind === 'film') throw new Error('a film is composed, not cut from a clip');
+        const cut = step.kind === 'frame' || step.kind === 'tail' || step.kind === 'sound';
+        if (!cut) throw new Error(`a ${step.kind} is not cut from a clip`);
 
         const fact = state.steps[step.request.clip];
         if (fact?.state !== 'made' || fact.output.kind !== 'clip')
@@ -138,7 +141,7 @@ export function framing(codec: Codec, assets: Assets): Local {
   };
 }
 
-/** The film: its made clips joined, measured and judged by the composer. */
+/** The film: its made clips joined by the composer. */
 export function composing(
   codec: Codec,
   assets: Assets,
@@ -147,9 +150,33 @@ export function composing(
   const composer = new Composer(codec, assets, options);
   return {
     make(step, state) {
-      if (step.kind !== 'film') throw new Error(`a ${step.kind} is cut from a clip, not composed`);
+      if (step.kind !== 'film') throw new Error(`a ${step.kind} is not composed`);
 
       return composer.compose(step, state);
+    },
+  };
+}
+
+/** The film's measures and verdicts, by the thresholds its step carries. */
+export function judging(codec: Codec, assets: Assets): Local {
+  const composer = new Composer(codec, assets);
+  return {
+    make(step, state) {
+      if (step.kind !== 'judge') throw new Error(`a ${step.kind} is not judged`);
+
+      return composer.judge(step, state);
+    },
+  };
+}
+
+/** The debug film: the film with a panel of its measures under it and every seam framed by its verdict. */
+export function debugging(codec: Codec, assets: Assets): Local {
+  const composer = new Composer(codec, assets);
+  return {
+    make(step, state) {
+      if (step.kind !== 'debug') throw new Error(`a ${step.kind} is not a debug film`);
+
+      return composer.debug(step, state);
     },
   };
 }

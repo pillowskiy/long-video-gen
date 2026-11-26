@@ -1,6 +1,6 @@
 # ADR-0013. The composer measures every seam and can show it
 
-- **Status:** accepted, 2026-11-26; extends ADR-0008's measures
+- **Status:** accepted, 2026-11-26; extends ADR-0008's measures. Amended 2026-11-27: the measures and verdicts are a step of their own, keyed by their rules, and so is the debug film.
 - **Sources:** `docs/investigate.md` §8; `docs/evidence/seams/`
 
 ## Context
@@ -22,6 +22,11 @@ ADR-0008 decided that measures flag a clip and a person decides on a retake. The
 - **The verdicts are part of the film's output.** The measures per frame are a content-addressed file next to it. The API serves both, and the web marks seams and parts by them.
 - **A debug film is an optional second output:** the film with a panel of the measures under it and each seam framed by its verdict. A person sees where the numbers come from.
 - **Measures flag; they never retake or block.** ADR-0008 stands.
+- **Judging and drawing are steps of their own (amended 2026-11-27).**
+  - The film's step only joins: its key is the clips and the seam rule.
+  - The judge's step measures the joined film and judges it. Its key is the film, the measure rule's version and the thresholds, which belong to the profile. New thresholds judge every film again in seconds, without joining it again; calibration needs that.
+  - The debug film's step draws the film with its measures and verdicts. Its key is the film, the judge and the panel's width; it is made only when the profile asks for it.
+  - Before, the thresholds and the debug mode were the composer's options, inputs the film's key did not carry, so changing them changed nothing that was made.
 
 ## Alternatives
 
@@ -32,4 +37,5 @@ ADR-0008 decided that measures flag a clip and a person decides on a retake. The
 ## Consequences
 
 - **Composing takes a few seconds more per minute of film,** for the motion measures.
+- **The verdicts and the debug film live on parts of their own,** not on the film's output; the API and the web read them there.
 - **The first verdicts are only as good as the calibration,** which needs a person to label real seams once.

@@ -1,3 +1,5 @@
+import type { Thresholds } from '#models/thresholds.ts';
+
 import type { Aspect, Idea, Look } from './description.ts';
 
 /** The hash of what a step is made from; see `toStepKey`. */
@@ -50,6 +52,12 @@ export type SoundRequest = { clip: StepKey; seconds: number };
 /** What the composer joins: the clips in film order, the seconds of its source each continuation repeats, at the film's picture. */
 export type ComposeRequest = { clips: StepKey[]; repeats: number; picture: Picture };
 
+/** How the joined film is measured and judged: the measure rule's version and the thresholds. */
+export type JudgeRequest = { film: StepKey; rule: number; thresholds: Thresholds };
+
+/** The film again with a panel of its measures under it, this many pixels wide. */
+export type DebugRequest = { film: StepKey; judge: StepKey; rule: number; width: number };
+
 type Made<Kind, Request> = {
   kind: Kind;
   key: StepKey;
@@ -72,15 +80,19 @@ export type TailStep = Cut<'tail', TailRequest> & { of: string };
 export type SoundStep = Cut<'sound', SoundRequest> & { of: string };
 /** The film itself, joined from its clips. */
 export type FilmStep = Cut<'film', ComposeRequest>;
+/** The film's measures and the verdicts on its seams and parts. */
+export type JudgeStep = Cut<'judge', JudgeRequest>;
+export type DebugStep = Cut<'debug', DebugRequest>;
 
 /** A step made locally from what its inputs made: it costs nothing and is never sent. */
-export type LocalStep = FrameStep | TailStep | SoundStep | FilmStep;
+export type LocalStep = FrameStep | TailStep | SoundStep | FilmStep | JudgeStep | DebugStep;
 
 export type Step = PaidStep | LocalStep;
 
 export type Plan = { steps: Step[] };
 
-export const isLocal = (step: Step): step is LocalStep =>
-  step.kind === 'frame' || step.kind === 'tail' || step.kind === 'sound' || step.kind === 'film';
+const LOCAL = new Set(['frame', 'tail', 'sound', 'film', 'judge', 'debug']);
+
+export const isLocal = (step: Step): step is LocalStep => LOCAL.has(step.kind);
 
 export const isPaid = (step: Step): step is PaidStep => !isLocal(step);

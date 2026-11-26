@@ -1,4 +1,5 @@
 import type { Profile } from '#models/profile.ts';
+import { thresholdDefaults } from '#models/thresholds.ts';
 import { fromUsd } from '#money.ts';
 
 /** Stand-in models with round prices: a cent a picture, five cents a second of clip. */
@@ -42,6 +43,8 @@ export function testProfile(changes: Partial<Profile> = {}): Profile {
       },
     },
     retakes: 0.33,
+    thresholds: thresholdDefaults,
+    debug: false,
     ...changes,
   };
 }

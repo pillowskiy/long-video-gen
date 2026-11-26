@@ -144,9 +144,11 @@ export class Render implements AsyncIterable<FilmEvent> {
     const entries = await Promise.all(
       step.inputs.map(async (input) => {
         const fact = film.state.steps[input];
-        if (fact?.state !== 'made') throw new Error(`input ${input} is not made`);
+        const file =
+          fact?.state === 'made' && 'asset' in fact.output ? fact.output.asset : undefined;
+        if (!file) throw new Error(`input ${input} is not a made file`);
 
-        const path = await assets.path(fact.output.asset);
+        const path = await assets.path(file);
         return [input, path] as const;
       }),
     );

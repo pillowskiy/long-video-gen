@@ -51,11 +51,17 @@ function provider(): { engine: Engine; profiles: Profile[] } {
   return { engine: new FalEngine({ credentials, queue, upload }), profiles: falProfiles };
 }
 
-// DEBUG_FILM_WIDTH makes every film also as a debug film this many pixels wide, measures under it.
+// DEBUG_FILM_WIDTH has every profile also make a debug film this many pixels wide, measures under it.
 const debugWidth = Number(env.DEBUG_FILM_WIDTH ?? 0);
-const composer = { debug: debugWidth > 0 ? { width: debugWidth } : (false as const) };
+const debug: Profile['debug'] = debugWidth > 0 ? { width: debugWidth } : false;
+const { engine, profiles } = provider();
 
-const api = compose({ ...provider(), directory, logger, composer });
+const api = compose({
+  engine,
+  profiles: profiles.map((profile) => ({ ...profile, debug })),
+  directory,
+  logger,
+});
 await api.resume();
 
 const server = serve({ fetch: createApp(api.services).fetch, port }, (info) => {

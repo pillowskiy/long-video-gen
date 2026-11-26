@@ -70,15 +70,18 @@ export type Output =
       probe: Probe;
       /** The film's frame where each segment starts. */
       starts: number[];
-      seams: SeamVerdict[];
-      parts: PartVerdict[];
-      /** The measures of every frame, as JSON. */
-      measures: Asset;
-      /** The film with a panel of its measures under it, when it was composed in debug mode. */
-      debug?: Asset;
       /** A sheet of frames for a player's scrubber, so a preview needs no seeking. */
       thumbnails: Thumbnails;
-    };
+    }
+  | {
+      kind: 'verdicts';
+      /** The measures of every frame, as JSON. */
+      measures: Asset;
+      seams: SeamVerdict[];
+      parts: PartVerdict[];
+    }
+  /** The film with a panel of its measures under it. */
+  | { kind: 'debug'; asset: Asset };
 
 /** What a render aims for: the whole film, or only the references and keyframes, to check before motion. */
 export type Until = 'film' | 'keyframes';

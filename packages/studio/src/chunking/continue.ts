@@ -3,8 +3,12 @@ import { toStepKey } from '#film/keys.ts';
 import type {
   AnimateRequest,
   ComposeRequest,
+  DebugRequest,
+  DebugStep,
   DrawRequest,
   FilmStep,
+  JudgeRequest,
+  JudgeStep,
   PaidStep,
   Picture,
   Plan,
@@ -19,6 +23,10 @@ import type { Profile } from '#models/profile.ts';
 const SEAM_RULE = 3;
 // Raised whenever the way a clip's last frame or tail is cut changes, so they are cut again.
 const CUT_RULE = 1;
+// Raised whenever the way a film is measured or judged changes, so every film is judged again.
+const MEASURE_RULE = 1;
+// Raised whenever the debug film's panel changes, so every debug film is drawn again.
+const PANEL_RULE = 1;
 
 const keyFor = (model: Model, request: unknown, take: number, inputs: StepKey[]) =>
   toStepKey({ model: { name: model.name, version: model.version }, request, take, inputs });
@@ -186,6 +194,31 @@ export function compileContinue(description: Description, profile: Profile): Pla
     inputs: clips,
   };
 
+  // The film is judged by the profile's thresholds, so new thresholds judge it again without joining it.
+  const judging: JudgeRequest = {
+    film: film.key,
+    rule: MEASURE_RULE,
+    thresholds: profile.thresholds,
+  };
+  const judge: JudgeStep = {
+    kind: 'judge',
+    key: toStepKey({ operation: 'judge', request: judging, inputs: [film.key] }),
+    request: judging,
+    inputs: [film.key],
+  };
+
+  const debugged = (width: number): DebugStep => {
+    const request: DebugRequest = { film: film.key, judge: judge.key, rule: PANEL_RULE, width };
+    const inputs = [film.key, judge.key];
+    return {
+      kind: 'debug',
+      key: toStepKey({ operation: 'debug', request, inputs }),
+      request,
+      inputs,
+    };
+  };
+  const debug = profile.debug ? [debugged(profile.debug.width)] : [];
+
   const drawn = [...references.values()].map((reference) => reference.step);
-  return { steps: [...drawn, keyframe, ...chain, film] };
+  return { steps: [...drawn, keyframe, ...chain, film, judge, ...debug] };
 }

@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 
-import { judge, thresholdDefaults } from '../judge.ts';
+import { thresholdDefaults } from '#models/thresholds.ts';
+
+import { judge } from '../judge.ts';
 import type { Measures } from '../measures.ts';
 
 const values = z.array(z.number());

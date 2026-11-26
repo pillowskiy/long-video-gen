@@ -8,8 +8,10 @@ import { Film } from '#film/film.ts';
 import { priceStep } from '#film/quote.ts';
 import { Refusal } from '#film/refusal.ts';
 import { toRemakes } from '#film/remakes.ts';
+import { isMade } from '#film/state.ts';
 import { isPaid, type PaidStep, type Step } from '#film/steps.ts';
 import { totalOf } from '#models/models.ts';
+import { thresholdDefaults } from '#models/thresholds.ts';
 import { fromUsd } from '#money.ts';
 import { defaults } from '#options.ts';
 import { testProfile } from '#testing/profile.ts';
@@ -97,12 +99,12 @@ describe('revisions', () => {
     expect(quote.certain).toBe(totalOf(quote.paysFor));
   });
 
-  test('a part remade in place makes again only itself and the film', () => {
+  test('a part remade in place makes again only itself, the film and its judgement', () => {
     const after = toRemakes(draft, 's2').inPlace;
 
     const revision = given(...described, ...rendered).revise(after);
 
-    expect(named(after, revision.affects)).toEqual(['segment:s2', 'film']);
+    expect(named(after, revision.affects)).toEqual(['segment:s2', 'film', 'judge']);
     expect(revision.quote.certain).toBe(fromUsd(0.05));
   });
 
@@ -132,6 +134,7 @@ describe('revisions', () => {
       'sound:s2',
       'segment:s3',
       'film',
+      'judge',
     ]);
     expect(revision.quote.certain).toBe(fromUsd(2 * 0.05));
   });
@@ -153,6 +156,7 @@ describe('revisions', () => {
       'sound:s2',
       'segment:s3',
       'film',
+      'judge',
     ]);
   });
 
@@ -178,6 +182,7 @@ describe('revisions', () => {
       'sound:s2',
       'segment:s3',
       'film',
+      'judge',
     ]);
   });
 });
@@ -262,6 +267,30 @@ describe('stale revisions', () => {
 
     expect(refused?.kind).toBe('stale');
     expect(refused?.quote).toEqual(film.revise(change).quote);
+  });
+});
+
+describe('judging', () => {
+  const debugged = testProfile({ debug: { width: 320 } });
+  const missing = (film: Film) =>
+    film
+      .plan()
+      .steps.filter((step) => !isMade(film.state, step.key))
+      .map(nameOf);
+
+  test('a film is judged after it is joined, and drawn again as a debug film when the profile asks', () => {
+    const kinds = (steps: Step[]) => steps.slice(-3).map((step) => step.kind);
+
+    expect(kinds(compileContinue(draft, profile).steps)).toEqual(['segment', 'film', 'judge']);
+    expect(kinds(compileContinue(draft, debugged).steps)).toEqual(['film', 'judge', 'debug']);
+  });
+
+  test('new thresholds make again only the judge, and asking for a debug film only the debug film', () => {
+    const history = [...described, ...rendered];
+    const calibrated = testProfile({ thresholds: { ...thresholdDefaults, dip: 6 } });
+
+    expect(missing(Film.replay(history, calibrated))).toEqual(['judge']);
+    expect(missing(Film.replay(history, debugged))).toEqual(['debug']);
   });
 });
 

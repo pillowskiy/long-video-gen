@@ -105,6 +105,8 @@ The person reads and edits the description before paying for anything else. Any 
 | segment i > 1             | `seg:s(i)` | animate         | `frame:s(i-1)`; `tail:s(i-1)` and `sound:s(i-1)` when used; the `ref` it shows |
 | segment i remade in place | `seg:s(i)` | animate         | as above, and the `frame` of the take `s(i+1)` continues, to end on            |
 | the film                  | `film`     | compose (local) | every `seg`, in order                                                          |
+| its judgement             | `judge`    | judge (local)   | `film`; the measure rule and the profile's thresholds in its request           |
+| its debug film            | `debug`    | draw (local)    | `film` and `judge`, when the profile asks for one                              |
 
 ```
 ref ─► K0 ─► S1 ─► frame ─► S2 ─► frame ─► S3 ─► film
@@ -242,7 +244,7 @@ resume(film, stages, { signal, options }): Render // Render is an AsyncIterable<
 - **The flow is the only imperative loop.** It runs `next`, yields its events, performs its work through the stages, yields what they report, and evolves its state.
 - **The stages say how each kind of step is made.** The app builds the table, keyed by step kind, from its engine, codec and assets:
   - a generated stage (writer, reference, keyframe, segment) is an engine, the assets its result is kept in, and how the result is read: the writer's answer against the description's schema, a picture as it is, a clip probed;
-  - the composed stage (film) is the local join.
+  - the composed stages are local: the join (film), the measures and verdicts (judge), the debug film (debug).
 
   The flow knows no step kind: each stage owns its behaviour.
 
@@ -295,9 +297,9 @@ The composer joins the selected clips of the film into one video through the cod
 2. It keeps every clip whole, past the length asked for (H3 makes up to 0.7 s more).
 3. It drops what a continuation repeats: the first frame it opened on, or the seconds its model declares it repeats.
 4. It lays each clip's sound on its picture's timeline. A clip's sound ends 15-28 ms before its picture, so butting the tracks would leave a gap or a jump at every seam.
-5. It measures the joined film and judges every seam and part (see Quality). The verdicts go with its output; the measures per frame are an asset next to it.
+5. As a step of its own, the judge measures the joined film and judges every seam and part (see Quality), by the thresholds of the profile, which are in its key. The verdicts are its output; the measures per frame are an asset next to them. New thresholds judge a film again without joining it again.
 6. It encodes once. The output carries the frame where each segment starts.
-7. In debug mode it also makes a debug film: the film with a panel of the measures under it and every seam framed by its verdict.
+7. When the profile asks for one, a step of its own draws a debug film: the film with a panel of the measures under it and every seam framed by its verdict.
 
 ## Revisions and what they cost
 
@@ -368,7 +370,10 @@ const stages: Stages = {
   segment: animating(engine, assets, codec),
   frame: framing(codec, assets),
   tail: framing(codec, assets),
+  sound: framing(codec, assets),
   film: composing(codec, assets),
+  judge: judging(codec, assets),
+  debug: debugging(codec, assets),
 };
 
 const history = await events.load(id);

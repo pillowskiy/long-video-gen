@@ -54,7 +54,7 @@ describe('a film through the API', { timeout: 60_000 }, () => {
     expect(new Set(versions).size).toBe(versions.length);
 
     const output = partOf(made, 'film')?.output;
-    if (!output) throw new Error('the film has no output');
+    if (output?.kind !== 'film') throw new Error('the film has no output');
     const part = await person.plays(output.asset.hash, 'bytes=0-99');
     expect(part.status).toBe(206);
     expect(part.headers.get('content-range')).toBe(`bytes 0-99/${output.asset.bytes}`);

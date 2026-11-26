@@ -4,10 +4,12 @@ import {
   animating,
   type ComposerOptions,
   composing,
+  debugging,
   drawing,
   type Engine,
   type Film,
   framing,
+  judging,
   type Overrides,
   type Profile,
   type Stages,
@@ -39,7 +41,7 @@ export type Config = {
   options?: Overrides;
   /** How long a write waits for a locked database, in milliseconds. */
   busyTimeout?: number;
-  /** The composer's options over the library's defaults, such as making debug films. */
+  /** The composer's options over the library's defaults, such as the thumbnails' size. */
   composer?: Partial<ComposerOptions>;
 };
 
@@ -72,6 +74,8 @@ export function compose({
     tail: framing(codec, assets),
     sound: framing(codec, assets),
     film: composing(codec, assets, composer),
+    judge: judging(codec, assets),
+    debug: debugging(codec, assets),
   };
 
   const database = new Database(

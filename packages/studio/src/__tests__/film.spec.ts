@@ -2,12 +2,14 @@ import { readFile } from 'node:fs/promises';
 
 import { describe, expect, test } from 'vitest';
 
-import type { Measures } from '#composer/measures.ts';
+import { measuresSchema } from '#composer/measures.ts';
 import { FfmpegCodec } from '#ffmpeg/ffmpeg-codec.ts';
 import type { Probe } from '#film/events.ts';
 import type { Film } from '#film/film.ts';
 import { toRemakes } from '#film/remakes.ts';
+import { thresholdDefaults } from '#models/thresholds.ts';
 import { fromUsd } from '#money.ts';
+import { testProfile } from '#testing/profile.ts';
 
 import { scene } from './studio.dsl.ts';
 
@@ -22,6 +24,14 @@ const joined = (film: Film) => {
     part.kind === 'segment' && part.output?.kind === 'clip' ? [part.output] : [],
   );
   return { output, clips };
+};
+
+/** What the film's judge part found: its measures and the verdicts on its seams and parts. */
+const judged = (film: Film) => {
+  const output = film.view().parts.find((part) => part.kind === 'judge')?.output;
+  if (output?.kind !== 'verdicts') throw new Error('the film was not judged');
+
+  return output;
 };
 
 const statuses = (film: Film) =>
@@ -65,8 +75,9 @@ describe('a film', { timeout: 60_000 }, () => {
     expect(silence).toBeLessThan(2);
     // The film's sound ends where its last clip's does, so none was lost or added at a seam.
     expect(silent(output.probe)).toBeCloseTo(last ? silent(last.probe) : 0, -1);
-    expect(output.seams.map((seam) => seam.ok)).toEqual([true, true]);
-    expect(output.parts.every((part) => part.ok)).toBe(true);
+    const { seams, parts } = judged(film());
+    expect(seams.map((seam) => seam.ok)).toEqual([true, true]);
+    expect(parts.every((part) => part.ok)).toBe(true);
 
     // The scrubber's sheet: a thumbnail for every second, in one image.
     const seconds = output.probe.frames / output.probe.fps;
@@ -102,28 +113,50 @@ describe('a film', { timeout: 60_000 }, () => {
     await person.renders();
 
     const { output } = joined(film());
-    const kept = await assets.path(output.measures);
-    const text = await readFile(kept, 'utf8');
-    const measures: Measures = JSON.parse(text);
-    expect(output.seams.map((seam) => seam.ok)).toEqual([true, false]);
-    expect(output.seams[1]?.checks.camera.ok).toBe(false);
+    const { seams, measures: kept } = judged(film());
+    const path = await assets.path(kept);
+    const text = await readFile(path, 'utf8');
+    const measures = measuresSchema.parse(JSON.parse(text));
+    expect(seams.map((seam) => seam.ok)).toEqual([true, false]);
+    expect(seams[1]?.checks.camera.ok).toBe(false);
     expect(measures.cameraX).toHaveLength(output.probe.frames);
+  });
+
+  test('new thresholds judge a made film again, without joining it or sending anything', async () => {
+    const { person, film, fal, app, history } = scene();
+    await person.drafts();
+    await person.renders();
+    const sent = fal.received.length;
+    const joinedBefore = joined(film()).output;
+
+    app.calibrates({ ...thresholdDefaults, dip: -1 });
+    await person.renders();
+
+    const made = history.flatMap((event) => (event.type === 'step-made' ? [event.data] : []));
+    const films = made.filter((each) => each.output.kind === 'film');
+    expect(fal.received).toHaveLength(sent);
+    expect(films).toHaveLength(1);
+    expect(joined(film()).output).toEqual(joinedBefore);
+    expect(judged(film()).seams.map((seam) => seam.checks.sound.ok)).toEqual([false]);
   });
 
   test('in debug mode the film comes again with its measures under it and a failed seam framed red', async () => {
     const { person, film, assets } = scene({
       script: (step) => (step.kind === 'segment' && step.of === 's2' ? { pan: 8 } : {}),
-      composer: { debug: { width: 320 } },
+      profile: testProfile({ debug: { width: 320 } }),
     });
 
     await person.drafts();
     await person.renders();
 
     const { output } = joined(film());
-    if (!output.debug) throw new Error('the debug film was not made');
-    const path = await assets.path(output.debug);
+    const drawn = film()
+      .view()
+      .parts.find((part) => part.kind === 'debug')?.output;
+    if (drawn?.kind !== 'debug') throw new Error('the debug film was not made');
+    const path = await assets.path(drawn.asset);
     const debug = await codec.probe(path);
-    const seam = output.seams[0]?.frame ?? 0;
+    const seam = judged(film()).seams[0]?.frame ?? 0;
     let corner: number[] = [];
     let frame = 0;
     for await (const picture of codec.frames(path, 320, 'rgb')) {
@@ -229,11 +262,11 @@ describe('a film', { timeout: 60_000 }, () => {
     await person.renders();
 
     const sent = fal.received.slice(before);
-    const { output, clips } = joined(film());
+    const { clips } = joined(film());
     expect(revision.quote.certain).toBe(fromUsd(0.05));
     expect(sent.map((each) => `${each.kind}:${each.of}`)).toEqual(['segment:s2']);
     expect(clips.at(-1)).toEqual(kept);
-    expect(output.seams.every((seam) => seam.ok)).toBe(true);
+    expect(judged(film()).seams.every((seam) => seam.ok)).toBe(true);
   });
 
   test('a part remade with its tail makes it and every part after it, and keeps the parts before', async () => {

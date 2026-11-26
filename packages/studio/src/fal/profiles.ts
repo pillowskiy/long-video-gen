@@ -1,4 +1,5 @@
 import type { Profile } from '#models/profile.ts';
+import { thresholdDefaults } from '#models/thresholds.ts';
 
 import type { FalVideoModel } from './fal-model.ts';
 import { flux2Flash } from './models/flux-2-flash.ts';
@@ -25,6 +26,12 @@ const RETAKES = 0.33;
 
 const pictures = { reference: flux2Flash, keyframe: flux2FlashEdit };
 
+// Films are judged by the default thresholds, and no debug film is made unless the app asks for one.
+const judged: Pick<Profile, 'thresholds' | 'debug'> = {
+  thresholds: thresholdDefaults,
+  debug: false,
+};
+
 const motionFor = (segment: FalVideoModel, { motion }: { motion: number }) =>
   segment.continues.motion ? motion : 0;
 
@@ -50,6 +57,7 @@ export const smokeProfile: Profile = {
   motion: motionFor(h3MaxTurboImageToVideo, profileDefaults),
   models: { writer: defaultWriter, ...pictures, segment: h3MaxTurboImageToVideo },
   retakes: RETAKES,
+  ...judged,
 };
 
 /**
@@ -72,6 +80,7 @@ export function evalProfile(
     motion: motionFor(segment, chosen),
     models: { writer: defaultWriter, ...pictures, segment },
     retakes: RETAKES,
+    ...judged,
   };
 }
 
@@ -93,6 +102,7 @@ export function filmProfile(
     motion: motionFor(segment, chosen),
     models: { writer: defaultWriter, ...pictures, segment },
     retakes: RETAKES,
+    ...judged,
   };
 }
 

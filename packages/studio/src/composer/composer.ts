@@ -1,37 +1,32 @@
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Assets } from '#assets.ts';
 import type { Codec } from '#codec.ts';
-import type { Asset, Output, PartVerdict, Probe, SeamVerdict, Thumbnails } from '#film/events.ts';
+import type { Asset, Output, Probe, Thumbnails } from '#film/events.ts';
 import type { FilmState } from '#film/state.ts';
-import type { FilmStep } from '#film/steps.ts';
+import type { DebugStep, FilmStep, JudgeStep } from '#film/steps.ts';
 
 import { type Clip, cutsFor } from './cuts.ts';
-import { judge, thresholdDefaults, type Thresholds } from './judge.ts';
-import { levelsOf, type MeasureOptions, measurePictures, type Measures } from './measures.ts';
+import { judge } from './judge.ts';
+import { levelsOf, MEASURED, measurePictures, type Measures, measuresSchema } from './measures.ts';
 import { debugFrames } from './panel.ts';
 import { scratch } from './scratch.ts';
 import { bandsOf } from './spectrum.ts';
 
 export type ComposerOptions = {
-  measure: MeasureOptions;
-  thresholds: Thresholds;
-  /** Whether it also makes a debug film, and how many pixels wide; off by default. */
-  debug: false | { width: number };
   /** The scrubber's sheet: thumbnails this wide, this many to a row, at most this many. */
   thumbnails: { width: number; columns: number; most: number };
 };
 
 export const composerDefaults: ComposerOptions = {
-  measure: { width: 576, rate: 32_000 },
-  thresholds: thresholdDefaults,
-  debug: false,
   thumbnails: { width: 160, columns: 10, most: 200 },
 };
 
-type Verdicts = { seams: SeamVerdict[]; parts: PartVerdict[] };
-
-/** Joins the made clips of a film into one video, then measures it and judges every seam and part. */
+/**
+ * Makes a film from its made clips in three steps, each from its own inputs: it joins them, it
+ * measures the film and judges every seam and part, and it draws the debug film.
+ */
 export class Composer {
   readonly #codec: Codec;
   readonly #assets: Assets;
@@ -59,28 +54,53 @@ export class Composer {
     const asset = await this.#encoded('film.mp4', (out) => this.#codec.join(cuts, out));
     const film = await this.#assets.path(asset);
     const probe = await this.#codec.probe(film);
-
-    const measures = await this.#measure(film, probe);
-    const verdicts = judge(measures, starts, this.#options.thresholds);
-    const bytes = new TextEncoder().encode(JSON.stringify(measures));
-    const kept: Asset = await this.#assets.put({ bytes }, 'application/json');
-    const debug = await this.#debug(film, probe, measures, verdicts);
     const thumbnails = await this.#thumbnails(film, probe);
 
-    return {
-      kind: 'film',
-      asset,
-      probe,
-      starts,
-      ...verdicts,
-      measures: kept,
-      ...debug,
-      thumbnails,
-    };
+    return { kind: 'film', asset, probe, starts, thumbnails };
+  }
+
+  async judge(step: JudgeStep, state: FilmState): Promise<Output> {
+    const made = this.#film(step.request.film, state);
+    const film = await this.#assets.path(made.asset);
+
+    const measures = await this.#measure(film, made.probe);
+    const verdicts = judge(measures, made.starts, step.request.thresholds);
+    const bytes = new TextEncoder().encode(JSON.stringify(measures));
+    const kept: Asset = await this.#assets.put({ bytes }, 'application/json');
+
+    return { kind: 'verdicts', measures: kept, ...verdicts };
+  }
+
+  async debug(step: DebugStep, state: FilmState): Promise<Output> {
+    const made = this.#film(step.request.film, state);
+    const judged = state.steps[step.request.judge];
+    if (judged?.state !== 'made' || judged.output.kind !== 'verdicts')
+      throw new Error(`the film ${step.request.film} is not judged`);
+
+    const { measures: kept, seams, parts } = judged.output;
+    const film = await this.#assets.path(made.asset);
+    const path = await this.#assets.path(kept);
+    const text = await readFile(path, 'utf8');
+    const measures = measuresSchema.parse(JSON.parse(text));
+
+    const pictures = this.#codec.frames(film, step.request.width, 'rgb');
+    const frames = debugFrames(pictures, measures, { seams, parts });
+    const asset = await this.#encoded('debug.mp4', (out) =>
+      this.#codec.encode(frames, made.probe.fps, film, out),
+    );
+    return { kind: 'debug', asset };
+  }
+
+  #film(key: string, state: FilmState) {
+    const fact = state.steps[key];
+    if (fact?.state !== 'made' || fact.output.kind !== 'film')
+      throw new Error(`film ${key} is not made`);
+
+    return fact.output;
   }
 
   async #measure(film: string, probe: Probe): Promise<Measures> {
-    const { width, rate } = this.#options.measure;
+    const { width, rate } = MEASURED;
     const pictures = await measurePictures(this.#codec.frames(film, width, 'grey'), probe.fps);
 
     const frames = pictures.change.length;
@@ -91,27 +111,7 @@ export class Composer {
 
   #sound(film: string, probe: Probe): Promise<Float32Array> {
     const heard = probe.sound > 0;
-    return heard
-      ? this.#codec.sound(film, this.#options.measure.rate)
-      : Promise.resolve(new Float32Array(0));
-  }
-
-  /** The film again with a panel of its measures under it, when the composer is in debug mode. */
-  async #debug(
-    film: string,
-    probe: Probe,
-    measures: Measures,
-    verdicts: Verdicts,
-  ): Promise<{ debug?: Asset }> {
-    const { debug } = this.#options;
-    if (!debug) return {};
-
-    const pictures = this.#codec.frames(film, debug.width, 'rgb');
-    const frames = debugFrames(pictures, measures, verdicts);
-    const asset = await this.#encoded('debug.mp4', (out) =>
-      this.#codec.encode(frames, probe.fps, film, out),
-    );
-    return { debug: asset };
+    return heard ? this.#codec.sound(film, MEASURED.rate) : Promise.resolve(new Float32Array(0));
   }
 
   /** One frame a second, or fewer on a long film so the sheet stays within `most` thumbnails. */

@@ -1,13 +1,11 @@
+import { z } from 'zod';
+
 import type { Raster } from '#codec.ts';
 
 import { mean, median } from './statistics.ts';
 
-export type MeasureOptions = {
-  /** The width frames are measured at, in pixels; speeds are in pixels a frame at this width. */
-  width: number;
-  /** The rate the sound is measured at, in samples a second. */
-  rate: number;
-};
+/** How a film is measured: frames this wide, speeds in pixels a frame at that width, sound at this rate. */
+export const MEASURED = { width: 576, rate: 32_000 };
 
 /**
  * What a film shows, one value a frame: the camera's velocity, the subject's speed against it and
@@ -26,6 +24,21 @@ export type Measures = {
   sound: number[];
   bands: number[][];
 };
+
+const values = z.array(z.number());
+
+/** The measures as they are kept, read back to draw a debug film. */
+export const measuresSchema: z.ZodType<Measures> = z.object({
+  fps: z.number(),
+  cameraX: values,
+  cameraY: values,
+  subject: values,
+  unexplained: values,
+  change: values,
+  detail: values,
+  sound: values,
+  bands: z.array(values),
+});
 
 // Block motion runs on a copy at half the width: blocks of 16 px, searched 6 px across and 3 down
 // around the camera's last motion, 22 px from the edges.
