@@ -65,5 +65,5 @@ export function scene({
   /** The app that consumes renders, starting a film's run again where its history ended. */
   const resumes = () => keep(resume(film(), stages, { options }));
 
-  return { fal, stages, options, history, film, person, keep, resumes, profile };
+  return { fal, stages, options, history, film, person, keep, resumes, profile, assets };
 }

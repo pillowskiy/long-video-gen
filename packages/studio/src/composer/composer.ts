@@ -3,10 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Assets } from '#assets.ts';
-import type { Codec, Cut } from '#codec.ts';
+import type { Codec } from '#codec.ts';
 import type { Measures, Output } from '#film/events.ts';
 import type { FilmState } from '#film/state.ts';
 import type { FilmStep } from '#film/steps.ts';
+
+import { type Clip, cutsFor } from './cuts.ts';
 
 async function scratch<T>(work: (directory: string) => Promise<T>): Promise<T> {
   const directory = await mkdtemp(join(tmpdir(), 'long-video-'));
@@ -46,37 +48,21 @@ export class Composer {
    * model runs past the length asked for, so only the repeated first frame of each later clip goes.
    */
   async compose(step: FilmStep, state: FilmState): Promise<Output> {
-    const clips = step.request.clips.map((clip) => {
-      const fact = state.steps[clip];
-      if (fact?.state !== 'made' || fact.output.kind !== 'clip')
-        throw new Error(`clip ${clip} is not made`);
+    const clips = await Promise.all(
+      step.request.clips.map(async (key): Promise<Clip> => {
+        const fact = state.steps[key];
+        if (fact?.state !== 'made' || fact.output.kind !== 'clip')
+          throw new Error(`clip ${key} is not made`);
 
-      return fact.output;
-    });
-
-    const [opening] = clips;
-    if (!opening) throw new Error('a film needs at least one clip');
-
-    const { fps } = opening.probe;
-    const cuts: Cut[] = await Promise.all(
-      clips.map(async (clip, index) => {
-        const path = await this.#assets.path(clip.asset);
-        return { path, dropFirst: index > 0 };
+        const path = await this.#assets.path(fact.output.asset);
+        return { path, probe: fact.output.probe };
       }),
     );
-
-    // Where each segment starts in the film, counted in the film's frames.
-    const starts: number[] = [];
-    let frame = 0;
-    clips.forEach((clip, index) => {
-      starts.push(frame);
-      const frames = Math.round((clip.probe.frames * fps) / clip.probe.fps);
-      frame += frames - (index > 0 ? 1 : 0);
-    });
+    const { join: cuts, starts } = cutsFor(clips, 0);
 
     return scratch(async (directory) => {
       const out = join(directory, 'film.mp4');
-      await this.#codec.join(cuts, fps, out);
+      await this.#codec.join(cuts, out);
 
       const asset = await this.#assets.put({ path: out }, 'video/mp4');
       const stored = await this.#assets.path(asset);

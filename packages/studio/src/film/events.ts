@@ -6,7 +6,14 @@ import type { PaidStep, StepKey } from './steps.ts';
 /** A file kept by assets, named by the hash of its content. */
 export type Asset = { hash: string; mime: string; bytes: number };
 
-export type Probe = { width: number; height: number; fps: number; frames: number; audio: boolean };
+export type Probe = {
+  width: number;
+  height: number;
+  fps: number;
+  frames: number;
+  /** How long its sound lasts, in milliseconds; 0 when it has none. */
+  sound: number;
+};
 
 /** How closely a clip met the keyframes it was asked to start and end on, as SSIM from 0 to 1. */
 export type Measures = { start: number; end: number };

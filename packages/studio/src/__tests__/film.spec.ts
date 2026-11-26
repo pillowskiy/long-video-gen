@@ -1,13 +1,29 @@
 import { describe, expect, test } from 'vitest';
 
 import { FfmpegCodec } from '#ffmpeg/ffmpeg-codec.ts';
+import type { Probe } from '#film/events.ts';
 import { fromUsd } from '#money.ts';
 
 import { scene } from './studio.dsl.ts';
 
+/** The longest run of a film's sound that is digital silence, in milliseconds, within its length. */
+async function longestSilence(path: string, { sound }: Probe): Promise<number> {
+  const rate = 48_000;
+  const decoded = await new FfmpegCodec().sound(path, rate);
+  // A decoder plays the encoder's padding after the last sample, past the length the film declares.
+  const samples = decoded.subarray(0, Math.round((sound * rate) / 1000));
+  let longest = 0;
+  let run = 0;
+  for (const sample of samples) {
+    run = Math.abs(sample) < 1e-4 ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+  return (1000 * longest) / rate;
+}
+
 describe('a film', { timeout: 60_000 }, () => {
-  test('an idea becomes one film, its parts joined without repeated frames', async () => {
-    const { person, film } = scene();
+  test('an idea becomes one film, its parts joined without repeated frames, its sound on the picture', async () => {
+    const { person, film, assets } = scene();
 
     await person.drafts();
     await person.renders();
@@ -15,12 +31,18 @@ describe('a film', { timeout: 60_000 }, () => {
     const parts = film().view().parts;
     const made = parts.find((part) => part.kind === 'film')?.output;
     const clips = parts.flatMap((part) => (part.output?.kind === 'clip' ? [part.output] : []));
-    expect(made?.kind).toBe('film');
-    if (made?.kind !== 'film') return;
+    if (made?.kind !== 'film') throw new Error('the film was not made');
 
+    const path = await assets.path(made.asset);
+    const silence = await longestSilence(path, made.probe);
+    const silent = ({ frames, fps, sound }: Probe) => (1000 * frames) / fps - sound;
+    const last = clips.at(-1);
     const frames = clips.reduce((sum, clip) => sum + clip.probe.frames, 0) - (clips.length - 1);
     expect(made.probe.frames).toBe(frames);
     expect(made.starts).toEqual([0, clips[0]?.probe.frames]);
+    expect(silence).toBeLessThan(2);
+    // The film's sound ends where its last clip's does, so none was lost or added at a seam.
+    expect(silent(made.probe)).toBeCloseTo(last ? silent(last.probe) : 0, -1);
   });
 
   test('a clip that runs past its length is joined whole, so each seam keeps its keyframe', async () => {

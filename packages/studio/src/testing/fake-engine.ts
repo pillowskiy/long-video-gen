@@ -32,6 +32,9 @@ export type FakeEngineOptions = {
   overrun?: number;
 };
 
+// A clip's sound ends this many seconds before its picture, as every real clip's does.
+const QUIET = 0.015;
+
 const exists = (path: string) =>
   access(path).then(
     () => true,
@@ -40,7 +43,8 @@ const exists = (path: string) =>
 
 /**
  * A stand-in for the generation provider that makes real, tiny media with ffmpeg: a picture is a
- * flat colour, a clip moves from its first keyframe to its last. It remembers every POST it received.
+ * flat colour, a clip moves from its first keyframe to its last with a tone under it. It remembers
+ * every POST it received.
  */
 export class FakeEngine implements Engine {
   readonly received: Received[] = [];
@@ -127,12 +131,24 @@ export class FakeEngine implements Engine {
           seconds,
           '-i',
           last,
+          '-f',
+          'lavfi',
+          '-t',
+          String(Number(seconds) - QUIET),
+          '-i',
+          `sine=frequency=${220 + (seed % 440)}:sample_rate=48000`,
           '-filter_complex',
-          `[0:v]scale=${this.#size},format=rgb24[a];[1:v]scale=${this.#size},format=rgb24[b];[a][b]blend=all_expr='${fade}',format=yuv420p`,
+          `[0:v]scale=${this.#size},format=rgb24[a];[1:v]scale=${this.#size},format=rgb24[b];[a][b]blend=all_expr='${fade}',format=yuv420p[v]`,
+          '-map',
+          '[v]',
+          '-map',
+          '2:a',
           '-r',
           '24',
           '-t',
           seconds,
+          '-c:a',
+          'aac',
           out,
         ]);
       }

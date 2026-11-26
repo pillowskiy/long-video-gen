@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
-import type { Codec, Cut } from '#codec.ts';
+import type { Codec, Join } from '#codec.ts';
 import type { Probe } from '#film/events.ts';
 
 const exec = promisify(execFile);
@@ -35,6 +35,9 @@ const ratio = (value: string) => {
   return Number(top) / Number(bottom);
 };
 
+// Seconds as ffmpeg reads them, without the exponent JavaScript writes for tiny numbers.
+const seconds = (value: number) => value.toFixed(6);
+
 /** The codec on the local ffmpeg and ffprobe binaries, always called with argument arrays. */
 export class FfmpegCodec implements Codec {
   readonly #options: FfmpegOptions;
@@ -52,15 +55,22 @@ export class FfmpegCodec implements Codec {
       'stream=width,height,r_frame_rate,nb_read_frames',
       path,
     ]);
-    const audio = await this.#ask(['-select_streams', 'a', '-show_entries', 'stream=index', path]);
+    const audio = await this.#ask([
+      '-select_streams',
+      'a:0',
+      '-show_entries',
+      'stream=duration',
+      path,
+    ]);
     const stream = video.streams?.[0] ?? {};
+    const sound = Number(audio.streams?.[0]?.duration ?? 0);
 
     return {
       width: Number(stream.width),
       height: Number(stream.height),
       fps: ratio(String(stream.r_frame_rate ?? '0/1')),
       frames: Number(stream.nb_read_frames ?? 1),
-      audio: (audio.streams?.length ?? 0) > 0,
+      sound: Math.round(sound * 1000),
     };
   }
 
@@ -83,43 +93,49 @@ export class FfmpegCodec implements Codec {
     return Number(found[1]);
   }
 
-  async join(cuts: Cut[], fps: number, out: string): Promise<void> {
-    const probes = await Promise.all(cuts.map((cut) => this.probe(cut.path)));
-    const [size] = probes;
-    if (!size) throw new Error('nothing to join');
-
-    const { width, height } = size;
-    const withAudio = probes.every((probe) => probe.audio);
-    const start = (cut: Cut) => (cut.dropFirst ? 1 : 0);
-
+  async join({ cuts, width, height, fps, sound }: Join, out: string): Promise<void> {
     const video = cuts.map(
       (cut, index) =>
-        `[${index}:v]scale=${width}:${height}:force_original_aspect_ratio=decrease,` +
-        `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fps},format=yuv420p,` +
-        `trim=start_frame=${start(cut)},setpts=PTS-STARTPTS[v${index}]`,
+        `[${index}:v]fps=${fps},crop=${width}:${height},setsar=1,format=yuv420p,` +
+        `trim=start_frame=${cut.drop},setpts=PTS-STARTPTS[v${index}]`,
     );
-    const audio = withAudio
-      ? cuts.map(
-          (cut, index) =>
-            `[${index}:a]atrim=start=${start(cut) / fps},asetpts=PTS-STARTPTS[a${index}]`,
-        )
-      : [];
-    const streams = cuts
-      .map((_, index) => (withAudio ? `[v${index}][a${index}]` : `[v${index}]`))
-      .join('');
-    const concat = `${streams}concat=n=${cuts.length}:v=1:a=${withAudio ? 1 : 0}${withAudio ? '[v][a]' : '[v]'}`;
+    const audio = cuts.map(
+      ({ sound }, index) =>
+        `[${index}:a]atrim=start=${seconds(sound.from)}:end=${seconds(sound.to)},` +
+        `asetpts=PTS-STARTPTS[a${index}]`,
+    );
+    const pictures = `${cuts.map((_, index) => `[v${index}]`).join('')}concat=n=${cuts.length}:v=1:a=0[v]`;
+    const sounds = `${cuts.map((_, index) => `[a${index}]`).join('')}concat=n=${cuts.length}:v=0:a=1[a]`;
 
-    const { crf, preset, audioBitrate } = this.#options;
-    const maps = withAudio
-      ? ['-map', '[v]', '-map', '[a]', '-c:a', 'aac', '-b:a', audioBitrate]
+    const graph = sound ? [...video, pictures, ...audio, sounds] : [...video, pictures];
+    const maps = sound
+      ? ['-map', '[v]', '-map', '[a]', '-c:a', 'aac', '-b:a', this.#options.audioBitrate]
       : ['-map', '[v]'];
     await this.#run([
       '-v',
       'error',
       ...cuts.flatMap((cut) => ['-i', cut.path]),
       '-filter_complex',
-      [...video, ...audio, concat].join(';'),
+      graph.join(';'),
       ...maps,
+      ...this.#encoding(),
+      out,
+    ]);
+  }
+
+  async sound(path: string, rate: number): Promise<Float32Array> {
+    const args = ['-v', 'error', '-i', path, '-ac', '1', '-ar', String(rate), '-f', 'f32le', '-'];
+    const { stdout } = await exec(this.#options.ffmpeg, args, {
+      maxBuffer: BUFFER,
+      encoding: 'buffer',
+    });
+    const copy = new Uint8Array(stdout);
+    return new Float32Array(copy.buffer, 0, Math.floor(copy.byteLength / 4));
+  }
+
+  #encoding(): string[] {
+    const { crf, preset } = this.#options;
+    return [
       '-c:v',
       'libx264',
       '-crf',
@@ -130,8 +146,7 @@ export class FfmpegCodec implements Codec {
       'yuv420p',
       '-movflags',
       '+faststart',
-      out,
-    ]);
+    ];
   }
 
   #run(args: string[]) {
