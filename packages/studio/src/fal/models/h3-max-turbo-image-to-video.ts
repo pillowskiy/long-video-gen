@@ -23,6 +23,7 @@ export const h3MaxTurboImageToVideo: FalVideoModel = {
   toInput: (request, files, seed) => ({
     prompt: promptFor(request),
     image_url: urlOf(files, request.first),
+    ...(request.last ? { end_image_url: urlOf(files, request.last) } : {}),
     resolution: resolutionFor(request.picture),
     duration: request.seconds,
     seed,

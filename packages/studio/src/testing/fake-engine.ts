@@ -20,7 +20,7 @@ export type Behaviour = {
 
 export type Script = (step: PaidStep, attempt: number) => Behaviour;
 
-export type Received = { key: StepKey; kind: PaidStep['kind']; attempt: number };
+export type Received = { key: StepKey; kind: PaidStep['kind']; of?: string; attempt: number };
 
 export type FakeEngineOptions = {
   /** Where the stand-in keeps the media it makes. */
@@ -76,7 +76,12 @@ export class FakeEngine implements Engine {
   async send(dispatch: Dispatch): Promise<Sent> {
     const { step } = dispatch;
     const attempt = this.received.filter((each) => each.key === step.key).length + 1;
-    this.received.push({ key: step.key, kind: step.kind, attempt });
+    this.received.push({
+      key: step.key,
+      kind: step.kind,
+      ...('of' in step ? { of: step.of } : {}),
+      attempt,
+    });
 
     const behaviour = this.#script(step, attempt);
     if (behaviour.send === 'refuse')

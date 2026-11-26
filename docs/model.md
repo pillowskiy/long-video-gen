@@ -69,6 +69,7 @@ type Segment = {
   lines: Line[]; // spoken words, kept apart so that no instruction stands next to a quote
   shows: ReferenceId[];
   seconds: number;
+  continues?: { take: number }; // the take of the segment before that it continues; absent, the selected take
 };
 type Line = { speaker: ReferenceId; text: string };
 
@@ -93,22 +94,23 @@ The person reads and edits the description before paying for anything else. Any 
 
 **Continue**, the strategy of the first version (ADR-0012):
 
-| Part                   | Step       | Operation       | Inputs                                                          |
-| ---------------------- | ---------- | --------------- | --------------------------------------------------------------- |
-| reference r            | `ref:r`    | draw            | none                                                            |
-| the keyframe           | `key:k0`   | draw            | the `ref` it shows                                              |
-| segment 1              | `seg:s1`   | animate         | `key:k0`; the `ref` it shows                                    |
-| last frame of a clip   | `frame:s`  | frame (local)   | `seg:s`                                                         |
-| last seconds of a clip | `tail:s`   | tail (local)    | `seg:s`, when the profile shows the model the motion before     |
-| segment i > 1          | `seg:s(i)` | animate         | `frame:s(i-1)`, and `tail:s(i-1)` when used; the `ref` it shows |
-| the film               | `film`     | compose (local) | every `seg`, in order                                           |
+| Part                      | Step       | Operation       | Inputs                                                              |
+| ------------------------- | ---------- | --------------- | ------------------------------------------------------------------- |
+| reference r               | `ref:r`    | draw            | none                                                                |
+| the keyframe              | `key:k0`   | draw            | the `ref` it shows                                                  |
+| segment 1                 | `seg:s1`   | animate         | `key:k0`; the `ref` it shows                                        |
+| last frame of a clip      | `frame:s`  | frame (local)   | `seg:s`                                                             |
+| last seconds of a clip    | `tail:s`   | tail (local)    | `seg:s`, when the profile shows the model the motion before         |
+| segment i > 1             | `seg:s(i)` | animate         | `frame:s(i-1)`, and `tail:s(i-1)` when used; the `ref` it shows     |
+| segment i remade in place | `seg:s(i)` | animate         | as above, and the `frame` of the take `s(i+1)` continues, to end on |
+| the film                  | `film`     | compose (local) | every `seg`, in order                                               |
 
 ```
 ref ─► K0 ─► S1 ─► frame ─► S2 ─► frame ─► S3 ─► film
               └──► tail ───┘└──► tail ───┘
 ```
 
-Each segment depends on the one before it, so segments are made one after another, and a fix makes again every segment after the one fixed. Anchors (a keyframe at every seam) and native extend were tried and dropped; `investigate.md` §8 has the evidence.
+Each segment depends on the one before it, so segments are made one after another, and a fix makes again every segment after the one fixed, unless it is remade in place: the next segment then continues the take it continued before, whose clip, last frame and tail stay in the steps, and the remade take ends on that last frame (ADR-0012, amended). Anchors (a keyframe at every seam) and native extend were tried and dropped; `investigate.md` §8 has the evidence.
 
 A request names its inputs by key. At dispatch the flow substitutes the files the inputs made, and the model builds the endpoint's input:
 
@@ -123,7 +125,8 @@ type AnimateRequest = {
   look: Look;
   seconds: number;
   first: StepKey; // the frame the clip opens on
-  motion?: StepKey; // the clip whose motion it continues
+  motion?: { clip: StepKey; seconds: number }; // the clip whose motion it continues
+  last?: StepKey; // the frame it ends on, when the segment after it continues an earlier take
   references: { name: string; image: StepKey }[];
   picture: Picture;
 };
@@ -309,7 +312,7 @@ The screens offer the actions; each one produces a new description:
 
 - rewrite;
 - redraw;
-- retake (the next take of a part);
+- retake (the next take of a part), in place or with every part after it, both priced;
 - select an earlier take;
 - insert a segment;
 - remove a segment.
@@ -319,6 +322,7 @@ What it makes again follows from the keys:
 | Change                      | Made again (continue)                                                                 |
 | --------------------------- | ------------------------------------------------------------------------------------- |
 | Retake or rewrite segment i | S(i) and every segment after it                                                       |
+| Remake segment i in place   | S(i) alone, ending on the frame S(i+1) opens on                                       |
 | Redraw the keyframe         | K0 and every segment                                                                  |
 | Insert a segment after i    | the new segment and every segment after it                                            |
 | Remove segment i            | every segment after it                                                                |

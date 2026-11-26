@@ -29,7 +29,9 @@ const cutKeyFor = (operation: 'frame' | 'tail', request: unknown, inputs: StepKe
 /**
  * Continue: the opening keyframe is drawn from the references it shows, the first segment opens
  * on it, and every later segment opens on the last frame of the one before, seeing its last
- * seconds as motion when the profile shows it. So each segment depends on all before it.
+ * seconds as motion when the profile shows it. So each segment depends on all before it, unless
+ * a segment is remade in place: the segment after it still continues the earlier take, and the
+ * remade take ends on that take's last frame.
  */
 export function compileContinue(description: Description, profile: Profile): Plan {
   const { bible, storyboard, takes, idea } = description;
@@ -91,44 +93,82 @@ export function compileContinue(description: Description, profile: Profile): Pla
 
   for (const [index, segment] of storyboard.segments.entries()) {
     const images = shown(segment.shows, models.segment.references);
-    const request: AnimateRequest = {
-      action: segment.action,
-      camera: segment.camera,
-      sound: segment.sound,
-      lines: segment.lines.map((line) => ({ speaker: nameOf(line.speaker), text: line.text })),
-      look: bible.look,
-      seconds: segment.seconds,
-      first,
-      ...(before ? { motion: before } : {}),
-      references: images,
-      picture,
+    const animated = (taken: number, last?: StepKey): PaidStep => {
+      const request: AnimateRequest = {
+        action: segment.action,
+        camera: segment.camera,
+        sound: segment.sound,
+        lines: segment.lines.map((line) => ({ speaker: nameOf(line.speaker), text: line.text })),
+        look: bible.look,
+        seconds: segment.seconds,
+        first,
+        ...(before ? { motion: before } : {}),
+        ...(last ? { last } : {}),
+        references: images,
+        picture,
+      };
+      const inputs = [
+        first,
+        ...(before ? [before.clip] : []),
+        ...(last ? [last] : []),
+        ...images.map((image) => image.image),
+      ];
+      return {
+        kind: 'segment',
+        key: keyFor(models.segment, request, taken, inputs),
+        of: segment.id,
+        model: models.segment.name,
+        request,
+        inputs,
+      };
     };
-    const inputs = [first, ...(before ? [before.clip] : []), ...images.map((image) => image.image)];
-    const clip: PaidStep = {
-      kind: 'segment',
-      key: keyFor(models.segment, request, take(segment.id), inputs),
-      of: segment.id,
-      model: models.segment.name,
-      request,
-      inputs,
+    // What the next segment opens on and is shown as motion: the end of the take it continues.
+    const cut = (clip: PaidStep) => {
+      const frame = { clip: clip.key };
+      const opening = cutKeyFor('frame', frame, [clip.key]);
+      chain.push({
+        kind: 'frame',
+        key: opening,
+        of: segment.id,
+        request: frame,
+        inputs: [clip.key],
+      });
+
+      const showsMotion = motion > 0;
+      if (!showsMotion) return { opening, motion: undefined };
+
+      const tail = { clip: clip.key, seconds: motion };
+      const key = cutKeyFor('tail', tail, [clip.key]);
+      chain.push({ kind: 'tail', key, of: segment.id, request: tail, inputs: [clip.key] });
+      return { opening, motion: { clip: key, seconds: motion } };
     };
+
+    const selected = take(segment.id);
+    const next = storyboard.segments[index + 1];
+    const continued = next?.continues?.take ?? selected;
+    const remadeInPlace = next !== undefined && continued !== selected;
+
+    if (remadeInPlace) {
+      // The next segment continues an earlier take, so the selected one ends on that take's last frame.
+      const earlier = animated(continued);
+      chain.push(earlier);
+      const ends = cut(earlier);
+      const clip = animated(selected, ends.opening);
+      chain.push(clip);
+      clips.push(clip.key);
+      first = ends.opening;
+      before = ends.motion;
+      continue;
+    }
+
+    const clip = animated(selected);
     chain.push(clip);
     clips.push(clip.key);
+    if (!next) break;
 
-    const continued = index < storyboard.segments.length - 1;
-    if (!continued) break;
-
-    const frame = { clip: clip.key };
-    first = cutKeyFor('frame', frame, [clip.key]);
-    chain.push({ kind: 'frame', key: first, of: segment.id, request: frame, inputs: [clip.key] });
-
-    const showsMotion = motion > 0;
-    if (!showsMotion) continue;
-
-    const tail = { clip: clip.key, seconds: motion };
-    const key = cutKeyFor('tail', tail, [clip.key]);
-    chain.push({ kind: 'tail', key, of: segment.id, request: tail, inputs: [clip.key] });
-    before = { clip: key, seconds: motion };
+    const ends = cut(clip);
+    first = ends.opening;
+    before = ends.motion;
   }
 
   const request: ComposeRequest = { clips, repeats: models.segment.continues.repeats, picture };

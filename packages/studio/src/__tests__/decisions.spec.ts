@@ -7,6 +7,7 @@ import type { FailureKind, FilmEvent } from '#film/events.ts';
 import { Film } from '#film/film.ts';
 import { priceStep } from '#film/quote.ts';
 import { Refusal } from '#film/refusal.ts';
+import { toRemakes } from '#film/remakes.ts';
 import { isPaid, type PaidStep, type Step } from '#film/steps.ts';
 import { fromUsd } from '#money.ts';
 import { defaults } from '#options.ts';
@@ -70,8 +71,31 @@ describe('revisions', () => {
     expect(kind).toBe('invalid');
   });
 
-  test('a retake makes again its segment and every segment after it', () => {
-    const after = retake('s2')(draft);
+  test('a part remade in place makes again only itself and the film', () => {
+    const after = toRemakes(draft, 's2').inPlace;
+
+    const revision = given(...described, ...rendered).revise(after);
+
+    expect(named(after, revision.affects)).toEqual(['segment:s2', 'film']);
+    expect(revision.quote.certain).toBe(fromUsd(0.05));
+  });
+
+  test('a part remade in place ends on the frame the part after it opens on', () => {
+    const after = toRemakes(draft, 's2').inPlace;
+
+    const steps = compileContinue(after, profile).steps;
+
+    const [earlier, remade] = steps.filter((step) => step.kind === 'segment' && step.of === 's2');
+    const s3 = steps.find((step) => step.kind === 'segment' && step.of === 's3');
+    const frame = steps.find(
+      (step) => step.kind === 'frame' && step.inputs.includes(earlier?.key ?? ''),
+    );
+    expect(remade?.kind === 'segment' && remade.request.last).toBe(frame?.key);
+    expect(s3?.kind === 'segment' && s3.request.first).toBe(frame?.key);
+  });
+
+  test('a part remade with its tail makes again itself and every part after it', () => {
+    const after = toRemakes(draft, 's2').withTail;
 
     const revision = given(...described, ...rendered).revise(after);
 

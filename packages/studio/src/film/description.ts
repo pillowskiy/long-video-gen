@@ -27,6 +27,8 @@ export const segmentSchema = z.object({
   lines: z.array(lineSchema),
   shows: z.array(id),
   seconds: z.number().positive(),
+  /** The take of the segment before that this one continues; absent, the selected take. */
+  continues: z.object({ take: z.number().int().nonnegative() }).optional(),
 });
 
 /** A description's shape alone; `describe` adds the storyboard's rules and a profile's limits. */
@@ -70,6 +72,13 @@ export function describe(limits: Limits) {
       issue(
         ['storyboard', 'opening', 'shows'],
         `keyframe ${opening.id} shows ${unknown}, which the bible does not have`,
+      );
+    }
+    const [opener] = segments;
+    if (opener?.continues) {
+      issue(
+        ['storyboard', 'segments', 0, 'continues'],
+        `segment ${opener.id} opens on the keyframe, so it continues no segment`,
       );
     }
     segments.forEach((segment, index) => {

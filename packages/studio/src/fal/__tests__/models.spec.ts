@@ -21,6 +21,7 @@ const look = {
 
 const files = {
   k0: 'https://v3b.fal.media/files/b/k0.png',
+  k1: 'https://v3b.fal.media/files/b/k1.png',
   tail: 'https://v3b.fal.media/files/b/tail.mp4',
   fox: 'https://v3b.fal.media/files/b/fox.png',
   river: 'https://v3b.fal.media/files/b/river.png',
@@ -128,6 +129,16 @@ describe('what the video models send', () => {
     expect(input.prompt).toContain('Video 1 shows the moment just before this shot');
   });
 
+  test.each(videos.map((model) => [model.name, model] as const))(
+    '%s ends a part remade in place on the frame the part after it opens on',
+    (_name, model) => {
+      const input = model.toInput(segment({ last: 'k1' }), files, 1);
+
+      expect(input).toMatchObject({ image_url: files.k0, end_image_url: files.k1 });
+      expect(problems(model, input)).toEqual([]);
+    },
+  );
+
   test('what is said comes last in the prompt, with no instruction beside a quote', () => {
     const lines = [{ speaker: 'Mira', text: 'Not yet.' }];
 
@@ -151,6 +162,8 @@ describe('what the video models send', () => {
     expect(price({ picture: square })).toBe(fromUsd(0.4));
     // A 16:9 frame (1,008) and two 16:9 references (2 x 1,824) are 560 tokens over.
     expect(price({ picture: wide })).toBe(fromUsd(0.4 + 560 * 0.00002));
+    // An end frame adds another canvas.
+    expect(price({ picture: wide, last: 'k1' })).toBe(fromUsd(0.4 + 1_568 * 0.00002));
     // Two seconds of motion add 12,096 tokens at 768p and 4,680 at 480p, by fal's table.
     expect(price({ picture: wide, motion }) - price({ picture: wide })).toBe(
       fromUsd(12_096 * 0.00002),

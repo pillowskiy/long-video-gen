@@ -4,6 +4,7 @@ import { compileContinue } from '#chunking/continue.ts';
 import type { Description } from '#film/description.ts';
 import type { FilmEvent } from '#film/events.ts';
 import { Film } from '#film/film.ts';
+import { toRemakes } from '#film/remakes.ts';
 import { isMade } from '#film/state.ts';
 import { isPaid } from '#film/steps.ts';
 import { fromUsd } from '#money.ts';
@@ -74,6 +75,8 @@ function changeOf(description: Description, random: ReturnType<typeof generator>
     () => redraw(`${opening.description}, in mist`)(description),
     insert,
     remove,
+    () => toRemakes(description, segment.id).inPlace,
+    () => toRemakes(description, segment.id).withTail,
   ])();
 }
 

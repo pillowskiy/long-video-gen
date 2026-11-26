@@ -15,7 +15,7 @@ const REFERENCE_TOKENS: Record<Aspect, number> = { '1:1': 1_024, '16:9': 1_824, 
 
 const LONG_SIDE: Record<Aspect, number> = { '16:9': 16 / 9, '9:16': 16 / 9, '1:1': 1 };
 
-// A first frame adds the output canvas, (width / 32) x (height / 32): 1,008 at 16:9 768p.
+// A first or end frame adds the output canvas, (width / 32) x (height / 32): 1,008 at 16:9 768p.
 // UNVERIFIED: the canvas at 480p and in portrait, taken here as the height being the short side.
 function frameTokens({ aspect, height }: Picture): number {
   const long = height * LONG_SIDE[aspect];
@@ -27,11 +27,12 @@ function frameTokens({ aspect, height }: Picture): number {
 const motionTokens = (seconds: number, picture: Picture) =>
   Math.ceil(seconds * 6) * frameTokens(picture);
 
-function priceOf({ seconds, picture, references, motion }: AnimateRequest): Micros {
+function priceOf({ seconds, picture, references, motion, last }: AnimateRequest): Micros {
   // References are drawn at the film's picture, so each adds the tokens of that shape.
   const images = references.length * REFERENCE_TOKENS[picture.aspect];
+  const frames = (last ? 2 : 1) * frameTokens(picture);
   const moving = motion ? motionTokens(motion.seconds, picture) : 0;
-  const extra = Math.max(0, frameTokens(picture) + images + moving - INCLUDED_TOKENS);
+  const extra = Math.max(0, frames + images + moving - INCLUDED_TOKENS);
 
   return Math.round(seconds * rateAt(RATES, picture)) + extra * PER_TOKEN;
 }
@@ -57,6 +58,7 @@ export const h3MaxReferenceToVideo: FalVideoModel = {
     return {
       prompt: promptFor(request),
       image_url: urlOf(files, request.first),
+      ...(request.last ? { end_image_url: urlOf(files, request.last) } : {}),
       ...(references.length > 0 ? { reference_image_urls: references } : {}),
       ...(motion ? { reference_video_urls: [urlOf(files, motion.clip)] } : {}),
       resolution: resolutionFor(request.picture),

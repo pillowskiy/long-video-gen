@@ -6,6 +6,7 @@ import type { Measures } from '#composer/measures.ts';
 import { FfmpegCodec } from '#ffmpeg/ffmpeg-codec.ts';
 import type { Probe } from '#film/events.ts';
 import type { Film } from '#film/film.ts';
+import { toRemakes } from '#film/remakes.ts';
 import { fromUsd } from '#money.ts';
 
 import { scene } from './studio.dsl.ts';
@@ -201,24 +202,38 @@ describe('a film', { timeout: 60_000 }, () => {
     expect(statuses(film()).film).toBe('made');
   });
 
-  test('a retake costs its part and every part after it, and the parts before are kept', async () => {
+  test('a part remade in place makes that part alone and rejoins the film, the parts after it untouched', async () => {
     const { person, film, fal } = scene();
     await person.drafts(3);
     await person.renders();
     const before = fal.received.length;
+    const kept = joined(film()).clips.at(-1);
 
-    const revision = person.considers((description) => ({ ...description, takes: { s2: 1 } }));
+    const revision = person.considers((description) => toRemakes(description, 's2').inPlace);
     person.applies(revision);
     await person.renders();
 
     const sent = fal.received.slice(before);
-    const s2 = film()
-      .view()
-      .parts.find((part) => part.of === 's2' && part.kind === 'segment');
+    const { output, clips } = joined(film());
+    expect(revision.quote.certain).toBe(fromUsd(0.05));
+    expect(sent.map((each) => `${each.kind}:${each.of}`)).toEqual(['segment:s2']);
+    expect(clips.at(-1)).toEqual(kept);
+    expect(output.seams.every((seam) => seam.ok)).toBe(true);
+  });
+
+  test('a part remade with its tail makes it and every part after it, and keeps the parts before', async () => {
+    const { person, fal } = scene();
+    await person.drafts(3);
+    await person.renders();
+    const before = fal.received.length;
+
+    const revision = person.considers((description) => toRemakes(description, 's2').withTail);
+    person.applies(revision);
+    await person.renders();
+
+    const sent = fal.received.slice(before);
     expect(revision.quote.certain).toBe(fromUsd(2 * 0.05));
-    expect(sent.map((each) => each.kind)).toEqual(['segment', 'segment']);
-    expect(sent[0]?.key).toBe(s2?.key);
-    expect(statuses(film()).film).toBe('made');
+    expect(sent.map((each) => `${each.kind}:${each.of}`)).toEqual(['segment:s2', 'segment:s3']);
   });
 
   test('the budget halts a render before it would overspend', async () => {

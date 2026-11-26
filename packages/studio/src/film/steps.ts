@@ -32,6 +32,8 @@ export type AnimateRequest = {
   first: StepKey;
   /** The clip whose motion it continues, and how many seconds long that clip is. */
   motion?: { clip: StepKey; seconds: number };
+  /** The frame the clip ends on, when the segment after it continues an earlier take. */
+  last?: StepKey;
   references: ReferenceImage[];
   picture: Picture;
 };

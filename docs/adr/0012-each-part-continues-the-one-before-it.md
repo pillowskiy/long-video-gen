@@ -1,6 +1,6 @@
 # ADR-0012. Each part continues the one before it
 
-- **Status:** accepted, 2026-11-26; replaces the "anchors first" decision of ADR-0003 and the keyframe storyboard of ADR-0002
+- **Status:** accepted, 2026-11-26; replaces the "anchors first" decision of ADR-0003 and the keyframe storyboard of ADR-0002. Amended 2026-11-27: a part can be remade in place.
 - **Sources:** `docs/investigate.md` §8; `docs/evidence/seams/`
 
 ## Context
@@ -26,6 +26,11 @@ ADR-0003 shipped anchors first: every keyframe drawn, each segment animated from
   - The last frame and the last 2 s of a clip are local steps the codec makes, keyed by the clip.
   - Parts are therefore made one after another.
   - A fix re-makes every part after it, and its quote says so.
+- **A part can be remade in place (amended 2026-11-27).**
+  - A segment records which take of the segment before it it continues; absent, the selected take.
+  - When the next segment continues an earlier take than the selected one, the selected take ends exactly on that earlier take's last frame, the frame the next segment opens on.
+  - So the segments after it keep their keys, and only the remade part is made again.
+  - The person chooses, with both priced: remake a part in place, or remake it with every part after it.
 - **The composer:**
   - drops a continuation's first frame, which repeats the frame it opened on;
   - lays each part's sound on its picture's timeline;
@@ -45,4 +50,5 @@ ADR-0003 shipped anchors first: every keyframe drawn, each segment animated from
 - **A film renders part after part,** so it takes longer than parallel anchors.
 - **A fix costs more the earlier its part is.** The quote shows the whole tail, so the person decides knowing it.
 - **The motion reference costs about $0.26 per part at 768p,** about a third more per minute with 10 s parts, if the small test keeps it.
+- **The seam after a part remade in place is pinned to a frame,** so its velocity may step: the remade part is told where to end, not how fast to arrive. The judge measures that seam like any other (ADR-0013).
 - **A part's camera may still swing in speed inside itself.** That comes from the model, is measured and flagged (ADR-0013), and is not hidden.
