@@ -306,6 +306,35 @@ A seam is compared with what the same film does inside its parts: the step of th
 - whether a prompt for a smooth camera removes the speed swing;
 - a line of dialogue across a seam, with instructions kept apart from the quote.
 
+## 9. The first film through the API (2026-11-26)
+
+One short film made the way a person makes it: an idea through `POST /api/films`, the draft, a revision that added a line, the look, then the film. The profile was H3 Max reference-to-video at 768p, 3 segments of 4 s, each later segment shown the 2.5 s before it as motion. The film is `.data/small-test/fisherman-film.mp4`, and its debug film sits beside it.
+
+**What held:**
+
+- **The price.** The quote before the render was $1.598 and the render spent exactly that, plus $0.046 for the look, $1.644 in all. What fal billed is only on its dashboard.
+- **The line.** It was spoken word for word in its segment, per whisper. Keeping lines in a field of their own stopped instruction words leaking into speech.
+- **The time.** The render took 81 s.
+
+**Where the money went:**
+
+| What                                                                         | Cost   | Share |
+| ---------------------------------------------------------------------------- | ------ | ----- |
+| Video, 3 × 4 s at $0.08/s                                                    | $0.960 | 58 %  |
+| Motion clips for S2 and S3, about 15,000 tokens each over the included 4,096 | $0.627 | 38 %  |
+| Reference tokens of S1                                                       | $0.011 | 1 %   |
+| Four references, the opening keyframe and the writer                         | $0.046 | 3 %   |
+
+A motion clip is a fixed charge per seam, so short segments make it dominate. A minute costs about $9 with 4 s segments and about $6.35 with 10 s ones. Without a motion clip it would cost about $4.90. At 480p a motion clip carries about 2.6 times fewer tokens and a second costs $0.05.
+
+**The writer.** Asked for its JSON on one line, `deepseek/deepseek-v4.1-flash` broke the brackets on 2 of 5 ideas. `anthropic/claude-sonnet-5` broke all 5, and `google/gemini-3.8-flash` was refused with a 422 ("Reasoning is mandatory"). Asked for indented JSON, deepseek gave 5 of 5 at about $0.001 each. fal's queue also takes the router's OpenAI-compatible path, `openrouter/router/openai/v1/chat/completions`, with `response_format: json_schema` or `tools`. It returns a request id, and deepseek obeyed the schema in one check.
+
+**What broke:**
+
+- **Sound.** S1 and S3 carry a sea bed around −40 to −50 dB. S2 has none: between its words the level sits at −57 to −69 dB. The texture of the sound also changes abruptly at each seam. The motion clip was sent only as a video reference. In the run that kept the ambience, its sound was also sent as an audio reference.
+- **Doubled frames.** From late S2 through early S3, and again at the end of S3, every other frame barely differs from the one before: a 12 fps cadence inside 24 fps. This had not happened in any earlier film. It also fakes a one-frame pop at seam 2.
+- **Swing.** The camera's speed swung 68-225 % over half seconds inside the parts.
+
 ## Sources
 
 - **fal model pages and their `llms.txt` schemas:**
