@@ -3,7 +3,7 @@ import type { Context, ErrorHandler, NotFoundHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { core } from 'zod';
 
-import { NotFound, StaleRevision } from './errors.ts';
+import { NotFound } from './errors.ts';
 import type { Logger } from './logger.ts';
 
 export type ErrorKind = RefusalKind | 'not-found' | 'internal';
@@ -59,11 +59,12 @@ export function errorHandler(logger: Logger): ErrorHandler {
     }
 
     if (error instanceof Refusal) {
-      const { kind, issues } = error;
+      const { kind, issues, quote } = error;
       logger.warn({ ...where, kind }, MESSAGES[kind]);
 
       const body = errorBody(kind, MESSAGES[kind], issues);
-      if (error instanceof StaleRevision) return c.json({ ...body, quote: error.quote }, 409);
+      // A stale revision is answered with its price now, so the person can decide again.
+      if (quote) return c.json({ ...body, quote }, 409);
       return c.json(body, kind === 'invalid' ? 422 : 409);
     }
 

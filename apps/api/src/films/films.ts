@@ -8,11 +8,9 @@ import {
   type Micros,
   type Profile,
   type Quote,
-  Refusal,
   type StepKey,
 } from '@long-video/studio';
 
-import { StaleRevision } from '../errors.ts';
 import type { FilmSummaries } from '../store/film-summaries.ts';
 import type { FilmChanges } from '../stream/routes.ts';
 import type { Subscription } from '../stream/stream.ts';
@@ -102,15 +100,10 @@ export class Films implements FilmUseCases, FilmChanges {
   }
 
   async revise(id: string, description: Description, expectedVersion: number): Promise<FilmBody> {
-    const film = await this.#flows.change(id, (current) => {
-      try {
-        return current.revise(description, expectedVersion).events;
-      } catch (error) {
-        const stale = error instanceof Refusal && error.kind === 'stale';
-        if (stale) throw new StaleRevision(current.revise(description).quote);
-        throw error;
-      }
-    });
+    const film = await this.#flows.change(
+      id,
+      (current) => current.revise(description, expectedVersion).events,
+    );
     return toBody(id, film);
   }
 

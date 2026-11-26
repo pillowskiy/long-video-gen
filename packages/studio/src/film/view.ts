@@ -5,7 +5,7 @@ import type { Micros } from '#money.ts';
 import type { Output, Quote } from './events.ts';
 import { planFor } from './plan.ts';
 import { quote } from './quote.ts';
-import { type FilmState, isMade, reservedIn, type Run, type Stage } from './state.ts';
+import { type FilmState, isMade, reservedIn, revisionOf, type Run, type Stage } from './state.ts';
 import type { Step, StepKey } from './steps.ts';
 
 export type PartStatus =
@@ -23,6 +23,8 @@ export type Part = {
 /** What the person sees: the film's parts with their state, and the money around them. */
 export type FilmView = {
   version: number;
+  /** The description's version, which a revision names as the one it was made from. */
+  revision: number;
   stage: Stage['kind'];
   run: Run;
   spent: Micros;
@@ -61,6 +63,7 @@ export function view(state: FilmState, profile: Profile): FilmView {
 
   return {
     version: state.version,
+    revision: revisionOf(state),
     stage: state.stage.kind,
     run: state.run,
     spent: state.spent,

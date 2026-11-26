@@ -7,7 +7,7 @@ import type { FilmEvent, Until } from './events.ts';
 import { planFor } from './plan.ts';
 import { quote } from './quote.ts';
 import { Refusal } from './refusal.ts';
-import type { FilmState } from './state.ts';
+import { type FilmState, revisionOf } from './state.ts';
 import type { StepKey } from './steps.ts';
 
 export type Command =
@@ -45,15 +45,18 @@ export function decide(command: Command, state: FilmState, profile: Profile): Fi
     case 'revise': {
       const { stage } = state;
       if (stage.kind !== 'described') throw new Refusal('not-described');
-      if (command.expectedVersion !== state.version) throw new Refusal('stale');
 
       const read = describe(limitsFor(profile)).safeParse(command.description);
       if (!read.success) throw new Refusal('invalid', read.error.issues);
 
+      // Stale only when the description changed since it was read; a render going on is not a change.
+      const after = compileContinue(read.data, profile);
+      const stale = command.expectedVersion !== revisionOf(state);
+      if (stale) throw new Refusal('stale', [], quote(after, state, profile));
+
       const before = new Set(
         compileContinue(stage.description, profile).steps.map((step) => step.key),
       );
-      const after = compileContinue(read.data, profile);
       const affects = after.steps.map((step) => step.key).filter((key) => !before.has(key));
       return [
         {

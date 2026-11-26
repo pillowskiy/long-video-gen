@@ -7,7 +7,8 @@ import type { PaidStep, StepKey } from './steps.ts';
 export type Stage =
   | { kind: 'empty' }
   | { kind: 'drafting'; idea: Idea; profile: string; take: number }
-  | { kind: 'described'; profile: string; description: Description };
+  /** `revision` counts the description's versions: 1 when drafted, one more with each revision. */
+  | { kind: 'described'; profile: string; description: Description; revision: number };
 
 export type Run =
   | { kind: 'idle' }
@@ -51,6 +52,10 @@ function profileIn(state: FilmState): string {
   return state.stage.profile;
 }
 
+/** The version of the description, 0 before it is drafted; renders and their facts leave it as it is. */
+export const revisionOf = ({ stage }: FilmState) =>
+  stage.kind === 'described' ? stage.revision : 0;
+
 /** Applies one fact; it decides nothing, so replaying a history always gives the same film. */
 export function evolve(state: FilmState, event: FilmEvent): FilmState {
   const next = { ...state, version: state.version + 1 };
@@ -86,13 +91,17 @@ export function evolve(state: FilmState, event: FilmEvent): FilmState {
       const { description } = event.data;
       return {
         ...next,
-        stage: { kind: 'described', profile: profileIn(state), description },
+        stage: { kind: 'described', profile: profileIn(state), description, revision: 1 },
         run: { kind: 'idle' },
       };
     }
     case 'revised': {
       const { description } = event.data;
-      return { ...next, stage: { kind: 'described', profile: profileIn(state), description } };
+      const revision = revisionOf(state) + 1;
+      return {
+        ...next,
+        stage: { kind: 'described', profile: profileIn(state), description, revision },
+      };
     }
     case 'render-started': {
       const { budget, until } = event.data;

@@ -171,7 +171,7 @@ evolve(state, event): FilmState              // applies a fact; decides nothing
 type Command =
   | { type: 'draft'; idea: Idea; profile: ProfileName; budget: Micros } // the writer runs under its own small budget
   | { type: 'redraft'; budget: Micros } // the writer's next take, while the film is still drafting
-  | { type: 'revise'; description: Description; expectedVersion: number }
+  | { type: 'revise'; description: Description; expectedVersion: number } // the description's version it was made from
   | { type: 'render'; budget: Micros; until: 'film' | 'keyframes' }
   | { type: 'stop' }
   | { type: 'resolve'; key: Key; charged: boolean };
@@ -344,7 +344,10 @@ A fix costs more the earlier its segment is, and its quote shows the whole tail.
   - files as asset hashes, never URLs.
 - **The API adds its envelope:** stream, version, id, recorded time.
 - **The API computes `view(state)` and the quotes of revisions.** It sends the view to the browser and pushes updates over SSE, so the person watches a render as it happens. The browser shows; it does not run the model.
-- **Commands carry `expectedVersion`.** A revision quoted on an older version gets a fresh quote instead of being applied.
+- **A revision carries `expectedVersion`: the version of the description it was made from.**
+  - The description's version counts its `drafted` and `revised` events, and the view shows it. Render events leave it as it is, so a revision priced during a render is applied.
+  - A revision made from an older description is refused as stale, with a fresh quote against the description as it is now.
+  - A render goes on with the new description: requests already sent finish and are paid, and the budget still caps spending.
 - **Stored events are never rewritten.** Upcasting old formats arrives the first time a stored format changes.
 
 ## The library and the API

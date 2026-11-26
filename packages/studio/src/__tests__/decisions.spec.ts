@@ -44,14 +44,15 @@ const plan = compileContinue(draft, profile).steps;
 // Every step of the drafted film made, as after a finished render.
 const rendered: FilmEvent[] = plan.map((step) => made(step.key));
 
-const refusal = (run: () => unknown) => {
+const refusedBy = (run: () => unknown) => {
   try {
     run();
   } catch (error) {
-    if (error instanceof Refusal) return error.kind;
+    if (error instanceof Refusal) return error;
   }
   return undefined;
 };
+const refusal = (run: () => unknown) => refusedBy(run)?.kind;
 
 const nameOf = (step: Step) => `${step.kind}${'of' in step ? `:${step.of}` : ''}`;
 const named = (description: Description, keys: string[]) => {
@@ -60,14 +61,6 @@ const named = (description: Description, keys: string[]) => {
 };
 
 describe('revisions', () => {
-  test('a revision quoted on an older version is refused as stale', () => {
-    const film = given(...described);
-
-    const kind = refusal(() => film.revise(draft, 1));
-
-    expect(kind).toBe('stale');
-  });
-
   test('a line spoken by someone the bible lacks is refused as invalid', () => {
     const film = given(...described);
     const broken = rewrite('s2', { lines: [{ speaker: 'heron', text: 'Who goes there?' }] })(draft);
@@ -194,6 +187,29 @@ const sent = (film: Film, ...events: FilmEvent[]) =>
       ? [{ key: event.data.step.key, attempt: event.data.attempt }]
       : [],
   );
+
+describe('stale revisions', () => {
+  test('a revision priced before a render went on, on an unchanged description, is applied', () => {
+    const read = given(...described).view().revision;
+    const film = given(...described, renderStarted, ...pictures, sending(s1, 1));
+
+    const revision = film.revise(retake('s2')(draft), read);
+
+    expect(revision.events.map((event) => event.type)).toEqual(['revised']);
+  });
+
+  test('a revision priced before another revision is refused as stale, with a fresh quote', () => {
+    const read = given(...described).view().revision;
+    const other = given(...described).revise(retake('s1')(draft));
+    const film = given(...described, ...rendered, ...other.events);
+    const change = retake('s3')(draft);
+
+    const refused = refusedBy(() => film.revise(change, read));
+
+    expect(refused?.kind).toBe('stale');
+    expect(refused?.quote).toEqual(film.revise(change).quote);
+  });
+});
 
 describe('continuing', () => {
   test('a clip just made has its last frame and tail cut here, without a reservation', () => {

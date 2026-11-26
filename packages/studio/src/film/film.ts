@@ -8,7 +8,7 @@ import type { FilmEvent, Quote } from './events.ts';
 import { type Next, next } from './next.ts';
 import { planFor } from './plan.ts';
 import { quote } from './quote.ts';
-import { evolve, type FilmState, hasWork, initialState } from './state.ts';
+import { evolve, type FilmState, hasWork, initialState, revisionOf } from './state.ts';
 import type { Plan, StepKey } from './steps.ts';
 import { type FilmView, view } from './view.ts';
 
@@ -64,7 +64,8 @@ export class Film {
     return quote(compileContinue(this.description, this.profile), this.state, this.profile);
   }
 
-  revise(description: Description, expectedVersion = this.state.version): Revision {
+  /** A new version of the description, priced; `expectedVersion` is the description's version it was made from. */
+  revise(description: Description, expectedVersion = revisionOf(this.state)): Revision {
     const events = this.decide({ type: 'revise', description, expectedVersion });
     const [revised] = events;
     if (revised?.type !== 'revised') throw new Error('a revision decides one revised event');

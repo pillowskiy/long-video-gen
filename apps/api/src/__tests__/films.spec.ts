@@ -62,25 +62,29 @@ describe('a film through the API', { timeout: 60_000 }, () => {
     expect(bytes.byteLength).toBe(100);
   });
 
-  test('a revision priced on an older version is refused with its price now', async () => {
+  test('a revision priced before another one is refused with its price now', async () => {
     const { person } = world();
     const id = await person.starts();
     const film = await person.sees(id, described);
     if (!film.description) throw new Error('the film is described');
-    const retake = { ...film.description, takes: { s1: 1 } };
+    const { revision } = film.view;
+    const first = { ...film.description, takes: { s1: 1 } };
+    const second = { ...film.description, takes: { s1: 2 } };
 
-    const stale = await person.revises(id, retake, film.view.version - 1);
+    const applied = await person.revises(id, first, revision);
+    expect(applied.status).toBe(200);
 
+    const stale = await person.revises(id, second, revision);
     expect(stale.status).toBe(409);
-    const response = await person.quotes(id, retake);
+    const response = await person.quotes(id, second);
     const { quote } = await response.json();
     expect(await stale.json()).toEqual({
       error: expect.objectContaining({ kind: 'stale' }),
       quote,
     });
 
-    const applied = await person.revises(id, retake, film.view.version);
-    expect(applied.status).toBe(200);
+    const again = await person.revises(id, second, revision + 1);
+    expect(again.status).toBe(200);
   });
 
   test('a step whose outcome is unknown is resolved, and the film is finished', async () => {
