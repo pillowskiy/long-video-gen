@@ -1,3 +1,4 @@
+import type { Price } from '#models/models.ts';
 import type { Micros } from '#money.ts';
 
 import type { Description, Idea } from './description.ts';
@@ -84,7 +85,8 @@ export type Until = 'film' | 'keyframes';
 
 export type FailureKind = 'transient' | 'refused' | 'broken';
 
-export type Quote = { certain: Micros; retakes: Micros; steps: StepKey[] };
+/** A quote: what the missing steps cost, what that pays for, and an allowance for retakes. */
+export type Quote = { certain: Micros; retakes: Micros; steps: StepKey[]; paysFor: Price };
 
 type Failure = {
   key: StepKey;

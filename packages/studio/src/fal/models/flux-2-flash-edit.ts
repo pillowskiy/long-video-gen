@@ -12,8 +12,9 @@ export const flux2FlashEdit: FalImageModel = {
   app: 'fal-ai/flux-2',
 
   // fal bills each input as one megapixel, since it resizes inputs to 1 MP, plus the output.
-  price: (request) =>
-    priceOfMegapixels(request.references.length + megapixelsOf(sizeFor(request.picture))),
+  price: (request) => ({
+    pictures: priceOfMegapixels(request.references.length + megapixelsOf(sizeFor(request.picture))),
+  }),
 
   // UNVERIFIED: whether fal accepts an empty image_urls, for a keyframe that shows no reference.
   toInput: (request, files, seed) => ({

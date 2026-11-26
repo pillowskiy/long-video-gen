@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 import { draftSchema } from '#film/description.ts';
 import type { WriteRequest } from '#film/steps.ts';
-import { fromUsd, type Micros } from '#money.ts';
+import type { Price } from '#models/models.ts';
+import { fromUsd } from '#money.ts';
 
 import type { Answer, FalInput, FalWriterModel } from '../fal-model.ts';
 
@@ -89,11 +90,11 @@ export function writer(options: Partial<WriterOptions> = {}): FalWriterModel {
     app: 'openrouter/router',
 
     // UNVERIFIED: whether fal adds a margin to OpenRouter's rates.
-    price: (request): Micros => {
+    price: (request): Price => {
       const prompt = systemFor().length + ideaFor(request).length;
       const input = Math.ceil(prompt / CHARS_PER_TOKEN);
       const output = ANSWER.base + ANSWER.perSecond * leastOf(request) + REASONING;
-      return fromUsd((input * rates.input + output * rates.output) / 1_000_000);
+      return { writer: fromUsd((input * rates.input + output * rates.output) / 1_000_000) };
     },
 
     // No seed: the draft is kept as an event, so it is reproduced from history.

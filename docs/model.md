@@ -140,7 +140,7 @@ type VideoModel = {
   heights: number[]; // the frame heights it makes natively
   references: number; // how many reference images it takes
   continues: { motion: boolean; sound: boolean; repeats: number }; // whether it takes a motion clip and its sound; seconds of its source it repeats
-  price(request: AnimateRequest): Micros; // integer micro-dollars, reference tokens included
+  price(request: AnimateRequest): Price; // integer micro-dollars by what they pay for (video, motion), reference tokens included
 };
 // An engine's own model, such as fal's, adds how it builds the endpoint's input and reads the result.
 ```
@@ -336,7 +336,7 @@ A fix costs more the earlier its segment is, and its quote shows the whole tail.
 
 - **Prices come from the models** in integer micro-dollars. On H3 Max the first and end frames count toward the 4,096 included reference tokens, so the model's price counts tokens. Unit prices can be refreshed from fal's pricing API.
 - **A quote has two lines:**
-  - the certain price of the missing steps;
+  - the certain price of the missing steps, with what it pays for: the writer, the pictures, seconds of video and the motion segments are shown, each part given by the model that prices it (`paysFor`);
   - an allowance for retakes, stated as an assumption: about one retake in three parts, until real runs measure it.
 - **Reservations and spend are folded from events, never counted.** For every real run, what was quoted is compared with what fal billed; that comparison gives the README its cost of a minute.
 

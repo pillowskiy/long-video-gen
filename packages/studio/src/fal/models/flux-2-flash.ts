@@ -10,7 +10,7 @@ export const flux2Flash: FalImageModel = {
   endpoint: 'fal-ai/flux-2/flash',
   app: 'fal-ai/flux-2',
 
-  price: (request) => priceOfMegapixels(megapixelsOf(sizeFor(request.picture))),
+  price: (request) => ({ pictures: priceOfMegapixels(megapixelsOf(sizeFor(request.picture))) }),
 
   toInput: (request, _files, seed) => ({
     prompt: promptFor(request),

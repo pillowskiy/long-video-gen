@@ -9,6 +9,7 @@ import { priceStep } from '#film/quote.ts';
 import { Refusal } from '#film/refusal.ts';
 import { toRemakes } from '#film/remakes.ts';
 import { isPaid, type PaidStep, type Step } from '#film/steps.ts';
+import { totalOf } from '#models/models.ts';
 import { fromUsd } from '#money.ts';
 import { defaults } from '#options.ts';
 import { testProfile } from '#testing/profile.ts';
@@ -69,6 +70,31 @@ describe('revisions', () => {
     const kind = refusal(() => film.revise(broken));
 
     expect(kind).toBe('invalid');
+  });
+
+  test('a quote says what its money pays for: pictures, video and the motion a segment is shown', () => {
+    const segment = profile.models.segment;
+    const priced = testProfile({
+      models: {
+        ...profile.models,
+        segment: {
+          ...segment,
+          price: (request) => ({
+            ...segment.price(request),
+            ...(request.motion ? { motion: fromUsd(0.02) } : {}),
+          }),
+        },
+      },
+    });
+
+    const quote = Film.replay(described, priced).quote();
+
+    expect(quote.paysFor).toEqual({
+      pictures: fromUsd(3 * 0.01),
+      video: fromUsd(3 * 0.05),
+      motion: fromUsd(2 * 0.02),
+    });
+    expect(quote.certain).toBe(totalOf(quote.paysFor));
   });
 
   test('a part remade in place makes again only itself and the film', () => {

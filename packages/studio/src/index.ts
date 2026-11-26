@@ -15,6 +15,7 @@ export type { FilmState, Run, Stage, StepFact } from './film/state.ts';
 export type * from './film/steps.ts';
 export type { FilmView, Part, PartStatus } from './film/view.ts';
 export type * from './models/models.ts';
+export { add, totalOf } from './models/models.ts';
 export { checkProfile, limitsFor, type Profile } from './models/profile.ts';
 export { fromUsd, type Micros, toUsd } from './money.ts';
 export { defaults, type Options, type Overrides, type Retry } from './options.ts';

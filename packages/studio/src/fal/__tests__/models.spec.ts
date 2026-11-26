@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Aspect } from '#film/description.ts';
 import type { AnimateRequest, DrawRequest, Picture } from '#film/steps.ts';
+import { totalOf } from '#models/models.ts';
 import { fromUsd } from '#money.ts';
 
 import type { FalImageModel, FalVideoModel } from '../fal-model.ts';
@@ -107,7 +108,7 @@ describe('what the video models send', () => {
     const input = h3ImageToVideo.toInput(segment({ seconds: 7.5 }), files, 1);
 
     expect(input).toMatchObject({ duration: 8, resolution: '768P' });
-    expect(h3ImageToVideo.price(segment({ seconds: 7.5 }))).toBe(fromUsd(8 * 0.06));
+    expect(h3ImageToVideo.price(segment({ seconds: 7.5 }))).toEqual({ video: fromUsd(8 * 0.06) });
   });
 
   test('H3 Max names its references in the prompt in the order it is given them', () => {
@@ -164,20 +165,22 @@ describe('what the video models send', () => {
     const motion = { clip: 'tail', seconds: 2 };
     const price = (changes: Partial<AnimateRequest>) =>
       h3MaxReferenceToVideo.price(segment({ seconds: 5, references, ...changes }));
+    const total = (changes: Partial<AnimateRequest>) => totalOf(price(changes));
 
     // A square frame (576) and two square references (2 x 1,024) stay within the allowance.
-    expect(price({ picture: square })).toBe(fromUsd(0.4));
+    expect(total({ picture: square })).toBe(fromUsd(0.4));
     // A 16:9 frame (1,008) and two 16:9 references (2 x 1,824) are 560 tokens over.
-    expect(price({ picture: wide })).toBe(fromUsd(0.4 + 560 * 0.00002));
+    expect(total({ picture: wide })).toBe(fromUsd(0.4 + 560 * 0.00002));
     // An end frame adds another canvas.
-    expect(price({ picture: wide, last: 'k1' })).toBe(fromUsd(0.4 + 1_568 * 0.00002));
-    // Two seconds of motion add 12,096 tokens at 768p and 4,680 at 480p, by fal's table.
-    expect(price({ picture: wide, motion }) - price({ picture: wide })).toBe(
-      fromUsd(12_096 * 0.00002),
-    );
-    expect(price({ picture: low, motion })).toBe(fromUsd(0.25 + (8_718 - 4_096) * 0.00002));
+    expect(total({ picture: wide, last: 'k1' })).toBe(fromUsd(0.4 + 1_568 * 0.00002));
+    // Two seconds of motion add 12,096 tokens at 768p and 4,680 at 480p, by fal's table; the motion pays for them.
+    expect(price({ picture: wide, motion })).toEqual({
+      video: fromUsd(0.4 + 560 * 0.00002),
+      motion: fromUsd(12_096 * 0.00002),
+    });
+    expect(total({ picture: low, motion })).toBe(fromUsd(0.25 + (8_718 - 4_096) * 0.00002));
     // Its sound adds about 80 tokens a second.
-    expect(price({ picture: low, motion: { ...motion, sound: 'sound' } })).toBe(
+    expect(total({ picture: low, motion: { ...motion, sound: 'sound' } })).toBe(
       fromUsd(0.25 + (8_718 + 160 - 4_096) * 0.00002),
     );
   });
@@ -187,8 +190,8 @@ describe('what the video models send', () => {
       h3MaxTurboImageToVideo.price(
         segment({ seconds: 1, picture: { aspect: '16:9', height: 480 } }),
       ),
-    ).toBe(fromUsd(0.025));
-    expect(h3MaxTurboImageToVideo.price(segment({ seconds: 10 }))).toBe(fromUsd(0.4));
+    ).toEqual({ video: fromUsd(0.025) });
+    expect(h3MaxTurboImageToVideo.price(segment({ seconds: 10 }))).toEqual({ video: fromUsd(0.4) });
   });
 
   test('a finished clip is read as a file at its URL', () => {
@@ -232,8 +235,10 @@ describe('what the image models send', () => {
   );
 
   test('FLUX 2 Flash edit bills a megapixel for every image it is given and for the one it draws', () => {
-    expect(flux2Flash.price(drawing())).toBe(fromUsd(0.005));
-    expect(flux2FlashEdit.price(drawing({ references: cast.slice(0, 2) }))).toBe(fromUsd(0.015));
+    expect(flux2Flash.price(drawing())).toEqual({ pictures: fromUsd(0.005) });
+    expect(flux2FlashEdit.price(drawing({ references: cast.slice(0, 2) }))).toEqual({
+      pictures: fromUsd(0.015),
+    });
   });
 
   test('a picture flagged by the safety checker comes back black, so it is refused', () => {

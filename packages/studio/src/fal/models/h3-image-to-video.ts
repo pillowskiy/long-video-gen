@@ -21,7 +21,7 @@ export const h3ImageToVideo: FalVideoModel = {
   endpoint: 'minimax/h3/image-to-video',
   app: 'minimax/h3',
 
-  price: (request) => durationOf(request.seconds) * rateAt(RATES, request.picture),
+  price: (request) => ({ video: durationOf(request.seconds) * rateAt(RATES, request.picture) }),
 
   toInput: (request, files, seed) => ({
     prompt: promptFor(request),

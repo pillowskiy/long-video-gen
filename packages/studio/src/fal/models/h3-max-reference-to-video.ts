@@ -1,6 +1,7 @@
 import type { Aspect } from '#film/description.ts';
 import type { AnimateRequest, Picture } from '#film/steps.ts';
-import { fromUsd, type Micros } from '#money.ts';
+import type { Price } from '#models/models.ts';
+import { fromUsd } from '#money.ts';
 
 import { type FalVideoModel, urlOf } from '../fal-model.ts';
 import { H3_HEIGHTS, promptFor, rateAt, readVideo, resolutionFor } from './h3.ts';
@@ -30,15 +31,19 @@ const motionTokens = (seconds: number, picture: Picture) =>
 // UNVERIFIED: about 80 tokens a second of reference sound, as given when the sound was added.
 const soundTokens = (seconds: number) => Math.ceil(80 * seconds);
 
-function priceOf({ seconds, picture, references, motion, last }: AnimateRequest): Micros {
+const extraOf = (tokens: number) => Math.max(0, tokens - INCLUDED_TOKENS) * PER_TOKEN;
+
+/** The video's seconds and its frames and images; the motion is what its clip and sound add on top. */
+function priceOf({ seconds, picture, references, motion, last }: AnimateRequest): Price {
   // References are drawn at the film's picture, so each adds the tokens of that shape.
   const images = references.length * REFERENCE_TOKENS[picture.aspect];
   const frames = (last ? 2 : 1) * frameTokens(picture);
   const moving = motion ? motionTokens(motion.seconds, picture) : 0;
   const heard = motion?.sound ? soundTokens(motion.seconds) : 0;
-  const extra = Math.max(0, frames + images + moving + heard - INCLUDED_TOKENS);
+  const still = extraOf(frames + images);
+  const video = Math.round(seconds * rateAt(RATES, picture)) + still;
 
-  return Math.round(seconds * rateAt(RATES, picture)) + extra * PER_TOKEN;
+  return motion ? { video, motion: extraOf(frames + images + moving + heard) - still } : { video };
 }
 
 /** fal's H3 Max reference-to-video: opens on a given frame, sees the clip before as motion, keeps identity from references. */

@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { type Description, draftSchema } from '#film/description.ts';
 import type { WriteRequest } from '#film/steps.ts';
+import { totalOf } from '#models/models.ts';
 import { fromUsd } from '#money.ts';
 
 import { writer } from '../models/writer.ts';
@@ -125,7 +126,7 @@ scenario('the writer', () => {
   });
 
   test('a draft is priced at a fraction of a cent on the default LLM', () => {
-    const price = fal.price(request);
+    const price = totalOf(fal.price(request));
 
     expect(price).toBeGreaterThan(0);
     expect(price).toBeLessThan(fromUsd(0.01));
@@ -135,6 +136,6 @@ scenario('the writer', () => {
     const other = writer({ llm: 'openai/gpt-6-luna', rates: { input: 0.1, output: 0.5 } });
 
     expect(other.name).not.toBe(fal.name);
-    expect(other.price(request)).toBeGreaterThan(fal.price(request));
+    expect(totalOf(other.price(request))).toBeGreaterThan(totalOf(fal.price(request)));
   });
 });

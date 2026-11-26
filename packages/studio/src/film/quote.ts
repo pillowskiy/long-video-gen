@@ -1,4 +1,4 @@
-import type { Model } from '#models/models.ts';
+import { add, type Model, type Price, totalOf } from '#models/models.ts';
 import type { Profile } from '#models/profile.ts';
 import type { Micros } from '#money.ts';
 
@@ -8,7 +8,8 @@ import { isPaid, type PaidStep, type Plan } from './steps.ts';
 
 export const modelFor = (step: PaidStep, { models }: Profile): Model => models[step.kind];
 
-export function priceStep(step: PaidStep, { models }: Profile): Micros {
+/** What a step pays for, by the price its model gives. */
+export function priceOf(step: PaidStep, { models }: Profile): Price {
   switch (step.kind) {
     case 'writer':
       return models.writer.price(step.request);
@@ -21,9 +22,13 @@ export function priceStep(step: PaidStep, { models }: Profile): Micros {
   }
 }
 
+export const priceStep = (step: PaidStep, profile: Profile): Micros =>
+  totalOf(priceOf(step, profile));
+
 /**
  * What the plan still costs: the steps without an output that are not already paid for or held,
- * and an allowance for retakes, stated as the profile's assumption until real runs measure it.
+ * what that money pays for, and an allowance for retakes, stated as the profile's assumption
+ * until real runs measure it.
  */
 export function quote(plan: Plan, state: FilmState, profile: Profile): Quote {
   const missing = plan.steps.filter(isPaid).filter((step) => {
@@ -39,5 +44,6 @@ export function quote(plan: Plan, state: FilmState, profile: Profile): Quote {
     certain: price(missing),
     retakes: Math.round(price(segments) * profile.retakes),
     steps: missing.map((step) => step.key),
+    paysFor: missing.reduce<Price>((sum, step) => add(sum, priceOf(step, profile)), {}),
   };
 }

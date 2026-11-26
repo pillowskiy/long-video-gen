@@ -10,20 +10,25 @@ export function testProfile(changes: Partial<Profile> = {}): Profile {
     segment: 1,
     motion: 0.5,
     models: {
-      writer: { name: 'test-writer', version: 1, operation: 'write', price: () => fromUsd(0.001) },
+      writer: {
+        name: 'test-writer',
+        version: 1,
+        operation: 'write',
+        price: () => ({ writer: fromUsd(0.001) }),
+      },
       reference: {
         name: 'test-sketch',
         version: 1,
         operation: 'draw',
         references: 0,
-        price: () => fromUsd(0.01),
+        price: () => ({ pictures: fromUsd(0.01) }),
       },
       keyframe: {
         name: 'test-edit',
         version: 1,
         operation: 'draw',
         references: 2,
-        price: () => fromUsd(0.01),
+        price: () => ({ pictures: fromUsd(0.01) }),
       },
       segment: {
         name: 'test-clip',
@@ -33,7 +38,7 @@ export function testProfile(changes: Partial<Profile> = {}): Profile {
         heights: [480],
         references: 2,
         continues: { motion: true, sound: true, repeats: 0 },
-        price: (request) => Math.round(request.seconds * fromUsd(0.05)),
+        price: (request) => ({ video: Math.round(request.seconds * fromUsd(0.05)) }),
       },
     },
     retakes: 0.33,
