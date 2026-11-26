@@ -119,11 +119,31 @@ describe('what the video models send', () => {
     expect(input.prompt).toMatch(/^Image 1 is Mira, a red fox\.\nImage 2 is the frozen river\./);
   });
 
-  test('H3 Max charges reference tokens past the 4,096 a request includes, its first frame counted', () => {
+  test('H3 Max sees the clip before as its motion, named in the prompt as Video 1', () => {
+    const request = segment({ motion: { clip: 'tail', seconds: 2.5 } });
+
+    const input = h3MaxReferenceToVideo.toInput(request, files, 1);
+
+    expect(input).toMatchObject({ reference_video_urls: [files.tail] });
+    expect(input.prompt).toContain('Video 1 shows the moment just before this shot');
+  });
+
+  test('what is said comes last in the prompt, with no instruction beside a quote', () => {
+    const lines = [{ speaker: 'Mira', text: 'Not yet.' }];
+
+    const input = h3MaxReferenceToVideo.toInput(segment({ lines }), files, 1);
+
+    const prompt = String(input.prompt);
+    expect(prompt.split('\n').at(-1)).toBe('Dialogue: Mira says: "Not yet."');
+    expect(prompt.match(/"/g)).toHaveLength(2);
+  });
+
+  test('H3 Max charges reference tokens past the 4,096 a request includes, frame and motion counted', () => {
     const square = { aspect: '1:1', height: 768 } as const;
     const wide = { aspect: '16:9', height: 768 } as const;
     const low = { aspect: '16:9', height: 480 } as const;
     const references = cast.slice(0, 2);
+    const motion = { clip: 'tail', seconds: 2 };
     const price = (changes: Partial<AnimateRequest>) =>
       h3MaxReferenceToVideo.price(segment({ seconds: 5, references, ...changes }));
 
@@ -131,8 +151,11 @@ describe('what the video models send', () => {
     expect(price({ picture: square })).toBe(fromUsd(0.4));
     // A 16:9 frame (1,008) and two 16:9 references (2 x 1,824) are 560 tokens over.
     expect(price({ picture: wide })).toBe(fromUsd(0.4 + 560 * 0.00002));
-    // A 16:9 frame at 480p (390) and two references (2 x 1,824) stay within it.
-    expect(price({ picture: low })).toBe(fromUsd(0.25));
+    // Two seconds of motion add 12,096 tokens at 768p and 4,680 at 480p, by fal's table.
+    expect(price({ picture: wide, motion }) - price({ picture: wide })).toBe(
+      fromUsd(12_096 * 0.00002),
+    );
+    expect(price({ picture: low, motion })).toBe(fromUsd(0.25 + (8_718 - 4_096) * 0.00002));
   });
 
   test('H3 Max Turbo bills the seconds asked for at its standard rate', () => {

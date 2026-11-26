@@ -24,22 +24,34 @@ export function rateAt(rates: Record<number, Micros>, { height }: Picture): Micr
   return rate;
 }
 
-/** The segment's prompt, with references named the way H3 expects: "Image 1 is ...". */
-export function promptFor({ action, camera, look, references }: AnimateRequest): string {
+/**
+ * The segment's prompt, with references named the way H3 expects: "Image 1 is ...", "Video 1 ...".
+ * What is said comes last and alone, since H3 speaks the words that stand next to a quote.
+ */
+export function promptFor(request: AnimateRequest): string {
+  const { action, camera, sound, lines, look, references, motion } = request;
   const named = references.map((reference, index) => `Image ${index + 1} is ${reference.name}.`);
+  const continued = motion
+    ? ['Video 1 shows the moment just before this shot: go on with its motion, camera and sound.']
+    : [];
   const keep =
     named.length > 0
       ? ['Keep everyone and everything consistent with their reference images.']
       : [];
+  const spoken = lines.map((line) => `${line.speaker} says: "${line.text}"`);
+  const dialogue = spoken.length > 0 ? [`Dialogue: ${spoken.join(' ')}`] : [];
 
   return [
     ...named,
+    ...continued,
     ...keep,
     action,
     `Camera: ${camera}`,
+    `Sound: ${sound}`,
     `Style: ${look.style}`,
     `Mood: ${look.mood}`,
     `Camera language: ${look.camera}`,
+    ...dialogue,
   ].join('\n');
 }
 

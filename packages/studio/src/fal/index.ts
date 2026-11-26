@@ -14,7 +14,14 @@ export { h3ImageToVideo } from './models/h3-image-to-video.ts';
 export { h3MaxReferenceToVideo } from './models/h3-max-reference-to-video.ts';
 export { h3MaxTurboImageToVideo } from './models/h3-max-turbo-image-to-video.ts';
 export { defaultWriter, writer, writerDefaults, type WriterOptions } from './models/writer.ts';
-export { evalProfile, falProfiles, filmProfile, smokeProfile } from './profiles.ts';
+export {
+  evalProfile,
+  falProfiles,
+  filmProfile,
+  profileDefaults,
+  type ProfileOptions,
+  smokeProfile,
+} from './profiles.ts';
 export {
   FalStorage,
   falStorageDefaults,

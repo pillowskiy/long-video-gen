@@ -22,15 +22,21 @@ function frameTokens({ aspect, height }: Picture): number {
   return Math.floor(long / 32) * Math.floor(height / 32);
 }
 
-function priceOf({ seconds, picture, references }: AnimateRequest): Micros {
+// fal's table counts a motion clip of 2 s as 12 canvases: 12,096 tokens at 16:9 768p, 4,680 at 480p.
+// UNVERIFIED: that the count grows with the clip's length, six canvases a second.
+const motionTokens = (seconds: number, picture: Picture) =>
+  Math.ceil(seconds * 6) * frameTokens(picture);
+
+function priceOf({ seconds, picture, references, motion }: AnimateRequest): Micros {
   // References are drawn at the film's picture, so each adds the tokens of that shape.
   const images = references.length * REFERENCE_TOKENS[picture.aspect];
-  const extra = Math.max(0, frameTokens(picture) + images - INCLUDED_TOKENS);
+  const moving = motion ? motionTokens(motion.seconds, picture) : 0;
+  const extra = Math.max(0, frameTokens(picture) + images + moving - INCLUDED_TOKENS);
 
   return Math.round(seconds * rateAt(RATES, picture)) + extra * PER_TOKEN;
 }
 
-/** fal's H3 Max reference-to-video: opens on a given frame while references keep identity. */
+/** fal's H3 Max reference-to-video: opens on a given frame, sees the clip before as motion, keeps identity from references. */
 export const h3MaxReferenceToVideo: FalVideoModel = {
   name: 'h3-max-reference-to-video',
   version: 2,
@@ -39,17 +45,20 @@ export const h3MaxReferenceToVideo: FalVideoModel = {
   heights: H3_HEIGHTS,
   // fal takes nine; two are what the film profile recommends to keep the price near the included tokens.
   references: 2,
-  continues: { motion: false, repeats: 0 },
+  continues: { motion: true, repeats: 0 },
   endpoint: 'minimax/h3-max/reference-to-video',
 
   price: priceOf,
 
+  // UNVERIFIED: whether H3 hears the sound of a motion clip; the run that passed also sent it as reference audio.
   toInput: (request, files, seed) => {
     const references = request.references.map((reference) => urlOf(files, reference.image));
+    const { motion } = request;
     return {
       prompt: promptFor(request),
       image_url: urlOf(files, request.first),
       ...(references.length > 0 ? { reference_image_urls: references } : {}),
+      ...(motion ? { reference_video_urls: [urlOf(files, motion.clip)] } : {}),
       resolution: resolutionFor(request.picture),
       duration: request.seconds,
       seed,
