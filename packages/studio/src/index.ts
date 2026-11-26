@@ -1,6 +1,9 @@
 export type { Assets } from './assets.ts';
 export { type Clock, systemClock } from './clock.ts';
-export type { Codec, Cut, Join } from './codec.ts';
+export type { Codec, Cut, Join, Raster } from './codec.ts';
+export { composerDefaults, type ComposerOptions } from './composer/composer.ts';
+export { thresholdDefaults, type Thresholds } from './composer/judge.ts';
+export type { Measures } from './composer/measures.ts';
 export type { Checked, Dispatch, Engine, Produced, Sent, Source } from './engine.ts';
 export type { Command } from './film/decide.ts';
 export * from './film/description.ts';

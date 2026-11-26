@@ -38,7 +38,19 @@ export type Output =
   | { kind: 'text'; asset: Asset }
   | { kind: 'image'; asset: Asset }
   | { kind: 'clip'; asset: Asset; probe: Probe }
-  | { kind: 'film'; asset: Asset; probe: Probe; starts: number[] };
+  | {
+      kind: 'film';
+      asset: Asset;
+      probe: Probe;
+      /** The film's frame where each segment starts. */
+      starts: number[];
+      seams: SeamVerdict[];
+      parts: PartVerdict[];
+      /** The measures of every frame, as JSON. */
+      measures: Asset;
+      /** The film with a panel of its measures under it, when it was composed in debug mode. */
+      debug?: Asset;
+    };
 
 /** What a render aims for: the whole film, or only the references and keyframes, to check before motion. */
 export type Until = 'film' | 'keyframes';

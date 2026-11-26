@@ -1,7 +1,7 @@
-import { execFile } from 'node:child_process';
+import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 
-import type { Codec, Join } from '#codec.ts';
+import type { Codec, Join, Raster } from '#codec.ts';
 import type { Probe } from '#film/events.ts';
 
 const exec = promisify(execFile);
@@ -34,6 +34,20 @@ const ratio = (value: string) => {
 
 // Seconds as ffmpeg reads them, without the exponent JavaScript writes for tiny numbers.
 const seconds = (value: number) => value.toFixed(6);
+
+/** Waits for a child to exit, with why it failed when it did. */
+function exited(child: ChildProcess, doing: string): Promise<Error | undefined> {
+  const errors: Buffer[] = [];
+  child.stderr?.on('data', (chunk: Buffer) => errors.push(chunk));
+
+  return new Promise((resolve) => {
+    child.on('error', resolve);
+    child.on('close', (code) => {
+      const reason = Buffer.concat(errors).toString().trim() || `exit ${code}`;
+      resolve(code === 0 ? undefined : new Error(`ffmpeg failed ${doing}: ${reason}`));
+    });
+  });
+}
 
 /** The codec on the local ffmpeg and ffprobe binaries, always called with argument arrays. */
 export class FfmpegCodec implements Codec {
@@ -120,6 +134,46 @@ export class FfmpegCodec implements Codec {
       ...this.#encoding(),
       out,
     ]);
+  }
+
+  async *frames(path: string, width: number, colour: 'grey' | 'rgb'): AsyncIterable<Raster> {
+    const source = await this.probe(path);
+    const height = Math.max(2, Math.round((width * source.height) / source.width / 2) * 2);
+    const depth = colour === 'grey' ? 1 : 3;
+    const size = width * height * depth;
+
+    const decoder = spawn(this.#options.ffmpeg, [
+      '-v',
+      'error',
+      '-i',
+      path,
+      '-vf',
+      `scale=${width}:${height}`,
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      colour === 'grey' ? 'gray' : 'rgb24',
+      '-',
+    ]);
+    const ended = exited(decoder, `decoding ${path}`);
+
+    try {
+      let pending = Buffer.alloc(0);
+      for await (const chunk of decoder.stdout) {
+        pending = Buffer.concat([pending, Buffer.from(chunk)]);
+        while (pending.length >= size) {
+          const data = new Uint8Array(pending.subarray(0, size));
+          pending = pending.subarray(size);
+          yield { width, height, data };
+        }
+      }
+    } finally {
+      // A reader that stops early leaves the decoder blocked on a full pipe.
+      if (decoder.exitCode === null) decoder.kill();
+    }
+
+    const failure = await ended;
+    if (failure) throw failure;
   }
 
   async sound(path: string, rate: number): Promise<Float32Array> {

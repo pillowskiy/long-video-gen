@@ -24,6 +24,8 @@ export interface Codec {
   tail(path: string, seconds: number, out: string): Promise<void>;
   /** Joins the cuts into one video, the pictures end to end and the sounds end to end, encoded once. */
   join(join: Join, out: string): Promise<void>;
+  /** A video's frames scaled to a width, in grey or in RGB, one after another. */
+  frames(path: string, width: number, colour: 'grey' | 'rgb'): AsyncIterable<Raster>;
   /** A video's sound in one channel at a rate, as samples from -1 to 1. */
   sound(path: string, rate: number): Promise<Float32Array>;
 }

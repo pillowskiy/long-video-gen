@@ -1,5 +1,8 @@
+import { readFile } from 'node:fs/promises';
+
 import { describe, expect, test } from 'vitest';
 
+import type { Measures } from '#composer/measures.ts';
 import { FfmpegCodec } from '#ffmpeg/ffmpeg-codec.ts';
 import type { Probe } from '#film/events.ts';
 import type { Film } from '#film/film.ts';
@@ -44,7 +47,7 @@ async function longestSilence(path: string, { sound }: Probe): Promise<number> {
 }
 
 describe('a film', { timeout: 60_000 }, () => {
-  test('an idea becomes one film: no frame repeated, its sound on the picture', async () => {
+  test('an idea becomes one film: no frame repeated, its sound on the picture, its seams smooth', async () => {
     const { person, film, assets } = scene();
 
     await person.drafts(3);
@@ -61,6 +64,25 @@ describe('a film', { timeout: 60_000 }, () => {
     expect(silence).toBeLessThan(2);
     // The film's sound ends where its last clip's does, so none was lost or added at a seam.
     expect(silent(output.probe)).toBeCloseTo(last ? silent(last.probe) : 0, -1);
+    expect(output.seams.map((seam) => seam.ok)).toEqual([true, true]);
+    expect(output.parts.every((part) => part.ok)).toBe(true);
+  });
+
+  test('a seam where the motion jumps is judged failed, and only that seam', async () => {
+    const { person, film, assets } = scene({
+      script: (step) => (step.kind === 'segment' && step.of === 's3' ? { pan: 8 } : {}),
+    });
+
+    await person.drafts(3);
+    await person.renders();
+
+    const { output } = joined(film());
+    const kept = await assets.path(output.measures);
+    const text = await readFile(kept, 'utf8');
+    const measures: Measures = JSON.parse(text);
+    expect(output.seams.map((seam) => seam.ok)).toEqual([true, false]);
+    expect(output.seams[1]?.checks.camera.ok).toBe(false);
+    expect(measures.cameraX).toHaveLength(output.probe.frames);
   });
 
   test('a clip that runs past its length is joined whole', async () => {

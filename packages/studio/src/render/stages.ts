@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import type { Assets } from '#assets.ts';
 import type { Codec } from '#codec.ts';
-import { Composer } from '#composer/composer.ts';
+import { Composer, type ComposerOptions } from '#composer/composer.ts';
 import { scratch } from '#composer/scratch.ts';
 import type { Engine, Produced } from '#engine.ts';
 import { describe, type Description } from '#film/description.ts';
@@ -121,9 +121,13 @@ export function framing(codec: Codec, assets: Assets): Local {
   };
 }
 
-/** The film: its made clips joined by the composer. */
-export function composing(codec: Codec, assets: Assets): Local {
-  const composer = new Composer(codec, assets);
+/** The film: its made clips joined, measured and judged by the composer. */
+export function composing(
+  codec: Codec,
+  assets: Assets,
+  options: Partial<ComposerOptions> = {},
+): Local {
+  const composer = new Composer(codec, assets, options);
   return {
     make(step, state) {
       if (step.kind !== 'film') throw new Error(`a ${step.kind} is cut from a clip, not composed`);

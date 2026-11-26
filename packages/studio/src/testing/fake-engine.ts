@@ -14,6 +14,8 @@ const exec = promisify(execFile);
 export type Behaviour = {
   send?: 'accept' | 'refuse' | 'unknown';
   result?: 'done' | 'transient' | 'refused';
+  /** How many pixels a frame the picture of a clip it makes pans by. */
+  pan?: number;
 };
 
 export type Script = (step: PaidStep, attempt: number) => Behaviour;
@@ -100,11 +102,11 @@ export class FakeEngine implements Engine {
     if (behaviour.result === 'refused')
       return { outcome: 'failed', kind: 'refused', reason: 'a stand-in 422' };
 
-    const produced = await this.#produce(request.dispatch);
+    const produced = await this.#produce(request.dispatch, behaviour);
     return { outcome: 'done', produced };
   }
 
-  async #produce({ step, seed, files }: Dispatch): Promise<Produced> {
+  async #produce({ step, seed, files }: Dispatch, behaviour: Behaviour): Promise<Produced> {
     await mkdir(this.#directory, { recursive: true });
     if (step.kind === 'writer')
       return { kind: 'text', text: JSON.stringify(draftFor(step.request)) };
@@ -116,7 +118,7 @@ export class FakeEngine implements Engine {
       const first = files[step.request.first];
       if (!made && first) {
         const seconds = step.request.seconds + this.#overrun;
-        const pan = PAN / width;
+        const pan = (behaviour.pan ?? PAN) / width;
         await exec('ffmpeg', [
           '-v',
           'error',
