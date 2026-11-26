@@ -24,7 +24,8 @@ export const segmentSchema = z.object({
   seconds: z.number().positive(),
 });
 
-const shape = z.object({
+/** A description's shape alone; `describe` adds the storyboard's rules and a profile's limits. */
+export const descriptionSchema = z.object({
   idea: ideaSchema,
   bible: z.object({ look: lookSchema, references: z.array(referenceSchema).min(1) }),
   storyboard: z.object({
@@ -41,7 +42,7 @@ export type Reference = z.infer<typeof referenceSchema>;
 export type Keyframe = z.infer<typeof keyframeSchema>;
 export type Segment = z.infer<typeof segmentSchema>;
 /** What the person describes and edits: the bible, the storyboard and the selected takes. */
-export type Description = z.infer<typeof shape>;
+export type Description = z.infer<typeof descriptionSchema>;
 
 /** What a profile's models allow: the shortest film, and how long one segment may be. */
 export type Limits = { least: number; segment: { min: number; max: number } };
@@ -51,7 +52,7 @@ export type Limits = { least: number; segment: { min: number; max: number } };
  * shape it holds the storyboard's rules, so one parse says everything that is wrong with it.
  */
 export function describe(limits: Limits) {
-  return shape.superRefine(({ idea, bible, storyboard, takes }, context) => {
+  return descriptionSchema.superRefine(({ idea, bible, storyboard, takes }, context) => {
     const { keyframes, segments } = storyboard;
 
     if (keyframes.length !== segments.length + 1) {
