@@ -1,0 +1,57 @@
+import { z } from 'zod';
+
+import type { AnimateRequest, Picture } from '#film/steps.ts';
+import type { Micros } from '#money.ts';
+
+import type { Answer } from '../fal-model.ts';
+
+/** The heights H3 generates natively; 1080P and 2K refine or upscale a 768P base. */
+export const H3_HEIGHTS = [480, 768];
+
+const RESOLUTIONS: Record<number, string> = { 480: '480P', 768: '768P' };
+
+export function resolutionFor({ height }: Picture): string {
+  const resolution = RESOLUTIONS[height];
+  if (!resolution) throw new Error(`H3 makes ${H3_HEIGHTS.join(' or ')} px, not ${height}`);
+
+  return resolution;
+}
+
+export function rateAt(rates: Record<number, Micros>, { height }: Picture): Micros {
+  const rate = rates[height];
+  if (rate === undefined) throw new Error(`H3 has no price at ${height} px`);
+
+  return rate;
+}
+
+/** The segment's prompt, with references named the way H3 expects: "Image 1 is ...". */
+export function promptFor({ action, camera, look, references }: AnimateRequest): string {
+  const named = references.map((reference, index) => `Image ${index + 1} is ${reference.name}.`);
+  const keep =
+    named.length > 0
+      ? ['Keep everyone and everything consistent with their reference images.']
+      : [];
+
+  return [
+    ...named,
+    ...keep,
+    action,
+    `Camera: ${camera}`,
+    `Style: ${look.style}`,
+    `Mood: ${look.mood}`,
+    `Camera language: ${look.camera}`,
+  ].join('\n');
+}
+
+const result = z.object({
+  video: z.object({ url: z.string().min(1), content_type: z.string().nullish() }),
+});
+
+export function readVideo(answer: unknown): Answer {
+  const { video } = result.parse(answer);
+
+  return {
+    outcome: 'done',
+    produced: { kind: 'file', source: { url: video.url }, mime: video.content_type ?? 'video/mp4' },
+  };
+}

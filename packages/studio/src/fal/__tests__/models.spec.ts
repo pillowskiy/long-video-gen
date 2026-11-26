@@ -1,0 +1,220 @@
+import { describe, expect, test } from 'vitest';
+
+import type { Aspect } from '#film/description.ts';
+import type { AnimateRequest, DrawRequest, Picture } from '#film/steps.ts';
+import { fromUsd } from '#money.ts';
+
+import type { FalImageModel, FalVideoModel } from '../fal-model.ts';
+import { sizeFor } from '../models/flux-2.ts';
+import { flux2Flash } from '../models/flux-2-flash.ts';
+import { flux2FlashEdit } from '../models/flux-2-flash-edit.ts';
+import { h3ImageToVideo } from '../models/h3-image-to-video.ts';
+import { h3MaxReferenceToVideo } from '../models/h3-max-reference-to-video.ts';
+import { h3MaxTurboImageToVideo } from '../models/h3-max-turbo-image-to-video.ts';
+import { problemsWith } from './openapi.ts';
+
+const look = {
+  style: 'hand-painted watercolour',
+  mood: 'hushed, cold dawn',
+  camera: 'slow and steady, at eye level',
+};
+
+const files = {
+  k0: 'https://v3b.fal.media/files/b/k0.png',
+  k1: 'https://v3b.fal.media/files/b/k1.png',
+  fox: 'https://v3b.fal.media/files/b/fox.png',
+  river: 'https://v3b.fal.media/files/b/river.png',
+  heron: 'https://v3b.fal.media/files/b/heron.png',
+  pines: 'https://v3b.fal.media/files/b/pines.png',
+};
+
+const cast = [
+  { name: 'Mira, a red fox', image: 'fox' },
+  { name: 'the frozen river', image: 'river' },
+  { name: 'a grey heron', image: 'heron' },
+  { name: 'the pine forest', image: 'pines' },
+];
+
+const segment = (changes: Partial<AnimateRequest> = {}): AnimateRequest => ({
+  action: 'Mira steps onto the ice and crosses toward the far bank.',
+  camera: 'a slow push in',
+  look,
+  seconds: 6,
+  first: 'k0',
+  last: 'k1',
+  references: [],
+  picture: { aspect: '16:9', height: 768 },
+  ...changes,
+});
+
+const drawing = (changes: Partial<DrawRequest> = {}): DrawRequest => ({
+  subject: 'Mira stands at the edge of the frozen river, ears up, at first light.',
+  look,
+  references: [],
+  picture: { aspect: '16:9', height: 768 },
+  ...changes,
+});
+
+const SCHEMAS = new Map<string, string>([
+  [h3ImageToVideo.name, 'h3-image-to-video'],
+  [h3MaxReferenceToVideo.name, 'h3-max-reference-to-video'],
+  [h3MaxTurboImageToVideo.name, 'h3-max-turbo-image-to-video'],
+  [flux2Flash.name, 'flux-2-flash'],
+  [flux2FlashEdit.name, 'flux-2-flash-edit'],
+]);
+
+const problems = (model: FalVideoModel | FalImageModel, input: unknown) =>
+  problemsWith(input, SCHEMAS.get(model.name) ?? model.name, model.endpoint);
+
+const videos = [h3ImageToVideo, h3MaxReferenceToVideo, h3MaxTurboImageToVideo];
+const images = [flux2Flash, flux2FlashEdit];
+const pictures: Picture[] = (['16:9', '9:16', '1:1'] satisfies Aspect[]).flatMap((aspect) =>
+  [480, 768].map((height) => ({ aspect, height })),
+);
+
+describe('what the video models send', () => {
+  test.each(
+    videos.flatMap((model) => pictures.map((picture) => [model.name, model, picture] as const)),
+  )('%s sends what its endpoint takes, at every picture', (_name, model, picture) => {
+    const seconds = Math.max(model.seconds.min, 5.5);
+    const references = cast.slice(0, model.references);
+    const input = model.toInput(segment({ seconds, picture, references }), files, 3_141_592_653);
+
+    expect(problems(model, input)).toEqual([]);
+  });
+
+  test.each(videos.map((model) => [model.name, model] as const))(
+    '%s carries the seed, an explicit resolution and no prompt expansion',
+    (_name, model) => {
+      const input = model.toInput(segment({ picture: { aspect: '16:9', height: 480 } }), files, 7);
+
+      expect(input).toMatchObject({
+        seed: 7,
+        resolution: '480P',
+        prompt_expansion_mode: 'disabled',
+      });
+    },
+  );
+
+  test('official H3 is asked for whole seconds, never fewer than the segment lasts', () => {
+    const input = h3ImageToVideo.toInput(segment({ seconds: 7.5 }), files, 1);
+
+    expect(input).toMatchObject({ duration: 8, resolution: '768P' });
+    expect(h3ImageToVideo.price(segment({ seconds: 7.5 }))).toBe(fromUsd(8 * 0.06));
+  });
+
+  test('H3 Max names its references in the prompt in the order it is given them', () => {
+    const input = h3MaxReferenceToVideo.toInput(
+      segment({ references: cast.slice(0, 2) }),
+      files,
+      1,
+    );
+
+    expect(input).toMatchObject({ reference_image_urls: [files.fox, files.river] });
+    expect(input.prompt).toMatch(/^Image 1 is Mira, a red fox\.\nImage 2 is the frozen river\./);
+  });
+
+  test('H3 Max charges reference tokens past the 4,096 a request includes, frames counted', () => {
+    const square = { aspect: '1:1', height: 768 } as const;
+    const wide = { aspect: '16:9', height: 768 } as const;
+
+    // Two square frames (2 x 576) and two square references (2 x 1,024) stay within the allowance.
+    expect(
+      h3MaxReferenceToVideo.price(
+        segment({ seconds: 5, picture: square, references: cast.slice(0, 2) }),
+      ),
+    ).toBe(fromUsd(0.4));
+    // Two 16:9 frames (2 x 1,008) and two 16:9 references (2 x 1,824) are 1,568 tokens over.
+    expect(
+      h3MaxReferenceToVideo.price(
+        segment({ seconds: 5, picture: wide, references: cast.slice(0, 2) }),
+      ),
+    ).toBe(fromUsd(0.4 + 1_568 * 0.00002));
+    expect(
+      h3MaxReferenceToVideo.price(
+        segment({ seconds: 5, picture: { aspect: '16:9', height: 480 } }),
+      ),
+    ).toBe(fromUsd(0.25));
+  });
+
+  test('H3 Max Turbo bills the seconds asked for at its standard rate', () => {
+    expect(
+      h3MaxTurboImageToVideo.price(
+        segment({ seconds: 1, picture: { aspect: '16:9', height: 480 } }),
+      ),
+    ).toBe(fromUsd(0.025));
+    expect(h3MaxTurboImageToVideo.price(segment({ seconds: 10 }))).toBe(fromUsd(0.4));
+  });
+
+  test('a finished clip is read as a file at its URL', () => {
+    const read = h3MaxReferenceToVideo.read({
+      video: { url: 'https://v3b.fal.media/files/b/clip.mp4' },
+      seed: 1,
+    });
+
+    expect(read).toEqual({
+      outcome: 'done',
+      produced: {
+        kind: 'file',
+        source: { url: 'https://v3b.fal.media/files/b/clip.mp4' },
+        mime: 'video/mp4',
+      },
+    });
+  });
+});
+
+describe('what the image models send', () => {
+  test.each(
+    images.flatMap((model) => pictures.map((picture) => [model.name, model, picture] as const)),
+  )('%s sends what its endpoint takes, at every picture', (_name, model, picture) => {
+    const references = cast.slice(0, model.references);
+    const input = model.toInput(drawing({ picture, references }), files, 3_141_592_653);
+
+    expect(problems(model, input)).toEqual([]);
+    expect(input).toMatchObject({ seed: 3_141_592_653, enable_prompt_expansion: false });
+  });
+
+  test.each(pictures.map((picture) => [picture.aspect, picture.height, picture] as const))(
+    'a %s picture %i px high is drawn within 512 to 2048 a side, in its shape',
+    (_aspect, _height, picture) => {
+      const { width, height } = sizeFor(picture);
+      const ratio = picture.aspect === '1:1' ? 1 : picture.aspect === '16:9' ? 16 / 9 : 9 / 16;
+
+      expect(Math.min(width, height)).toBe(Math.max(512, picture.height));
+      expect(Math.max(width, height)).toBeLessThanOrEqual(2048);
+      expect(width / height).toBeCloseTo(ratio, 1);
+    },
+  );
+
+  test('FLUX 2 Flash edit bills a megapixel for every image it is given and for the one it draws', () => {
+    expect(flux2Flash.price(drawing())).toBe(fromUsd(0.005));
+    expect(flux2FlashEdit.price(drawing({ references: cast.slice(0, 2) }))).toBe(fromUsd(0.015));
+  });
+
+  test('a picture flagged by the safety checker comes back black, so it is refused', () => {
+    const flagged = {
+      images: [{ url: 'https://v3b.fal.media/files/b/black.png' }],
+      has_nsfw_concepts: [true],
+    };
+
+    expect(flux2FlashEdit.read(flagged)).toMatchObject({ outcome: 'failed', kind: 'refused' });
+  });
+});
+
+describe('the schema check', () => {
+  test('it finds a wrong enum, a field out of range and a misspelled field', () => {
+    const input = {
+      prompt: 'a fox',
+      prompt_expansion_mode: 'disabled',
+      resolution: '720P',
+      duration: 20,
+      sead: 1,
+    };
+
+    expect(problems(h3MaxTurboImageToVideo, input)).toEqual([
+      'input.resolution is "720P", not one of ["480P","768P","1080P"]',
+      'input.duration is above 15',
+      'input.sead is not a field of minimax/h3-max-turbo/image-to-video',
+    ]);
+  });
+});
