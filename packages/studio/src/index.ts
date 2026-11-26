@@ -14,5 +14,15 @@ export type * from './models/models.ts';
 export { checkProfile, limitsFor, type Profile } from './models/profile.ts';
 export { fromUsd, type Micros, toUsd } from './money.ts';
 export { defaults, type Options, type Overrides, type Retry } from './options.ts';
-export { Render } from './render/render.ts';
-export { Studio, type StudioParts } from './studio.ts';
+export { draft, redraft, Render, render, resume, type RunOptions } from './render/render.ts';
+export {
+  animating,
+  type Composed,
+  composing,
+  type Delivery,
+  drawing,
+  type Generated,
+  type Reading,
+  type Stages,
+  writing,
+} from './render/stages.ts';

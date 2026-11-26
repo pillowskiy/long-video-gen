@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Dispatch } from '#engine.ts';
 import { Film } from '#film/film.ts';
 import { fromUsd } from '#money.ts';
+import { render } from '#render/render.ts';
 
 import { scene } from './studio.dsl.ts';
 
@@ -18,15 +19,15 @@ describe('a render', { timeout: 120_000 }, () => {
     const length = whole.history.length - drafted;
 
     for (let stop = 1; stop < length; stop += 1) {
-      const { person, film, fal, history, keep, studio, profile } = scene();
+      const { person, film, fal, history, resumes, stages, options, profile } = scene();
       await person.drafts();
 
       // The consumer stores `stop` events of the render, then the process dies.
-      for await (const event of studio.render(film(), { budget: BUDGET })) {
+      for await (const event of render(film(), stages, { budget: BUDGET, options })) {
         history.push(event);
         if (history.length - drafted >= stop) break;
       }
-      await keep(studio.resume(film()));
+      await resumes();
 
       const sends = fal.received.map((each) => `${each.key}:${each.attempt}`);
       expect(new Set(sends).size, `stopped after ${stop} events`).toBe(sends.length);
@@ -39,7 +40,7 @@ describe('a render', { timeout: 120_000 }, () => {
   });
 
   test('sends no request before its reservation is stored', async () => {
-    const { person, film, fal, studio } = scene();
+    const { person, film, fal, stages, options } = scene();
     await person.drafts();
     const storedAt = new Map<string, number>();
     const sentAt: Array<{ key: string; at: number }> = [];
@@ -49,7 +50,7 @@ describe('a render', { timeout: 120_000 }, () => {
       return send(dispatch);
     };
 
-    for await (const event of studio.render(film(), { budget: BUDGET })) {
+    for await (const event of render(film(), stages, { budget: BUDGET, options })) {
       // A slow store: the render must not act on an event before this resolves.
       await new Promise((resolve) => setTimeout(resolve, 5));
       if (event.type === 'step-sending') storedAt.set(event.data.step.key, performance.now());

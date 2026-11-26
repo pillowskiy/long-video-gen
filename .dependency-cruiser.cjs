@@ -37,7 +37,7 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/studio/src/(ffmpeg|disk|fal)/' },
       to: {
-        path: '^packages/studio/src/(ffmpeg|disk|fal|render|composer|testing)/|^packages/studio/src/studio\\.ts$',
+        path: '^packages/studio/src/(ffmpeg|disk|fal|render|composer|testing)/',
         pathNot: '^packages/studio/src/$1/',
       },
     },

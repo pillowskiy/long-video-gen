@@ -133,7 +133,7 @@ type VideoModel = {
 ## Decisions and scheduling
 
 ```ts
-decide(command, state): FilmEvent[]          // the person's commands: draft, revise, render, stop
+decide(command, state): FilmEvent[]          // the person's commands: draft, redraft, revise, render, stop, resolve
 next(state, now): { events; work }           // the scheduler: reserves, retries, halts, all in one place
 evolve(state, event): FilmState              // applies a fact; decides nothing
 ```
@@ -141,22 +141,33 @@ evolve(state, event): FilmState              // applies a fact; decides nothing
 - **`decide` handles what the person asks for.** It checks a revision's `expectedVersion` and a render's budget.
 - **`next` holds every scheduling rule:**
   - which ready steps to send, within concurrency and budget;
-  - when a transient failure is retried;
+  - when a failed step is tried again;
   - when the render halts.
+
+  **Retries count per run.** Every draft, redraft and render starts a run, and the facts of a step record the run it was tried in:
+  - a transient failure is tried again after a backoff, up to a limit counted within the current run;
+  - a step that failed transiently or broke locally (the compose, say) in an earlier run is tried again by the next one;
+  - a refusal waits for the person, whatever run comes next.
 
   Its events reserve money (`step-sending`) or halt the render. Its work is to send, poll or make a local step.
 
 - **What the engine and the codec report is recorded directly as facts:** submitted, made, failed. Observations are not decisions, so they do not pass through `decide`.
+- **Two commands settle what a run cannot:**
+  - `redraft` starts the writer again on its next take, with a budget, when a draft did not come (an answer outside the schema, or a failure for good). The step gets a new key, so a new seed.
+  - `resolve` settles an unknown outcome as the person found it on the bill: charged, its reservation becomes spent; not charged, it is released. Either way the step may be sent again, as a new attempt.
 
 ```ts
 type Command =
   | { type: 'draft'; idea: Idea; profile: ProfileName; budget: Micros } // the writer runs under its own small budget
+  | { type: 'redraft'; budget: Micros } // the writer's next take, while the film is still drafting
   | { type: 'revise'; description: Description; expectedVersion: number }
   | { type: 'render'; budget: Micros; until: 'film' | 'keyframes' }
-  | { type: 'stop' };
+  | { type: 'stop' }
+  | { type: 'resolve'; key: Key; charged: boolean };
 
 type FilmEvent =
   | { type: 'film-started'; data: { idea: Idea; profile: ProfileName; budget: Micros } }
+  | { type: 'redraft-started'; data: { budget: Micros; take: number } }
   | { type: 'drafted'; data: { description: Description } }
   | { type: 'revised'; data: { description: Description; affects: StepKey[]; quote: Quote } }
   | { type: 'render-started'; data: { budget: Micros; until: 'film' | 'keyframes' } }
@@ -178,36 +189,48 @@ type FilmEvent =
       };
     }
   | { type: 'step-unknown'; data: { key: Key; attempt: number; reason: Reason } } // the POST's outcome cannot be confirmed
+  | { type: 'step-resolved'; data: { key: Key; attempt: number; charged: boolean; cost: Micros } }
   | { type: 'render-halted'; data: { reason: 'budget' | 'stopped'; needs?: Micros } };
 
 type Work =
   | { do: 'send'; step: Step; attempt: number } // only after its step-sending is stored
   | { do: 'poll'; step: Step; requestId: string }
-  | { do: 'make'; step: Step }; // local: frame, compose
+  | { do: 'make'; step: Step; attempt: number }; // local: frame, compose
 ```
 
 **A step's state is read from its events:**
 
-| State     | From                                                       | Next                                              |
-| --------- | ---------------------------------------------------------- | ------------------------------------------------- |
-| waiting   | derived: an input has no output                            | ready                                             |
-| ready     | derived: inputs made, no event                             | sending, if `next` reserves it                    |
-| sending   | `step-sending`                                             | submitted, refused, or unknown                    |
-| unknown   | `step-unknown`, or a previous flow's sending without an id | held with its reservation; the person decides     |
-| submitted | `step-submitted`                                           | made or failed                                    |
-| failed    | `step-failed`: transient                                   | sending again after a backoff, up to a limit      |
-| failed    | `step-failed`: refused or broken                           | nothing: the person revises or retakes, a new key |
-| made      | `step-made`                                                | final                                             |
+| State     | From                                                       | Next                                                   |
+| --------- | ---------------------------------------------------------- | ------------------------------------------------------ |
+| waiting   | derived: an input has no output                            | ready                                                  |
+| ready     | derived: inputs made, no event                             | sending, if `next` reserves it                         |
+| sending   | `step-sending`                                             | submitted, refused, or unknown                         |
+| unknown   | `step-unknown`, or a previous flow's sending without an id | held with its reservation until the person resolves it |
+| resolved  | `step-resolved`                                            | sending again, as a new attempt                        |
+| submitted | `step-submitted`                                           | made or failed                                         |
+| failed    | `step-failed`: transient                                   | sending again after a backoff, up to a limit per run   |
+| failed    | `step-failed`: broken                                      | sending or making again in the next run                |
+| failed    | `step-failed`: refused                                     | nothing: the person revises or retakes, a new key      |
+| made      | `step-made`                                                | final                                                  |
 
 When nothing is in flight, ready or due for a retry, `next` records `render-ended`: complete, or blocked by what is held, refused or broken. The view shows which.
 
 ## The flow
 
 ```ts
-async function* render(state, { budget, until, signal }): AsyncIterable<FilmEvent>
+draft(idea, profile, stages, { budget, signal, options }): Render
+redraft(film, stages, { budget, signal, options }): Render
+render(film, stages, { budget, until, signal, options }): Render
+resume(film, stages, { signal, options }): Render // Render is an AsyncIterable<FilmEvent>, iterated once
 ```
 
-- **The flow is the only imperative loop.** It runs `next`, yields its events, performs its work through the engine and the codec, yields what they report, and evolves its state.
+- **The flow is the only imperative loop.** It runs `next`, yields its events, performs its work through the stages, yields what they report, and evolves its state.
+- **The stages say how each kind of step is made.** The app builds the table, keyed by step kind, from its engine, codec and assets:
+  - a generated stage (writer, reference, keyframe, segment) is an engine, the assets its result is kept in, and how the result is read: the writer's answer against the description's schema, a picture as it is, a clip probed and measured against its keyframes;
+  - the composed stage (film) is the local join.
+
+  The flow knows no step kind: each stage owns its behaviour.
+
 - **Write-ahead, with its discipline.** A script confirmed that an async generator resumes only when its consumer pulls, while promises already in flight keep running. So:
   - a paid request starts only in the generator's body, right after the yield of its `step-sending`;
   - promises in flight only return results, which come back through the body;
@@ -228,7 +251,7 @@ async function* render(state, { budget, until, signal }): AsyncIterable<FilmEven
 | The POST                                                             | sent once, as a plain request without the client's automatic retry, with fallback routing off       |
 | 2xx with a request id                                                | `step-submitted`; polled by that id, also after a restart                                           |
 | 400, 401, 403, 404, 413, 422                                         | `step-failed: refused`; not accepted. A 422 may still be charged, so its reservation counts as cost |
-| Timeout, reset, any other status, or a crash before the id is stored | `step-unknown`: the reservation holds, the person decides, nothing is resent                        |
+| Timeout, reset, any other status, or a crash before the id is stored | `step-unknown`: the reservation holds and nothing is resent until the person resolves it            |
 | A 5xx during execution                                               | not billed; `step-failed: transient`, retried as a new attempt                                      |
 | Result                                                               | stored in assets, then `step-made`; storing by content makes a repeat harmless                      |
 
@@ -243,7 +266,7 @@ async function* render(state, { budget, until, signal }): AsyncIterable<FilmEven
   - its first and last frame against the keyframes it was meant to meet;
   - the seam step relative to the clip's own frame-to-frame differences;
   - freezes and length.
-- **Retries are automatic only for transient failures.** A retake is the person's decision, made with the flags in front of them.
+- **Retries are automatic only for transient failures,** up to a limit per run. A retake is the person's decision, made with the flags in front of them.
 - **Automatic retakes and best of k wait for the measures to be calibrated on real clips** (ADR-0009).
 
 ## The composer
@@ -260,7 +283,7 @@ The composer joins the selected clips of the film into one video through the cod
 ## Revisions and what they cost
 
 ```ts
-const film = studio.film(history);
+const film = Film.replay(history, profile);
 const revision = film.revise(description, expectedVersion);
 revision.affects; // the steps whose keys changed
 revision.quote; // their price, before anything is applied
@@ -310,23 +333,24 @@ What it makes again follows from the keys:
 ## The library and the API
 
 ```ts
-const studio = new Studio({
-  engine: new FalEngine({ credentials }), // generation
-  codec: new FfmpegCodec(), // decode, measure, encode
-  assets: new DiskAssets(directory), // where files live; the API may give another implementation
-  profiles: [film, evaluation, smoke],
-  options: { concurrency: 2 }, // the rest from `defaults`
-});
-
-for await (const event of studio.draft(idea, { profile: 'film', budget }))
-  await events.append(id, event);
+const engine = new FalEngine({ credentials }); // generation
+const codec = new FfmpegCodec(); // decode, measure, encode
+const assets = new DiskAssets(directory); // where files live; the API may give another implementation
+const stages: Stages = {
+  writer: writing(engine, assets),
+  reference: drawing(engine, assets),
+  keyframe: drawing(engine, assets),
+  segment: animating(engine, assets, codec),
+  film: composing(codec, assets),
+};
 
 const history = await events.load(id);
-const film = studio.film(history); // an immutable aggregate: quote, revise, view
+let film = Film.replay(history, profile); // an immutable aggregate: quote, revise, view
 
-for await (const event of studio.render(film, { budget, until: 'keyframes', signal })) {
-  await events.append(id, event); // the render goes on only after this
-  stream.publish(id, event);
+for await (const event of render(film, stages, { budget, until: 'keyframes', signal })) {
+  await events.append(id, film.state.version, [event]); // the render goes on only after this
+  film = film.apply(event);
+  stream.publish(id, film.view());
 }
 ```
 
@@ -335,7 +359,7 @@ for await (const event of studio.render(film, { budget, until: 'keyframes', sign
 | The description and its revisions, anchors, keys, the quote, `view` | Stores events per film with an expected version                      |
 | `decide`, `next`, `evolve`                                          | Rebuilds films from events; serves views, quotes and the SSE stream  |
 | The engine (fal), the codec (ffmpeg), the composer, the flow        | Resumes unfinished renders on start; stops and restarts on revision  |
-| Depends on an engine, a codec and assets, given by the app          | Serves HTTP and files; validates commands with the library's schemas |
+| Depends on the stages, which the app builds                         | Serves HTTP and files; validates commands with the library's schemas |
 
 ## Left out of the first version
 
@@ -392,13 +416,10 @@ The README with the measured cost of a minute, the trade-offs, and "before produ
 - **The submission:** where the finished videos live beside the repository link.
 - **The screens:** `investigate.md` §7 lists the patterns found; the flow is agreed with the web slice.
 
-## Known gaps, settled with the API
+## Known gaps
 
-A review of the first implementation found these. Each depends on how the API stores events and resumes a render, so each is settled when the API is designed, not before:
+A review of the first implementation found these. Settled with the API: a render refuses a second iteration, which would send again; retries count per run; `redraft` and `resolve` free a film stuck in drafting and a reservation held by an unknown outcome. Still open:
 
-- **One render can be iterated twice,** and the second iteration sends again. Only the API consumes a render, once.
-- **Retries don't cross renders.** A transient or broken failure is not tried again by a later render, and a writer that answered outside the schema leaves the film in drafting.
-- **An unknown request holds its reservation forever** and counts against later renders; there is no way yet for the person to resolve it.
 - **The stop-point test can't see a resend after a restart,** because the stand-in numbers attempts itself. It should count POSTs per key against `step-sending` events.
 - **Identical keyframes share a key** and reserve once per keyframe for one request.
 - **The clock leaves one abort listener per sleep,** and asset writes are not atomic.

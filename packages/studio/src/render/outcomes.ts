@@ -1,9 +1,9 @@
 import type { Sent } from '#engine.ts';
-import { describe } from '#film/description.ts';
 import type { FailureKind, FilmEvent, Output } from '#film/events.ts';
 import type { PaidStep, StepKey } from '#film/steps.ts';
-import { limitsFor, type Profile } from '#models/profile.ts';
 import type { Micros } from '#money.ts';
+
+import type { Reading } from './stages.ts';
 
 const failed = (
   key: StepKey,
@@ -68,31 +68,18 @@ export function recordMade(
   return [{ type: 'step-made', data: { key, attempt, output, cost } }];
 }
 
-/** The writer's answer is read at the edge: an answer outside the schema is refused, and still paid. */
-export function recordDraft(
-  step: PaidStep,
+/** A delivered result as facts: what it made, the draft it carries, or its refusal, which is still paid. */
+export function recordReading(
+  key: StepKey,
   attempt: number,
-  output: Output,
-  text: string,
-  profile: Profile,
+  reading: Reading,
   price: Micros,
   at: string,
 ): FilmEvent[] {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return [failed(step.key, attempt, 'refused', 'the writer did not answer with JSON', price, at)];
-  }
+  if ('refused' in reading) return [failed(key, attempt, 'refused', reading.refused, price, at)];
 
-  const read = describe(limitsFor(profile)).safeParse(raw);
-  if (!read.success) {
-    const reason = read.error.issues.map((issue) => issue.message).join('; ');
-    return [failed(step.key, attempt, 'refused', reason, price, at)];
-  }
+  const made = recordMade(key, attempt, reading.made, price);
+  if (!reading.drafted) return made;
 
-  return [
-    ...recordMade(step.key, attempt, output, price),
-    { type: 'drafted', data: { description: read.data } },
-  ];
+  return [...made, { type: 'drafted', data: { description: reading.drafted } }];
 }

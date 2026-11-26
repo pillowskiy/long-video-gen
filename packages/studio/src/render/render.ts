@@ -1,25 +1,20 @@
-import type { Assets } from '#assets.ts';
-import type { Codec } from '#codec.ts';
-import type { Composer } from '#composer/composer.ts';
-import type { Engine, Produced } from '#engine.ts';
-import type { Asset, FilmEvent, Output } from '#film/events.ts';
-import type { Film } from '#film/film.ts';
+import type { Produced } from '#engine.ts';
+import type { Idea } from '#film/description.ts';
+import type { Asset, FilmEvent, Until } from '#film/events.ts';
+import { Film } from '#film/film.ts';
 import { toSeed } from '#film/keys.ts';
 import type { Work } from '#film/next.ts';
 import { modelFor, priceStep } from '#film/quote.ts';
-import type { PaidStep, StepKey } from '#film/steps.ts';
-import type { Options } from '#options.ts';
+import type { FilmStep, PaidStep, StepKey } from '#film/steps.ts';
+import { checkProfile, type Profile } from '#models/profile.ts';
+import type { Micros } from '#money.ts';
+import { type Options, type Overrides, withDefaults } from '#options.ts';
 
-import { recordBroken, recordDraft, recordFailure, recordMade, recordSend } from './outcomes.ts';
+import { recordBroken, recordFailure, recordMade, recordReading, recordSend } from './outcomes.ts';
+import type { Reading, Stages } from './stages.ts';
 
-/** What a render works with; the studio gives it. */
-export type Workshop = {
-  engine: Engine;
-  codec: Codec;
-  assets: Assets;
-  composer: Composer;
-  options: Options;
-};
+/** How one run goes: what aborts it, and options over the defaults. */
+export type RunOptions = { signal?: AbortSignal; options?: Overrides };
 
 type Observation = { key: StepKey; events: FilmEvent[] };
 
@@ -28,26 +23,37 @@ type Pending = { sending: boolean; done: Promise<Observation> };
 const reasonFor = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /**
- * One run of a film's flow, iterated as the facts it records. It yields every fact before acting
- * on it: a request is sent only after the consumer has pulled past its `step-sending`. So the
- * consumer stores each event before it pulls the next one, with no read-ahead and no second reader.
+ * One run of a film's flow, iterated once as the facts it records. It yields every fact before
+ * acting on it: a request is sent only after the consumer has pulled past its `step-sending`. So
+ * the consumer stores each event before it pulls the next one, with no read-ahead and no second reader.
  */
 export class Render implements AsyncIterable<FilmEvent> {
   readonly #film: Film;
   readonly #opening: FilmEvent[];
-  readonly #workshop: Workshop;
+  readonly #stages: Stages;
+  readonly #options: Options;
   readonly #signal: AbortSignal | undefined;
+  #iterated = false;
 
-  constructor(film: Film, opening: FilmEvent[], workshop: Workshop, signal?: AbortSignal) {
+  constructor(film: Film, opening: FilmEvent[], stages: Stages, run: RunOptions = {}) {
     this.#film = film;
     this.#opening = opening;
-    this.#workshop = workshop;
-    this.#signal = signal;
+    this.#stages = stages;
+    this.#options = withDefaults(run.options);
+    this.#signal = run.signal;
   }
 
-  async *[Symbol.asyncIterator](): AsyncGenerator<FilmEvent> {
+  [Symbol.asyncIterator](): AsyncGenerator<FilmEvent> {
+    // A second iteration would start from the same history and send its requests again.
+    if (this.#iterated) throw new Error('a render is iterated once');
+    this.#iterated = true;
+
+    return this.#flow();
+  }
+
+  async *#flow(): AsyncGenerator<FilmEvent> {
     let film = this.#film;
-    const { clock } = this.#workshop.options;
+    const { clock } = this.#options;
 
     for (const event of [...this.#opening, ...this.#interrupted(film)]) {
       yield event;
@@ -62,7 +68,7 @@ export class Render implements AsyncIterable<FilmEvent> {
         for (const [key, work] of pending) if (!work.sending) pending.delete(key);
         if (pending.size === 0) return;
       } else {
-        const planned = film.next(clock.now(), this.#workshop.options);
+        const planned = film.next(clock.now(), this.#options);
         for (const event of planned.events) {
           yield event;
           film = film.apply(event);
@@ -112,7 +118,7 @@ export class Render implements AsyncIterable<FilmEvent> {
   }
 
   #at(): string {
-    return new Date(this.#workshop.options.clock.now()).toISOString();
+    return new Date(this.#options.clock.now()).toISOString();
   }
 
   async #perform(work: Work, film: Film): Promise<Observation> {
@@ -127,27 +133,33 @@ export class Render implements AsyncIterable<FilmEvent> {
         return { key, events };
       }
       case 'make': {
-        try {
-          const output = await this.#workshop.composer.compose(work.step, film.state);
-          return { key, events: recordMade(key, 1, output, 0) };
-        } catch (error) {
-          return { key, events: recordBroken(key, 1, reasonFor(error), this.#at()) };
-        }
+        const events = await this.#make(work.step, work.attempt, film);
+        return { key, events };
       }
     }
   }
 
   async #inputs(step: PaidStep, film: Film): Promise<Record<StepKey, string>> {
+    const { assets } = this.#stages[step.kind];
     const entries = await Promise.all(
       step.inputs.map(async (input) => {
         const fact = film.state.steps[input];
         if (fact?.state !== 'made') throw new Error(`input ${input} is not made`);
 
-        const path = await this.#workshop.assets.path(fact.output.asset);
+        const path = await assets.path(fact.output.asset);
         return [input, path] as const;
       }),
     );
     return Object.fromEntries(entries);
+  }
+
+  /** A file is kept as it came; a text is kept as the JSON it should be. */
+  #keep(step: PaidStep, produced: Produced): Promise<Asset> {
+    const { assets } = this.#stages[step.kind];
+    if (produced.kind === 'file') return assets.put(produced.source, produced.mime);
+
+    const bytes = new TextEncoder().encode(produced.text);
+    return assets.put({ bytes }, 'application/json');
   }
 
   async #send(step: PaidStep, attempt: number, film: Film): Promise<FilmEvent[]> {
@@ -161,7 +173,7 @@ export class Render implements AsyncIterable<FilmEvent> {
 
     // Past this line a request may have reached the provider, so a throw is an unknown outcome.
     try {
-      const sent = await this.#workshop.engine.send({
+      const sent = await this.#stages[step.kind].engine.send({
         step,
         model: modelFor(step, profile),
         seed: toSeed(step.key),
@@ -185,13 +197,13 @@ export class Render implements AsyncIterable<FilmEvent> {
     requestId: string,
     film: Film,
   ): Promise<FilmEvent[]> {
-    const { engine, options } = this.#workshop;
     const { profile } = film;
-    await options.clock.sleep(options.poll.every, this.#signal);
+    const stage = this.#stages[step.kind];
+    await this.#options.clock.sleep(this.#options.poll.every, this.#signal);
 
     let checked;
     try {
-      checked = await engine.check(step, modelFor(step, profile), requestId);
+      checked = await stage.engine.check(step, modelFor(step, profile), requestId);
     } catch {
       // Reading a status costs nothing and changes nothing, so the next poll asks again.
       return [];
@@ -205,48 +217,68 @@ export class Render implements AsyncIterable<FilmEvent> {
     const { produced } = checked;
     let asset: Asset;
     try {
-      asset = await this.#keep(produced);
+      asset = await this.#keep(step, produced);
     } catch {
       // The result is paid for and kept by the provider; the next poll fetches it again.
       return [];
     }
 
-    let output: Output;
+    let reading: Reading;
     try {
-      output = await this.#inspect(step, produced, asset, film);
+      const inputs = await this.#inputs(step, film);
+      reading = await stage.inspect({ step, produced, asset, inputs, profile });
     } catch (error) {
       // A delivered result we cannot read will not read better on the next poll: the part fails, paid.
       return recordBroken(step.key, attempt, reasonFor(error), this.#at(), price);
     }
 
-    if (step.kind === 'writer' && produced.kind === 'text') {
-      return recordDraft(step, attempt, output, produced.text, profile, price, this.#at());
+    return recordReading(step.key, attempt, reading, price, this.#at());
+  }
+
+  async #make(step: FilmStep, attempt: number, film: Film): Promise<FilmEvent[]> {
+    try {
+      const output = await this.#stages.film.make(step, film.state);
+      return recordMade(step.key, attempt, output, 0);
+    } catch (error) {
+      return recordBroken(step.key, attempt, reasonFor(error), this.#at());
     }
-    return recordMade(step.key, attempt, output, price);
   }
+}
 
-  #keep(produced: Produced): Promise<Asset> {
-    const { assets } = this.#workshop;
-    if (produced.kind === 'file') return assets.put(produced.source, produced.mime);
+/** Starts a film: the writer drafts its description from the idea, within a small budget of its own. */
+export function draft(
+  idea: Idea,
+  profile: Profile,
+  stages: Stages,
+  { budget, ...run }: RunOptions & { budget: Micros },
+): Render {
+  const problems = checkProfile(profile);
+  if (problems.length > 0)
+    throw new Error(`unusable profile ${profile.name}: ${problems.join('; ')}`);
 
-    const bytes = new TextEncoder().encode(produced.text);
-    return assets.put({ bytes }, 'application/json');
-  }
+  const film = Film.blank(profile);
+  const opening = film.decide({ type: 'draft', idea, profile: profile.name, budget });
+  return new Render(film, opening, stages, run);
+}
 
-  async #inspect(step: PaidStep, produced: Produced, asset: Asset, film: Film): Promise<Output> {
-    const { assets, codec, composer } = this.#workshop;
-    if (produced.kind === 'text') return { kind: 'text', asset };
-    if (step.kind !== 'segment') return { kind: 'image', asset };
+/** Starts the writer again on the next take, for a film whose draft did not come. */
+export function redraft(
+  film: Film,
+  stages: Stages,
+  { budget, ...run }: RunOptions & { budget: Micros },
+): Render {
+  return new Render(film, film.decide({ type: 'redraft', budget }), stages, run);
+}
 
-    const clip = await assets.path(asset);
-    const probe = await codec.probe(clip);
-    const files = await this.#inputs(step, film);
-    const opening = files[step.request.first];
-    const closing = files[step.request.last];
-    if (!opening || !closing)
-      throw new Error(`segment ${step.key} has no keyframes to be measured against`);
+export function render(
+  film: Film,
+  stages: Stages,
+  { budget, until = 'film', ...run }: RunOptions & { budget: Micros; until?: Until },
+): Render {
+  return new Render(film, film.decide({ type: 'render', budget, until }), stages, run);
+}
 
-    const measures = await composer.measure(clip, opening, closing);
-    return { kind: 'clip', asset, probe, measures };
-  }
+/** Picks a film's run up where its history ended, after a restart or a command. */
+export function resume(film: Film, stages: Stages, run: RunOptions = {}): Render {
+  return new Render(film, [], stages, run);
 }

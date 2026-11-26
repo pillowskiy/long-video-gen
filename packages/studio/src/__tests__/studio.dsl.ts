@@ -7,15 +7,17 @@ import { DiskAssets } from '#disk/disk-assets.ts';
 import { FfmpegCodec } from '#ffmpeg/ffmpeg-codec.ts';
 import type { Description } from '#film/description.ts';
 import type { FilmEvent, Until } from '#film/events.ts';
-import type { Film, Revision } from '#film/film.ts';
+import { Film, type Revision } from '#film/film.ts';
 import type { Profile } from '#models/profile.ts';
 import { fromUsd, type Micros } from '#money.ts';
-import { Studio } from '#studio.ts';
+import type { Overrides } from '#options.ts';
+import { draft, render, resume } from '#render/render.ts';
+import { animating, composing, drawing, type Stages, writing } from '#render/stages.ts';
 import { FakeClock, FakeEngine, type Script, testProfile } from '#testing/index.ts';
 
 import { IDEA } from './changes.dsl.ts';
 
-/** A studio on the stand-in provider, the real ffmpeg and a disk of its own, with one film's history. */
+/** Films made on the stand-in provider, the real ffmpeg and a disk of their own, with one film's history. */
 export function scene({
   script,
   profile = testProfile(),
@@ -28,26 +30,28 @@ export function scene({
     overrun,
     ...(script ? { script } : {}),
   });
-  const studio = new Studio({
-    engine: fal,
-    codec,
-    assets: new DiskAssets(join(directory, 'assets')),
-    profiles: [profile],
-    options: { clock: new FakeClock(), concurrency: 4, poll: { every: 1_000 } },
-  });
+  const assets = new DiskAssets(join(directory, 'assets'));
+  const stages: Stages = {
+    writer: writing(fal, assets),
+    reference: drawing(fal, assets),
+    keyframe: drawing(fal, assets),
+    segment: animating(fal, assets, codec),
+    film: composing(codec, assets),
+  };
+  const options: Overrides = { clock: new FakeClock(), concurrency: 4, poll: { every: 1_000 } };
   const history: FilmEvent[] = [];
 
   const keep = async (events: AsyncIterable<FilmEvent>) => {
     for await (const event of events) history.push(event);
   };
-  const film = (): Film => studio.film(history);
+  const film = (): Film => Film.replay(history, profile);
 
   const person = {
     drafts: (seconds = IDEA.seconds) =>
-      keep(studio.draft({ ...IDEA, seconds }, { profile: profile.name, budget: fromUsd(1) })),
+      keep(draft({ ...IDEA, seconds }, profile, stages, { budget: fromUsd(1), options })),
 
     renders: (budget: Micros = fromUsd(10), until: Until = 'film') =>
-      keep(studio.render(film(), { budget, until })),
+      keep(render(film(), stages, { budget, until, options })),
 
     /** Proposes a change of the description and sees its price; nothing is applied. */
     considers: (change: (description: Description) => Description): Revision =>
@@ -58,5 +62,8 @@ export function scene({
     },
   };
 
-  return { fal, studio, history, film, person, keep, profile };
+  /** The app that consumes renders, starting a film's run again where its history ended. */
+  const resumes = () => keep(resume(film(), stages, { options }));
+
+  return { fal, stages, options, history, film, person, keep, resumes, profile };
 }
