@@ -1,0 +1,162 @@
+import { execFile } from 'node:child_process';
+import { access, mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+
+import type { Checked, Dispatch, Engine, Produced, Sent } from '#engine.ts';
+import type { PaidStep, StepKey } from '#film/steps.ts';
+
+import { draftFor } from './writer.ts';
+
+const exec = promisify(execFile);
+
+/** How the stand-in provider treats one attempt of a step: by default it accepts and makes it. */
+export type Behaviour = {
+  send?: 'accept' | 'refuse' | 'unknown';
+  result?: 'done' | 'transient' | 'refused';
+};
+
+export type Script = (step: PaidStep, attempt: number) => Behaviour;
+
+export type Received = { key: StepKey; kind: PaidStep['kind']; attempt: number };
+
+export type FakeEngineOptions = {
+  /** Where the stand-in keeps the media it makes. */
+  directory: string;
+  script?: Script;
+  /** How many looks a request takes before it is done. */
+  polls?: number;
+  /** The side of the tiny frames it makes, in pixels. */
+  size?: { width: number; height: number };
+  /** Seconds a clip runs past the length asked for, still ending on its last keyframe, as H3 Max may. */
+  overrun?: number;
+};
+
+const exists = (path: string) =>
+  access(path).then(
+    () => true,
+    () => false,
+  );
+
+/**
+ * A stand-in for the generation provider that makes real, tiny media with ffmpeg: a picture is a
+ * flat colour, a clip moves from its first keyframe to its last. It remembers every POST it received.
+ */
+export class FakeEngine implements Engine {
+  readonly received: Received[] = [];
+  readonly #accepted = new Map<string, { dispatch: Dispatch; attempt: number; polled: number }>();
+  readonly #directory: string;
+  readonly #script: Script;
+  readonly #polls: number;
+  readonly #size: string;
+  readonly #overrun: number;
+
+  constructor({
+    directory,
+    script = () => ({}),
+    polls = 1,
+    size = { width: 64, height: 36 },
+    overrun = 0,
+  }: FakeEngineOptions) {
+    this.#directory = directory;
+    this.#script = script;
+    this.#polls = polls;
+    this.#size = `${size.width}:${size.height}`;
+    this.#overrun = overrun;
+  }
+
+  async send(dispatch: Dispatch): Promise<Sent> {
+    const { step } = dispatch;
+    const attempt = this.received.filter((each) => each.key === step.key).length + 1;
+    this.received.push({ key: step.key, kind: step.kind, attempt });
+
+    const behaviour = this.#script(step, attempt);
+    if (behaviour.send === 'refuse')
+      return { outcome: 'refused', reason: 'the stand-in refused it' };
+    if (behaviour.send === 'unknown')
+      return { outcome: 'unknown', reason: 'the stand-in lost the answer' };
+
+    const requestId = `${step.key}:${attempt}`;
+    this.#accepted.set(requestId, { dispatch, attempt, polled: 0 });
+    return { outcome: 'accepted', requestId };
+  }
+
+  async check(step: PaidStep, _model: unknown, requestId: string): Promise<Checked> {
+    const request = this.#accepted.get(requestId);
+    if (!request) return { outcome: 'failed', kind: 'refused', reason: `no request ${requestId}` };
+
+    request.polled += 1;
+    if (request.polled < this.#polls) return { outcome: 'running' };
+
+    const behaviour = this.#script(step, request.attempt);
+    if (behaviour.result === 'transient')
+      return { outcome: 'failed', kind: 'transient', reason: 'a stand-in 503' };
+    if (behaviour.result === 'refused')
+      return { outcome: 'failed', kind: 'refused', reason: 'a stand-in 422' };
+
+    const produced = await this.#produce(request.dispatch);
+    return { outcome: 'done', produced };
+  }
+
+  async #produce({ step, seed, files }: Dispatch): Promise<Produced> {
+    await mkdir(this.#directory, { recursive: true });
+    if (step.kind === 'writer')
+      return { kind: 'text', text: JSON.stringify(draftFor(step.request)) };
+
+    if (step.kind === 'segment') {
+      const out = join(this.#directory, `${step.key}.mp4`);
+      const made = await exists(out);
+      const first = files[step.request.first];
+      const last = files[step.request.last];
+      if (!made && first && last) {
+        const seconds = String(step.request.seconds + this.#overrun);
+        const fade = `A*(1-T/${seconds})+B*(T/${seconds})`;
+        await exec('ffmpeg', [
+          '-v',
+          'error',
+          '-y',
+          '-loop',
+          '1',
+          '-t',
+          seconds,
+          '-i',
+          first,
+          '-loop',
+          '1',
+          '-t',
+          seconds,
+          '-i',
+          last,
+          '-filter_complex',
+          `[0:v]scale=${this.#size},format=rgb24[a];[1:v]scale=${this.#size},format=rgb24[b];[a][b]blend=all_expr='${fade}',format=yuv420p`,
+          '-r',
+          '24',
+          '-t',
+          seconds,
+          out,
+        ]);
+      }
+      return { kind: 'file', source: { path: out }, mime: 'video/mp4' };
+    }
+
+    const out = join(this.#directory, `${step.key}.png`);
+    const made = await exists(out);
+    if (!made) {
+      const colour = (seed % 0xffffff).toString(16).padStart(6, '0');
+      const size = this.#size.replace(':', 'x');
+      await exec('ffmpeg', [
+        '-v',
+        'error',
+        '-y',
+        '-f',
+        'lavfi',
+        '-i',
+        `color=c=0x${colour}:s=${size}`,
+        '-frames:v',
+        '1',
+        out,
+      ]);
+    }
+    return { kind: 'file', source: { path: out }, mime: 'image/png' };
+  }
+}
