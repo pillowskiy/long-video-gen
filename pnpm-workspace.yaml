@@ -4,3 +4,7 @@ packages:
 
 allowBuilds:
   esbuild: true
+
+# Radix's scroll lock imports tslib; Vite's prebundle resolves it from the app, so it must be hoisted.
+publicHoistPattern:
+  - tslib
