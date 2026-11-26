@@ -1,0 +1,22 @@
+{
+  "name": "@long-video/studio",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The long-video model: a film as a build of generated steps, priced before it runs and paid for at most once.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ffmpeg": "./src/ffmpeg/index.ts",
+    "./disk": "./src/disk/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "imports": {
+    "#*": "./src/*"
+  }
+}

@@ -1,0 +1,116 @@
+import { z } from 'zod';
+
+const id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
+const words = z.string().trim().min(1);
+
+export const aspectSchema = z.enum(['16:9', '9:16', '1:1']);
+
+export const ideaSchema = z.object({
+  text: words,
+  seconds: z.number().int().positive(),
+  aspect: aspectSchema,
+});
+
+export const lookSchema = z.object({ style: words, mood: words, camera: words });
+
+export const referenceSchema = z.object({ id, name: words, description: words });
+
+export const keyframeSchema = z.object({ id, description: words, shows: z.array(id) });
+
+export const segmentSchema = z.object({
+  id,
+  action: words,
+  camera: words,
+  seconds: z.number().positive(),
+});
+
+const shape = z.object({
+  idea: ideaSchema,
+  bible: z.object({ look: lookSchema, references: z.array(referenceSchema).min(1) }),
+  storyboard: z.object({
+    keyframes: z.array(keyframeSchema).min(2),
+    segments: z.array(segmentSchema).min(1),
+  }),
+  takes: z.record(id, z.number().int().nonnegative()),
+});
+
+export type Aspect = z.infer<typeof aspectSchema>;
+export type Idea = z.infer<typeof ideaSchema>;
+export type Look = z.infer<typeof lookSchema>;
+export type Reference = z.infer<typeof referenceSchema>;
+export type Keyframe = z.infer<typeof keyframeSchema>;
+export type Segment = z.infer<typeof segmentSchema>;
+/** What the person describes and edits: the bible, the storyboard and the selected takes. */
+export type Description = z.infer<typeof shape>;
+
+/** What a profile's models allow: the shortest film, and how long one segment may be. */
+export type Limits = { least: number; segment: { min: number; max: number } };
+
+/**
+ * The schema a description from outside is read with, the writer's or the person's. Beyond its
+ * shape it holds the storyboard's rules, so one parse says everything that is wrong with it.
+ */
+export function describe(limits: Limits) {
+  return shape.superRefine(({ idea, bible, storyboard, takes }, context) => {
+    const { keyframes, segments } = storyboard;
+
+    if (keyframes.length !== segments.length + 1) {
+      context.addIssue({
+        code: 'custom',
+        path: ['storyboard', 'keyframes'],
+        message: `${segments.length} segments need ${segments.length + 1} keyframes, one on each side of every segment`,
+      });
+    }
+
+    const ids = [...bible.references, ...keyframes, ...segments].map((element) => element.id);
+    for (const repeated of new Set(ids.filter((each, index) => ids.indexOf(each) !== index))) {
+      context.addIssue({
+        code: 'custom',
+        path: ['storyboard'],
+        message: `the id ${repeated} is used twice`,
+      });
+    }
+
+    const references = new Set(bible.references.map((reference) => reference.id));
+    keyframes.forEach((keyframe, index) => {
+      for (const unknown of keyframe.shows.filter((shown) => !references.has(shown))) {
+        context.addIssue({
+          code: 'custom',
+          path: ['storyboard', 'keyframes', index, 'shows'],
+          message: `keyframe ${keyframe.id} shows ${unknown}, which the bible does not have`,
+        });
+      }
+    });
+
+    const known = new Set(ids);
+    for (const unknown of Object.keys(takes).filter((taken) => !known.has(taken))) {
+      context.addIssue({
+        code: 'custom',
+        path: ['takes', unknown],
+        message: `there is no ${unknown} to take`,
+      });
+    }
+
+    const seconds = segments.reduce((sum, segment) => sum + segment.seconds, 0);
+    const least = Math.max(limits.least, idea.seconds);
+    if (seconds < least) {
+      context.addIssue({
+        code: 'custom',
+        path: ['storyboard', 'segments'],
+        message: `the segments last ${seconds} s, the film needs at least ${least} s`,
+      });
+    }
+
+    const { min, max } = limits.segment;
+    segments.forEach((segment, index) => {
+      const fits = segment.seconds >= min && segment.seconds <= max;
+      if (!fits) {
+        context.addIssue({
+          code: 'custom',
+          path: ['storyboard', 'segments', index, 'seconds'],
+          message: `segment ${segment.id} lasts ${segment.seconds} s, the model makes ${min} to ${max} s`,
+        });
+      }
+    });
+  });
+}
