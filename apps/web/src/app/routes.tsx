@@ -1,6 +1,7 @@
 import { Outlet, type RouteObject } from 'react-router';
 
 import { newFilmRoutes } from '#pages/new-film/route.tsx';
+import { storyboardRoutes } from '#pages/storyboard/route.tsx';
 
 import { Shell } from './Shell/index.ts';
 
@@ -13,6 +14,6 @@ export const routes: RouteObject[] = [
         <Outlet />
       </Shell>
     ),
-    children: [...newFilmRoutes],
+    children: [...newFilmRoutes, ...storyboardRoutes],
   },
 ];
