@@ -1,7 +1,14 @@
 import type { core } from 'zod';
 
 export type RefusalKind =
-  'started' | 'not-described' | 'stale' | 'invalid' | 'rendering' | 'not-rendering';
+  | 'started'
+  | 'not-drafting'
+  | 'not-described'
+  | 'stale'
+  | 'invalid'
+  | 'rendering'
+  | 'not-rendering'
+  | 'not-unknown';
 
 /** A command the film's rules turn down, with the kind a caller can act on and, if invalid, why. */
 export class Refusal extends Error {

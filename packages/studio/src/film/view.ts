@@ -52,6 +52,8 @@ export function view(state: FilmState, profile: Profile): FilmView {
         return { ...named, status: 'failed', reason: `${fact.kind}: ${fact.reason}` };
       case 'unknown':
         return { ...named, status: 'unknown', reason: fact.reason };
+      case 'resolved':
+        return { ...named, status: 'ready' };
       default:
         return { ...named, status: fact.state };
     }

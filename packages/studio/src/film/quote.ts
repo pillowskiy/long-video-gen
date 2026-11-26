@@ -28,7 +28,7 @@ export function priceStep(step: PaidStep, { models }: Profile): Micros {
 export function quote(plan: Plan, state: FilmState, profile: Profile): Quote {
   const missing = plan.steps.filter(isPaid).filter((step) => {
     const fact = state.steps[step.key];
-    return !fact || fact.state === 'failed';
+    return !fact || fact.state === 'failed' || fact.state === 'resolved';
   });
 
   const price = (steps: PaidStep[]) =>

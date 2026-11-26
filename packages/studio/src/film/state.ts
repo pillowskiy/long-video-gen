@@ -6,7 +6,7 @@ import type { PaidStep, StepKey } from './steps.ts';
 
 export type Stage =
   | { kind: 'empty' }
-  | { kind: 'drafting'; idea: Idea; profile: string }
+  | { kind: 'drafting'; idea: Idea; profile: string; take: number }
   | { kind: 'described'; profile: string; description: Description };
 
 export type Run =
@@ -14,18 +14,24 @@ export type Run =
   | { kind: 'running'; budget: Micros; until: Until | 'draft'; spentBefore: Micros }
   | { kind: 'halted'; reason: 'budget' | 'stopped'; needs: Micros };
 
+/** The run a step was last tried in and how many tries that run gave it, so retry limits count per run. */
+type Tried = { attempt: number; run: number; tries: number };
+
 /** The latest fact about a step; its price stays reserved while it is sending, submitted or unknown. */
 export type StepFact =
-  | { state: 'sending'; step: PaidStep; attempt: number; reserved: Micros; at: string }
-  | { state: 'submitted'; step: PaidStep; attempt: number; reserved: Micros; requestId: string }
-  | { state: 'unknown'; step: PaidStep; attempt: number; reserved: Micros; reason: string }
+  | ({ state: 'sending'; step: PaidStep; reserved: Micros; at: string } & Tried)
+  | ({ state: 'submitted'; step: PaidStep; reserved: Micros; requestId: string } & Tried)
+  | ({ state: 'unknown'; step: PaidStep; reserved: Micros; reason: string } & Tried)
   | { state: 'made'; attempt: number; output: Output }
-  | { state: 'failed'; attempt: number; kind: FailureKind; reason: string; at: string };
+  | ({ state: 'failed'; kind: FailureKind; reason: string; at: string } & Tried)
+  | ({ state: 'resolved'; charged: boolean } & Tried);
 
 export type FilmState = {
   version: number;
   stage: Stage;
   run: Run;
+  /** How many runs the film has started: its draft, its redrafts and its renders. */
+  runs: number;
   steps: Record<StepKey, StepFact>;
   spent: Micros;
 };
@@ -34,6 +40,7 @@ export const initialState: FilmState = {
   version: 0,
   stage: { kind: 'empty' },
   run: { kind: 'idle' },
+  runs: 0,
   steps: {},
   spent: 0,
 };
@@ -55,12 +62,25 @@ export function evolve(state: FilmState, event: FilmEvent): FilmState {
     const fact = state.steps[key];
     return fact && 'step' in fact ? fact : undefined;
   };
+  const started = (run: Run): FilmState => ({ ...next, run, runs: state.runs + 1 });
 
   switch (event.type) {
     case 'film-started': {
       const { idea, profile, budget } = event.data;
-      const run: Run = { kind: 'running', budget, until: 'draft', spentBefore: state.spent };
-      return { ...next, stage: { kind: 'drafting', idea, profile }, run };
+      return {
+        ...started({ kind: 'running', budget, until: 'draft', spentBefore: state.spent }),
+        stage: { kind: 'drafting', idea, profile, take: 0 },
+      };
+    }
+    case 'redraft-started': {
+      const { stage } = state;
+      if (stage.kind !== 'drafting') return next;
+
+      const { budget, take } = event.data;
+      return {
+        ...started({ kind: 'running', budget, until: 'draft', spentBefore: state.spent }),
+        stage: { ...stage, take },
+      };
     }
     case 'drafted': {
       const { description } = event.data;
@@ -76,7 +96,7 @@ export function evolve(state: FilmState, event: FilmEvent): FilmState {
     }
     case 'render-started': {
       const { budget, until } = event.data;
-      return { ...next, run: { kind: 'running', budget, until, spentBefore: state.spent } };
+      return started({ kind: 'running', budget, until, spentBefore: state.spent });
     }
     case 'render-halted':
       return { ...next, run: { kind: 'halted', ...event.data } };
@@ -84,33 +104,45 @@ export function evolve(state: FilmState, event: FilmEvent): FilmState {
       return { ...next, run: { kind: 'idle' } };
     case 'step-sending': {
       const { step, attempt, reserved, at } = event.data;
-      return record(step.key, { state: 'sending', step, attempt, reserved, at });
+      const before = state.steps[step.key];
+      const sameRun = before !== undefined && 'run' in before && before.run === state.runs;
+      const tries = sameRun ? before.tries + 1 : 1;
+      return record(step.key, {
+        state: 'sending',
+        step,
+        attempt,
+        run: state.runs,
+        tries,
+        reserved,
+        at,
+      });
     }
     case 'step-submitted': {
       const { key, attempt, requestId } = event.data;
       const sending = held(key);
       if (!sending) return next;
 
-      return record(key, {
-        state: 'submitted',
-        step: sending.step,
-        attempt,
-        reserved: sending.reserved,
-        requestId,
-      });
+      const { step, run, tries, reserved } = sending;
+      return record(key, { state: 'submitted', step, attempt, run, tries, reserved, requestId });
     }
     case 'step-unknown': {
       const { key, attempt, reason } = event.data;
       const sending = held(key);
       if (!sending) return next;
 
-      return record(key, {
-        state: 'unknown',
-        step: sending.step,
-        attempt,
-        reserved: sending.reserved,
-        reason,
-      });
+      const { step, run, tries, reserved } = sending;
+      return record(key, { state: 'unknown', step, attempt, run, tries, reserved, reason });
+    }
+    case 'step-resolved': {
+      const { key, attempt, charged, cost } = event.data;
+      const unknown = held(key);
+      if (!unknown) return next;
+
+      const { run, tries } = unknown;
+      return {
+        ...record(key, { state: 'resolved', attempt, run, tries, charged }),
+        spent: state.spent + cost,
+      };
     }
     case 'step-made': {
       const { key, attempt, output, cost } = event.data;
@@ -118,8 +150,10 @@ export function evolve(state: FilmState, event: FilmEvent): FilmState {
     }
     case 'step-failed': {
       const { key, attempt, kind, reason, cost, at } = event.data;
+      // A local step fails without a send before it: it was tried once, in this run.
+      const { run, tries } = held(key) ?? { run: state.runs, tries: 1 };
       return {
-        ...record(key, { state: 'failed', attempt, kind, reason, at }),
+        ...record(key, { state: 'failed', attempt, run, tries, kind, reason, at }),
         spent: state.spent + cost,
       };
     }
@@ -134,3 +168,8 @@ export const reservedIn = (state: FilmState): Micros =>
   );
 
 export const isMade = (state: FilmState, key: StepKey) => state.steps[key]?.state === 'made';
+
+/** Whether a flow has anything to do: a run going on, or a request sent and not settled yet. */
+export const hasWork = (state: FilmState) =>
+  state.run.kind === 'running' ||
+  Object.values(state.steps).some((fact) => fact.state === 'sending' || fact.state === 'submitted');

@@ -1,11 +1,15 @@
 import { describe, expect, test } from 'vitest';
 
 import { compileAnchors } from '#chunking/anchors.ts';
+import { compileDraft } from '#chunking/draft.ts';
 import type { Description } from '#film/description.ts';
-import type { FilmEvent } from '#film/events.ts';
+import type { FailureKind, FilmEvent } from '#film/events.ts';
 import { Film } from '#film/film.ts';
+import { priceStep } from '#film/quote.ts';
 import { Refusal } from '#film/refusal.ts';
+import type { PaidStep } from '#film/steps.ts';
 import { fromUsd } from '#money.ts';
+import { defaults } from '#options.ts';
 import { testProfile } from '#testing/profile.ts';
 import { draftFor } from '#testing/writer.ts';
 
@@ -140,5 +144,208 @@ describe('renders', () => {
     const events = film.stop();
 
     expect(events).toEqual([{ type: 'render-halted', data: { reason: 'stopped', needs: 0 } }]);
+  });
+});
+
+const NOW = Date.parse('2026-11-25T10:00:00Z');
+const AT = new Date(NOW).toISOString();
+const plan = compileAnchors(draft, profile).steps;
+const paid = plan.flatMap((step) => (step.kind === 'film' ? [] : [step]));
+const [s1] = paid.filter((step) => step.kind === 'segment');
+const join = plan.find((step) => step.kind === 'film');
+if (!s1 || !join) throw new Error('the draft has segments and a film');
+
+const renderStarted: FilmEvent = {
+  type: 'render-started',
+  data: { budget: fromUsd(1), until: 'film' },
+};
+const renderEnded: FilmEvent = { type: 'render-ended', data: { outcome: 'blocked' } };
+const made = (key: string): FilmEvent => ({
+  type: 'step-made',
+  data: {
+    key,
+    attempt: 1,
+    output: { kind: 'image', asset: { hash: key, mime: 'image/png', bytes: 1 } },
+    cost: 0,
+  },
+});
+const sending = (step: PaidStep, attempt: number): FilmEvent => ({
+  type: 'step-sending',
+  data: { step, attempt, reserved: priceStep(step, profile), at: AT },
+});
+const tries = (step: PaidStep, count: number, kind: FailureKind): FilmEvent[] =>
+  Array.from({ length: count }, (_, index): FilmEvent[] => [
+    sending(step, index + 1),
+    {
+      type: 'step-failed',
+      data: { key: step.key, attempt: index + 1, kind, reason: 'a 503', cost: 0, at: AT },
+    },
+  ]).flat();
+const pictures = paid
+  .filter((step) => step.kind === 'reference' || step.kind === 'keyframe')
+  .map((step) => made(step.key));
+const otherClips = paid
+  .filter((step) => step.kind === 'segment' && step.key !== s1.key)
+  .map((step) => made(step.key));
+
+const then = (film: Film, ...events: FilmEvent[]) =>
+  events.reduce((each, event) => each.apply(event), film).next(NOW, defaults);
+const sent = (film: Film, ...events: FilmEvent[]) =>
+  then(film, ...events).events.flatMap((event) =>
+    event.type === 'step-sending'
+      ? [{ key: event.data.step.key, attempt: event.data.attempt }]
+      : [],
+  );
+
+describe('retries count per render', () => {
+  test('within one render, a transient failure is tried up to the limit and no more', () => {
+    const film = given(
+      ...described,
+      renderStarted,
+      ...pictures,
+      ...otherClips,
+      ...tries(s1, defaults.retry.attempts, 'transient'),
+    );
+
+    const events = then(film).events;
+
+    expect(events).toEqual([{ type: 'render-ended', data: { outcome: 'blocked' } }]);
+  });
+
+  test('a step that failed in an earlier render is tried again by the next one', () => {
+    const film = given(
+      ...described,
+      renderStarted,
+      ...pictures,
+      ...otherClips,
+      ...tries(s1, defaults.retry.attempts, 'transient'),
+      renderEnded,
+    );
+
+    const events = film.decide({ type: 'render', budget: fromUsd(1), until: 'film' });
+
+    expect(sent(film, ...events)).toEqual([{ key: s1.key, attempt: defaults.retry.attempts + 1 }]);
+  });
+
+  test('a join that broke is made again by the next render, not by the one it broke in', () => {
+    const broke: FilmEvent[] = [
+      ...described,
+      renderStarted,
+      ...paid.map((step) => made(step.key)),
+      {
+        type: 'step-failed',
+        data: { key: join.key, attempt: 1, kind: 'broken', reason: 'ffmpeg', cost: 0, at: AT },
+      },
+    ];
+
+    const sameRender = then(given(...broke));
+    const events = given(...broke, renderEnded).decide({
+      type: 'render',
+      budget: fromUsd(1),
+      until: 'film',
+    });
+
+    expect(sameRender).toEqual({ events: [renderEnded], work: [] });
+    expect(then(given(...broke, renderEnded), ...events).work).toEqual([
+      { do: 'make', step: join, attempt: 2 },
+    ]);
+  });
+
+  test('a refused step waits for the person, whatever render comes next', () => {
+    const film = given(
+      ...described,
+      renderStarted,
+      ...pictures,
+      ...otherClips,
+      ...tries(s1, 1, 'refused'),
+      renderEnded,
+    );
+
+    const events = film.decide({ type: 'render', budget: fromUsd(1), until: 'film' });
+
+    expect(sent(film, ...events)).toEqual([]);
+  });
+});
+
+describe('redrafts', () => {
+  const [writer] = compileDraft(draft.idea, profile, 0).steps;
+  if (writer?.kind !== 'writer') throw new Error('drafting is one writer step');
+  const started = described[0];
+  if (!started) throw new Error('the history starts the film');
+
+  test('a writer that answered outside the schema is started again on its next take', () => {
+    const film = given(started, ...tries(writer, 1, 'refused'), renderEnded);
+
+    const events = film.decide({ type: 'redraft', budget: fromUsd(1) });
+
+    expect(events).toEqual([{ type: 'redraft-started', data: { budget: fromUsd(1), take: 1 } }]);
+    const [again] = sent(film, ...events);
+    expect(again?.key).toBeDefined();
+    expect(again?.key).not.toBe(writer.key);
+  });
+
+  test('a writer still at work is not drafted over', () => {
+    const film = given(
+      started,
+      sending(writer, 1),
+      { type: 'step-submitted', data: { key: writer.key, attempt: 1, requestId: 'r1' } },
+      { type: 'render-halted', data: { reason: 'stopped', needs: 0 } },
+    );
+
+    const kind = refusal(() => film.decide({ type: 'redraft', budget: fromUsd(1) }));
+
+    expect(kind).toBe('rendering');
+  });
+
+  test('a film already described is revised, not redrafted', () => {
+    const film = given(...described);
+
+    const kind = refusal(() => film.decide({ type: 'redraft', budget: fromUsd(1) }));
+
+    expect(kind).toBe('not-drafting');
+  });
+});
+
+describe('resolving an unknown outcome', () => {
+  const reserved = priceStep(s1, profile);
+  const unknown: FilmEvent[] = [
+    ...described,
+    renderStarted,
+    ...pictures,
+    ...otherClips,
+    sending(s1, 1),
+    { type: 'step-unknown', data: { key: s1.key, attempt: 1, reason: 'a timeout' } },
+  ];
+
+  test('a charged request turns its reservation into spend, and the step can be sent again', () => {
+    const film = given(...unknown);
+
+    const events = film.resolve(s1.key, true);
+
+    expect(events).toEqual([
+      { type: 'step-resolved', data: { key: s1.key, attempt: 1, charged: true, cost: reserved } },
+    ]);
+    const after = given(...unknown, ...events).view();
+    expect(after.spent).toBe(film.view().spent + reserved);
+    expect(after.reserved).toBe(film.view().reserved - reserved);
+    expect(sent(film, ...events)).toEqual([{ key: s1.key, attempt: 2 }]);
+  });
+
+  test('a request that was not charged releases its reservation', () => {
+    const film = given(...unknown);
+
+    const events = film.resolve(s1.key, false);
+
+    const after = given(...unknown, ...events).view();
+    expect(after.spent).toBe(film.view().spent);
+    expect(after.reserved).toBe(film.view().reserved - reserved);
+  });
+
+  test('only an unknown outcome is resolved', () => {
+    const film = given(...described, renderStarted, made(s1.key));
+
+    const kind = refusal(() => film.resolve(s1.key, false));
+
+    expect(kind).toBe('not-unknown');
   });
 });

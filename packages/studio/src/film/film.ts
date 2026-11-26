@@ -8,7 +8,7 @@ import type { FilmEvent, Quote } from './events.ts';
 import { type Next, next } from './next.ts';
 import { planFor } from './plan.ts';
 import { quote } from './quote.ts';
-import { evolve, type FilmState, initialState } from './state.ts';
+import { evolve, type FilmState, hasWork, initialState } from './state.ts';
 import type { Plan, StepKey } from './steps.ts';
 import { type FilmView, view } from './view.ts';
 
@@ -74,6 +74,16 @@ export class Film {
 
   stop(): FilmEvent[] {
     return this.decide({ type: 'stop' });
+  }
+
+  /** Settles a request whose outcome is unknown, as the person found it on the provider's bill. */
+  resolve(key: StepKey, charged: boolean): FilmEvent[] {
+    return this.decide({ type: 'resolve', key, charged });
+  }
+
+  /** Whether a flow has anything to do: a run going on, or a request sent and not settled yet. */
+  hasWork(): boolean {
+    return hasWork(this.state);
   }
 
   view(): FilmView {

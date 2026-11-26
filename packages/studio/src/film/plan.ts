@@ -9,7 +9,7 @@ import type { Plan } from './steps.ts';
 export function planFor(state: FilmState, profile: Profile): Plan {
   const { stage, run } = state;
   if (stage.kind === 'empty') return { steps: [] };
-  if (stage.kind === 'drafting') return compileDraft(stage.idea, profile);
+  if (stage.kind === 'drafting') return compileDraft(stage.idea, profile, stage.take);
 
   const plan = compileAnchors(stage.description, profile);
   const aimsAtKeyframes = run.kind === 'running' && run.until === 'keyframes';

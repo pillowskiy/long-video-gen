@@ -36,6 +36,8 @@ type Failure = {
 /** A fact of a film's history. It records what happened, never what was asked, and is never rewritten. */
 export type FilmEvent =
   | { type: 'film-started'; data: { idea: Idea; profile: string; budget: Micros } }
+  /** The writer starts again on the next take, so its step has a new key and a new seed. */
+  | { type: 'redraft-started'; data: { budget: Micros; take: number } }
   | { type: 'drafted'; data: { description: Description } }
   | { type: 'revised'; data: { description: Description; affects: StepKey[]; quote: Quote } }
   | { type: 'render-started'; data: { budget: Micros; until: Until } }
@@ -48,4 +50,9 @@ export type FilmEvent =
   | { type: 'step-submitted'; data: { key: StepKey; attempt: number; requestId: string } }
   | { type: 'step-made'; data: { key: StepKey; attempt: number; output: Output; cost: Micros } }
   | { type: 'step-failed'; data: Failure }
-  | { type: 'step-unknown'; data: { key: StepKey; attempt: number; reason: string } };
+  | { type: 'step-unknown'; data: { key: StepKey; attempt: number; reason: string } }
+  /** The person settles an unknown outcome: a charged request costs its reservation, another costs nothing. */
+  | {
+      type: 'step-resolved';
+      data: { key: StepKey; attempt: number; charged: boolean; cost: Micros };
+    };

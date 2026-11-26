@@ -4,15 +4,19 @@ import type { Micros } from '#money.ts';
 
 import { describe, type Description, type Idea } from './description.ts';
 import type { FilmEvent, Until } from './events.ts';
+import { planFor } from './plan.ts';
 import { quote } from './quote.ts';
 import { Refusal } from './refusal.ts';
 import type { FilmState } from './state.ts';
+import type { StepKey } from './steps.ts';
 
 export type Command =
   | { type: 'draft'; idea: Idea; profile: string; budget: Micros }
+  | { type: 'redraft'; budget: Micros }
   | { type: 'revise'; description: Description; expectedVersion: number }
   | { type: 'render'; budget: Micros; until: Until }
-  | { type: 'stop' };
+  | { type: 'stop' }
+  | { type: 'resolve'; key: StepKey; charged: boolean };
 
 /** The person's commands; what the engine reports is recorded by a render, not decided here. */
 export function decide(command: Command, state: FilmState, profile: Profile): FilmEvent[] {
@@ -22,6 +26,20 @@ export function decide(command: Command, state: FilmState, profile: Profile): Fi
 
       const { idea, budget } = command;
       return [{ type: 'film-started', data: { idea, profile: command.profile, budget } }];
+    }
+
+    case 'redraft': {
+      const { stage } = state;
+      if (stage.kind !== 'drafting') throw new Refusal('not-drafting');
+
+      // A writer still at work could draft the film after the next take has started.
+      const writing = planFor(state, profile).steps.some((step) => {
+        const fact = state.steps[step.key];
+        return fact?.state === 'sending' || fact?.state === 'submitted';
+      });
+      if (state.run.kind === 'running' || writing) throw new Refusal('rendering');
+
+      return [{ type: 'redraft-started', data: { budget: command.budget, take: stage.take + 1 } }];
     }
 
     case 'revise': {
@@ -57,6 +75,15 @@ export function decide(command: Command, state: FilmState, profile: Profile): Fi
       if (state.run.kind !== 'running') throw new Refusal('not-rendering');
 
       return [{ type: 'render-halted', data: { reason: 'stopped', needs: 0 } }];
+    }
+
+    case 'resolve': {
+      const { key, charged } = command;
+      const fact = state.steps[key];
+      if (fact?.state !== 'unknown') throw new Refusal('not-unknown');
+
+      const cost = charged ? fact.reserved : 0;
+      return [{ type: 'step-resolved', data: { key, attempt: fact.attempt, charged, cost } }];
     }
   }
 }
