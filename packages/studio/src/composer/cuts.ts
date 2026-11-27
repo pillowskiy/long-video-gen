@@ -1,9 +1,16 @@
-import type { Cut, Join } from '#codec.ts';
+import type { Cut, Join, Ramp } from '#codec.ts';
 import type { Probe } from '#film/events.ts';
 
 export type Clip = { path: string; probe: Probe };
 
 const even = (pixels: number) => pixels - (pixels % 2);
+
+/**
+ * How a clip's sound meets the level of the clip before: each side is heard over this many seconds
+ * at the seam, the gain is at most `most` dB, under `least` dB or beside a side quieter than
+ * `silence` dB nothing is done, and the gain returns to none over `seconds`.
+ */
+export const LEVELLING = { window: 0.5, most: 6, least: 1, silence: -60, seconds: 1 };
 
 /**
  * How continuations join: every clip whole and cropped in the middle to the frame they all share,
@@ -37,4 +44,14 @@ export function cutsFor(clips: Clip[], repeats: number[]): { join: Join; starts:
   }
 
   return { join: { cuts, width, height, fps, sound: heard }, starts };
+}
+
+/** The ramp a clip's sound starts on to meet the level the clip before ends on, if it needs one. */
+export function rampFor(before: number, after: number): Ramp | undefined {
+  const { most, least, silence, seconds } = LEVELLING;
+  // The clamp keeps a line that opens right on the seam from being pushed down far.
+  const db = Math.min(most, Math.max(-most, before - after));
+  const heard = before >= silence && after >= silence;
+  const needed = Math.abs(db) >= least;
+  return heard && needed ? { db: Number(db.toFixed(2)), seconds } : undefined;
 }

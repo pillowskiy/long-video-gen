@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { describe, expect, test } from 'vitest';
 
-import { measuresSchema } from '#composer/measures.ts';
+import { levelOf, measuresSchema } from '#composer/measures.ts';
 import { FfmpegCodec } from '#ffmpeg/ffmpeg-codec.ts';
 import type { Probe } from '#film/events.ts';
 import type { Film } from '#film/film.ts';
@@ -103,6 +103,30 @@ describe('a film', { timeout: 60_000 }, () => {
     const probes = await Promise.all(paths.map((path) => codec.probe(path)));
     const asked = profile.motion * 1000;
     expect(probes.map((probe) => probe.sound)).toEqual([asked, asked]);
+  });
+
+  test('a part 6 dB louder than the part before starts at its level and comes up to its own', async () => {
+    const { person, film, assets } = scene({
+      profile: testProfile({ segment: 2 }),
+      script: (step) => (step.kind === 'segment' && step.of === 's2' ? { louder: 6 } : {}),
+    });
+
+    await person.drafts(4);
+    await person.renders();
+
+    const { output } = joined(film());
+    const path = await assets.path(output.asset);
+    const rate = 48_000;
+    const samples = await codec.sound(path, rate);
+    const seam = (output.starts[1] ?? 0) / output.probe.fps;
+    const levelOver = (from: number, to: number) =>
+      levelOf(samples, Math.round(from * rate), Math.round(to * rate));
+    const before = levelOver(seam - 0.5, seam);
+    const step = levelOver(seam, seam + 0.5) - before;
+    const risen = levelOver(seam + 1.2, seam + 1.7) - before;
+    // Halfway back up after half a second, the ramp leaves about 1.6 dB in that half second.
+    expect(Math.abs(step)).toBeLessThan(2);
+    expect(risen).toBeCloseTo(6, 0);
   });
 
   test('a seam where the motion jumps is judged failed, and only that seam', async () => {

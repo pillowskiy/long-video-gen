@@ -225,10 +225,15 @@ export function levelsOf(samples: Float32Array, rate: number, fps: number, frame
   return Array.from({ length: frames }, (_, frame) => {
     const from = Math.round((frame / fps) * rate);
     const to = Math.round(((frame + 1) / fps) * rate);
-    let energy = 0;
-    for (let at = from; at < to; at++) energy += (samples[at] ?? 0) ** 2;
-
-    const power = energy / Math.max(1, to - from);
-    return round(Math.max(QUIET, 10 * Math.log10(power + 1e-12)), 1);
+    return round(levelOf(samples, from, to), 1);
   });
+}
+
+/** The level in dB of the samples from one index up to another. */
+export function levelOf(samples: Float32Array, from: number, to: number) {
+  let energy = 0;
+  for (let at = from; at < to; at++) energy += (samples[at] ?? 0) ** 2;
+
+  const power = energy / Math.max(1, to - from);
+  return Math.max(QUIET, 10 * Math.log10(power + 1e-12));
 }

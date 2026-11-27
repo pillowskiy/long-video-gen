@@ -1,12 +1,18 @@
 import type { Probe } from '#film/events.ts';
 
+/** A gain in dB a sound starts at, returning linearly to none over so many seconds. */
+export type Ramp = { db: number; seconds: number };
+
 /** One clip of a film, kept whole but for what repeats the clip before it. */
 export type Cut = {
   path: string;
   /** Frames at its start that repeat the clip before. */
   drop: number;
-  /** The seconds of its sound the film keeps: from where the clip before fell silent to its end. */
-  sound: { from: number; to: number };
+  /**
+   * The seconds of its sound the film keeps: from where the clip before fell silent to its end,
+   * and the ramp of level that meets the clip before.
+   */
+  sound: { from: number; to: number; level?: Ramp };
 };
 
 /** How clips become one film: each cropped in the middle to the frame they share, at one rate. */

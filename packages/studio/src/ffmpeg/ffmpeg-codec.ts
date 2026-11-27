@@ -2,7 +2,7 @@ import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
 
-import type { Codec, Join, Raster, Sheet } from '#codec.ts';
+import type { Codec, Join, Ramp, Raster, Sheet } from '#codec.ts';
 import type { Probe } from '#film/events.ts';
 
 const exec = promisify(execFile);
@@ -141,10 +141,15 @@ export class FfmpegCodec implements Codec {
         `[${index}:v]fps=${fps},crop=${width}:${height},setsar=1,format=yuv420p,` +
         `trim=start_frame=${cut.drop},setpts=PTS-STARTPTS[v${index}]`,
     );
+    // The volume filter takes a factor; the ramp's gain in dB returns linearly to none, read each frame.
+    const ramp = (level?: Ramp) =>
+      level
+        ? `,volume=eval=frame:volume='pow(10,${level.db}*max(0,1-t/${seconds(level.seconds)})/20)'`
+        : '';
     const audio = cuts.map(
       ({ sound }, index) =>
         `[${index}:a]atrim=start=${seconds(sound.from)}:end=${seconds(sound.to)},` +
-        `asetpts=PTS-STARTPTS[a${index}]`,
+        `asetpts=PTS-STARTPTS${ramp(sound.level)}[a${index}]`,
     );
     const pictures = `${cuts.map((_, index) => `[v${index}]`).join('')}concat=n=${cuts.length}:v=1:a=0[v]`;
     const sounds = `${cuts.map((_, index) => `[a${index}]`).join('')}concat=n=${cuts.length}:v=0:a=1[a]`;

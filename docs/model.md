@@ -39,7 +39,7 @@
 3. **The price of any revision is the quote after it,** shown before it is applied.
 4. **No request is sent before its reservation is stored.** Spent plus reserved never exceeds the budget.
 5. **A request is paid for at most once.** An outcome we cannot confirm is held with its reservation and shown to the person, never resent automatically.
-6. **No transitions between parts.** Each part continues the one before it; a seam only drops the repeated frame and lays the sound on the picture's timeline.
+6. **No transitions between parts.** Each part continues the one before it; a seam only drops the repeated frame, lays the sound on the picture's timeline and ramps the level of the sound after it to meet the sound before.
 7. **A failed step holds back only what depends on it.** A render goes as far as it can.
 8. **Events are facts, never rewritten.** `evolve` applies them and decides nothing.
 
@@ -298,6 +298,7 @@ The composer joins the selected clips of the film into one video through the cod
 2. It keeps every clip whole, past the length asked for (H3 makes up to 0.7 s more).
 3. It drops what each continuation repeats, as the request says clip by clip: the first frame it opened on, or the seconds its model declares it repeats (1.625 s for extend).
 4. It lays each clip's sound on its picture's timeline. A clip's sound ends 15-28 ms before its picture, so butting the tracks would leave a gap or a jump at every seam.
+   - It meets the level of the sound before: a clip's kept sound starts at the level the clip before ends on, measured over half a second on each side, and returns linearly to its own over a second. The gain is at most 6 dB, so a line that opens on the seam is not pushed down far; a gain under 1 dB, or a side below -60 dB, is left alone. Nothing is cut or crossfaded, so the voices stay in sync.
 5. As a step of its own, the judge measures the joined film and judges every seam and part (see Quality), by the thresholds of the profile, which are in its key. The verdicts are its output; the measures per frame are an asset next to them. New thresholds judge a film again without joining it again.
 6. It encodes once. The output carries the frame where each segment starts.
 7. When the profile asks for one, a step of its own draws a debug film: the film with a panel of the measures under it and every seam framed by its verdict.

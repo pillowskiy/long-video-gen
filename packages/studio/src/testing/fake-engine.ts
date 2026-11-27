@@ -16,6 +16,8 @@ export type Behaviour = {
   result?: 'done' | 'transient' | 'refused';
   /** How many pixels a frame the picture of a clip it makes pans by. */
   pan?: number;
+  /** How many dB louder than the others the tone under a clip it makes is. */
+  louder?: number;
 };
 
 export type Script = (step: PaidStep, attempt: number) => Behaviour;
@@ -38,6 +40,7 @@ export type FakeEngineOptions = {
 // before its picture, as every real clip's does.
 const PAN = 2;
 const QUIET = 0.015;
+const TONE = 'sine=frequency=440:sample_rate=48000';
 // Extend's continuation opens with this many seconds of its source's end.
 const REPEAT = 1.625;
 
@@ -128,8 +131,9 @@ export class FakeEngine implements Engine {
       const pan = (behaviour.pan ?? PAN) / width;
       const opening = step.request.first && files[step.request.first];
       const source = step.request.motion && files[step.request.motion.clip];
-      if (opening) await this.#pan(opening, seconds, pan, out);
-      else if (source) await this.#extend(source, seconds, pan, out);
+      const tone = `${TONE}${behaviour.louder ? `,volume=${behaviour.louder}dB` : ''}`;
+      if (opening) await this.#pan(opening, seconds, pan, tone, out);
+      else if (source) await this.#extend(source, seconds, pan, tone, out);
       return { kind: 'file', source: { path: out }, mime: 'video/mp4' };
     }
 
@@ -154,7 +158,7 @@ export class FakeEngine implements Engine {
   }
 
   /** A clip that pans the frame it opens on, with a tone under it that ends a little early. */
-  async #pan(first: string, seconds: number, pan: number, out: string) {
+  async #pan(first: string, seconds: number, pan: number, tone: string, out: string) {
     const { width, height } = this.#size;
     await exec('ffmpeg', [
       '-v',
@@ -173,7 +177,7 @@ export class FakeEngine implements Engine {
       '-t',
       String(seconds - QUIET),
       '-i',
-      'sine=frequency=440:sample_rate=48000',
+      tone,
       '-filter_complex',
       `[0:v]scale=${width}:${height},scroll=horizontal=${pan},format=yuv420p[v]`,
       '-map',
@@ -194,7 +198,7 @@ export class FakeEngine implements Engine {
   }
 
   /** As extend does: the source's last 1.625 s again, then the pan going on from its last frame. */
-  async #extend(source: string, seconds: number, pan: number, out: string) {
+  async #extend(source: string, seconds: number, pan: number, tone: string, out: string) {
     const { width, height } = this.#size;
     const last = `${out}.last.png`;
     await exec('ffmpeg', ['-v', 'error', '-y', '-sseof', '-1', '-i', source, '-update', '1', last]);
@@ -233,7 +237,7 @@ export class FakeEngine implements Engine {
       '-t',
       String((repeated + fresh) / 24 - QUIET),
       '-i',
-      'sine=frequency=440:sample_rate=48000',
+      tone,
       '-filter_complex',
       `[0:v]scale=${width}:${height},format=yuv420p,trim=start_frame=${frames - repeated},` +
         `setpts=PTS-STARTPTS[repeat];[1:v]scale=${width}:${height},scroll=horizontal=${pan},` +

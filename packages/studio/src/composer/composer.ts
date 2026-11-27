@@ -2,14 +2,21 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Assets } from '#assets.ts';
-import type { Codec } from '#codec.ts';
+import type { Codec, Cut, Join } from '#codec.ts';
 import type { Asset, Output, Probe, Thumbnails } from '#film/events.ts';
 import type { FilmState } from '#film/state.ts';
 import type { DebugStep, FilmStep, JudgeStep } from '#film/steps.ts';
 
-import { type Clip, cutsFor } from './cuts.ts';
+import { type Clip, cutsFor, LEVELLING, rampFor } from './cuts.ts';
 import { judge } from './judge.ts';
-import { levelsOf, MEASURED, measurePictures, type Measures, measuresSchema } from './measures.ts';
+import {
+  levelOf,
+  levelsOf,
+  MEASURED,
+  measurePictures,
+  type Measures,
+  measuresSchema,
+} from './measures.ts';
 import { debugFrames } from './panel.ts';
 import { scratch } from './scratch.ts';
 import { bandsOf } from './spectrum.ts';
@@ -50,8 +57,9 @@ export class Composer {
       }),
     );
     const { join: cuts, starts } = cutsFor(clips, step.request.repeats);
+    const levelled = await this.#levelled(cuts);
 
-    const asset = await this.#encoded('film.mp4', (out) => this.#codec.join(cuts, out));
+    const asset = await this.#encoded('film.mp4', (out) => this.#codec.join(levelled, out));
     const film = await this.#assets.path(asset);
     const probe = await this.#codec.probe(film);
     const thumbnails = await this.#thumbnails(film, probe);
@@ -89,6 +97,32 @@ export class Composer {
       this.#codec.encode(frames, made.probe.fps, film, out),
     );
     return { kind: 'debug', asset };
+  }
+
+  /** Each clip's sound after the first starts on the ramp that meets the level the clip before ends on. */
+  async #levelled(join: Join): Promise<Join> {
+    if (!join.sound) return join;
+
+    const edges = await Promise.all(join.cuts.map((cut) => this.#edges(cut)));
+    const cuts = join.cuts.map((cut, index): Cut => {
+      const before = edges[index - 1];
+      const after = edges[index];
+      const level = before && after ? rampFor(before.end, after.start) : undefined;
+      return level ? { ...cut, sound: { ...cut.sound, level } } : cut;
+    });
+    return { ...join, cuts };
+  }
+
+  /** The level of the sound a cut keeps, at its start and at its end. */
+  async #edges({ path, sound }: Cut): Promise<{ start: number; end: number }> {
+    const { rate } = MEASURED;
+    const { window } = LEVELLING;
+    const at = (seconds: number) => Math.round(seconds * rate);
+    const samples = await this.#codec.sound(path, rate);
+    return {
+      start: levelOf(samples, at(sound.from), at(sound.from + window)),
+      end: levelOf(samples, at(sound.to - window), at(sound.to)),
+    };
   }
 
   #film(key: string, state: FilmState) {
