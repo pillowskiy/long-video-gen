@@ -129,6 +129,12 @@ export function filmProfile(
 export const falProfiles: Profile[] = [
   // Extend is opened by reference-to-video, which also remakes a part in place.
   filmProfile(h3MaxExtend, { opening: h3MaxReferenceToVideo, name: 'film-extend' }),
+  // The same film at 480p, at five eighths of the price, to see a story before paying for 768p.
+  filmProfile(h3MaxExtend, {
+    opening: h3MaxReferenceToVideo,
+    height: 480,
+    name: 'film-extend-480p',
+  }),
   smokeProfile,
   evalProfile(h3MaxExtend, { opening: h3MaxReferenceToVideo }),
   filmProfile(),
