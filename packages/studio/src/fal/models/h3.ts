@@ -46,7 +46,11 @@ export const continuationFor = (request: AnimateRequest) => happens(request).joi
 
 /** What happens in a segment, with what is said last and alone. */
 function happens({ action, camera, sound, lines, look, cast = [] }: AnimateRequest): string[] {
-  const who = cast.map(({ name, description }) => `${name}: ${description}`);
+  // "Name: words" reads as a line of dialogue and was spoken aloud, so the cast is one labelled line.
+  const seen = cast.map(
+    ({ name, description }) => `${name}, ${description.replace(/[.\s]+$/, '')}`,
+  );
+  const who = seen.length > 0 ? [`In the shot: ${seen.join('; ')}.`] : [];
   const spoken = lines.map((line) => `${line.speaker} says: "${line.text}"`);
   const dialogue =
     spoken.length > 0

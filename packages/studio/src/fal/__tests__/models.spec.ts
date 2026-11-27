@@ -256,8 +256,11 @@ describe('what extend sends', () => {
     expect(input.prompt).not.toContain('Video 1');
   });
 
-  test('extend is told in words who is in the shot, right after the action', () => {
-    const cast = [{ name: 'Mira', description: 'a young red fox with a white-tipped tail' }];
+  test('extend is told in words who is in the shot, right after the action, never as a line', () => {
+    const cast = [
+      { name: 'Mira', description: 'a young red fox with a white-tipped tail.' },
+      { name: 'Old Oak', description: 'a lone oak on the far bank' },
+    ];
     const input = h3MaxExtend.toInput(
       { ...continuing({ aspect: '16:9', height: 480 }), cast },
       files,
@@ -266,7 +269,9 @@ describe('what extend sends', () => {
 
     const [action, who] = String(input.prompt).split('\n');
     expect(action).toBe(segment().action);
-    expect(who).toBe('Mira: a young red fox with a white-tipped tail');
+    expect(who).toBe(
+      'In the shot: Mira, a young red fox with a white-tipped tail; Old Oak, a lone oak on the far bank.',
+    );
   });
 
   test('extend bills the seconds of new footage asked for, at its rate', () => {
