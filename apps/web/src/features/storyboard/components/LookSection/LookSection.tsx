@@ -29,7 +29,7 @@ export function LookSection() {
         </p>
       </header>
 
-      <div className="flex items-start gap-4 overflow-x-auto pb-1 [scrollbar-width:thin]">
+      <div className="-mx-1 -mt-1 flex scroll-px-1 items-start gap-4 overflow-x-auto p-1 [scrollbar-width:thin]">
         <CastStrip tiles={references} selected={selected} onSelect={toggle} />
         {opening && (
           <button

@@ -25,7 +25,7 @@ export function Navigation({ onNavigate }: { onNavigate?: (() => void) | undefin
         <h2 className="px-3 text-caption font-semibold tracking-wide text-muted uppercase">
           Films
         </h2>
-        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+        <div className="-m-1 min-h-0 flex-1 overflow-y-auto p-1">
           <FilmList onNavigate={onNavigate} />
         </div>
       </section>

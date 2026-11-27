@@ -117,7 +117,7 @@ export function Filmstrip({
         role="listbox"
         aria-label={label}
         aria-orientation="horizontal"
-        className="-mx-1 flex snap-x scroll-px-1 items-stretch gap-1 overflow-x-auto overscroll-x-contain px-1 pb-2 [scrollbar-width:thin]"
+        className="-mx-1 -mt-1 flex snap-x scroll-px-1 items-stretch gap-1 overflow-x-auto overscroll-x-contain px-1 pt-1 pb-2 [scrollbar-width:thin]"
       >
         {tiles.map((tile, index) => {
           const segment = segments.get(tile.id);

@@ -24,7 +24,10 @@ export function CastStrip({
   onSelect: (id: string) => void;
 }) {
   return (
-    <ul aria-label="Cast and places" className="-mx-1 flex gap-3 overflow-x-auto px-1 pt-1 pb-2">
+    <ul
+      aria-label="Cast and places"
+      className="-mx-1 flex scroll-px-1 gap-3 overflow-x-auto px-1 pt-1 pb-2"
+    >
       {tiles.map((tile) => {
         const look = tile.part ? statusLooks[tile.part.status] : undefined;
         return (
