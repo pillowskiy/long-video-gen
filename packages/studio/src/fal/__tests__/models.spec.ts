@@ -302,6 +302,15 @@ describe('what the image models send', () => {
     },
   );
 
+  test('a reference is drawn on its own, in the film’s style, without the mood and camera of its action', () => {
+    const street = drawing({ subject: 'Old Town Street: wet cobblestones and shuttered shops' });
+
+    const prompt = String(flux2Flash.toInput(street, files, 1).prompt);
+    expect(prompt).toBe(
+      'Old Town Street: wet cobblestones and shuttered shops. Pictured on its own.\nStyle: hand-painted watercolour',
+    );
+  });
+
   test('FLUX 2 Flash edit bills a megapixel for every image it is given and for the one it draws', () => {
     expect(flux2Flash.price(drawing())).toEqual({ pictures: fromUsd(0.005) });
     expect(flux2FlashEdit.price(drawing({ references: cast.slice(0, 2) }))).toEqual({

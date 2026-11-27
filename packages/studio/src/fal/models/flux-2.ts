@@ -47,6 +47,11 @@ export function promptFor({ subject, look, references }: DrawRequest): string {
   // UNVERIFIED: that FLUX 2 resolves "Image 1" to the first image as H3 does; BFL's guide refers to images by index.
   const named = references.map((reference, index) => `Image ${index + 1} is ${reference.name}.`);
 
+  // A reference is one subject on its own: the film's mood and camera tell of its action and its
+  // cast, which a place or an object would otherwise be drawn with.
+  const alone = references.length === 0;
+  if (alone) return [`${subject}. Pictured on its own.`, `Style: ${look.style}`].join('\n');
+
   return [
     ...named,
     subject,

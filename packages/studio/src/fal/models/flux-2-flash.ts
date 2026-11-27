@@ -4,7 +4,7 @@ import { megapixelsOf, priceOfMegapixels, promptFor, readImage, sizeFor } from '
 /** FLUX 2 Flash text-to-image: draws the bible's references from words alone. */
 export const flux2Flash: FalImageModel = {
   name: 'flux-2-flash',
-  version: 1,
+  version: 2,
   operation: 'draw',
   references: 0,
   endpoint: 'fal-ai/flux-2/flash',
