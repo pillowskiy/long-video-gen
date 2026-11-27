@@ -1,5 +1,7 @@
 # long-video
 
+https://github.com/user-attachments/assets/bb733f38-9fbf-4931-99bc-17d7c8a0aafe
+
 **One idea in, one continuous long video out.** Video models make 5-15 s at a time. long-video plans a film as one continuous take, makes its parts on fal with MiniMax H3, each part continuing the one before, and joins them so the seams do not show. The person sees the price before every step and fixes one part without paying for the whole film again.
 
 [Films](#films) · [Run it](#run-it) · [How it works](#how-it-works) · [Product logic](#product-logic) · [Trade-offs](#trade-offs-made-on-purpose) · [Cost of a minute](#cost-of-a-minute) · [What the films showed](#what-the-films-showed) · [Before production](#before-production)
