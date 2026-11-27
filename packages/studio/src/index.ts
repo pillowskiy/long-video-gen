@@ -8,6 +8,7 @@ export type { Command } from './film/decide.ts';
 export * from './film/description.ts';
 export type * from './film/events.ts';
 export { Film, type Revision } from './film/film.ts';
+export { quoteSecond } from './film/quote.ts';
 export { Refusal, type RefusalKind } from './film/refusal.ts';
 export { toRemakes } from './film/remakes.ts';
 export type { FilmState, Run, Stage, StepFact } from './film/state.ts';

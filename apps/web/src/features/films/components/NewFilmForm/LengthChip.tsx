@@ -1,6 +1,8 @@
 import { ChevronDown, Timer } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
 
+import type { Micros } from '#shared/api/contract.ts';
+import { formatUsd } from '#shared/money.ts';
 import { chipClass } from '#shared/ui/ChipMenu/index.ts';
 import { cn } from '#shared/ui/cn.ts';
 import { Popover, PopoverContent, PopoverTrigger } from '#shared/ui/Popover/index.ts';
@@ -22,17 +24,19 @@ const at = (share: number) => `calc(0.5rem + ${share} * (100% - 1rem))`;
 /**
  * The film's length in whole parts of the length the profile aims each part at: a slider that
  * snaps to them, ticks under its quick picks, and a field that takes "75", "75s" or "1:15" and
- * shows how it rounds. Arrows move a part; with shift, a minute.
+ * shows how it rounds, with what its parts would cost. Arrows move a part; with shift, a minute.
  */
 export function LengthChip({
   seconds,
   least,
   aim,
+  perSecond,
   onChange,
 }: {
   seconds: number;
   least: number;
   aim: number;
+  perSecond: Micros | undefined;
   onChange: (seconds: number) => void;
 }) {
   const [typed, setTyped] = useState<string>();
@@ -132,7 +136,10 @@ export function LengthChip({
             (rounded && asked !== undefined
               ? `${formatLength(asked)} → ${formatLength(seconds)}, ${parts.count} parts of ${parts.each} s.`
               : `${parts.count} parts of ${parts.each} s, each continuing the one before.`)}{' '}
-          {!problem && 'Priced once the storyboard is drafted.'}
+          {!problem &&
+            (perSecond === undefined
+              ? 'Priced once the storyboard is drafted.'
+              : `Its parts cost about ${formatUsd(perSecond * seconds)}, priced exactly once the storyboard is drafted.`)}
         </p>
       </PopoverContent>
     </Popover>

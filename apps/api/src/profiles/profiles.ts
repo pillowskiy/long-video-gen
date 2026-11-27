@@ -1,4 +1,4 @@
-import { checkProfile, type Profile } from '@long-video/studio';
+import { checkProfile, type Profile, quoteSecond } from '@long-video/studio';
 
 import type { ProfileLookup } from '../films/routes.ts';
 import type { ProfileCard, ProfileCatalog } from './routes.ts';
@@ -21,16 +21,21 @@ export class Profiles implements ProfileLookup, ProfileCatalog {
   }
 
   list(): ProfileCard[] {
-    return [...this.#byName.values()].map(({ name, height, segment, models }) => ({
-      name,
-      height,
-      segment,
-      models: {
-        writer: models.writer.name,
-        reference: models.reference.name,
-        keyframe: models.keyframe.name,
-        segment: models.segment.name,
-      },
-    }));
+    return [...this.#byName.values()].map((profile) => {
+      const { name, height, segment, least, models } = profile;
+      return {
+        name,
+        height,
+        segment,
+        least,
+        perSecond: quoteSecond(profile),
+        models: {
+          writer: models.writer.name,
+          reference: models.reference.name,
+          keyframe: models.keyframe.name,
+          segment: models.segment.name,
+        },
+      };
+    });
   }
 }

@@ -5,7 +5,7 @@ import { compileDraft } from '#chunking/draft.ts';
 import type { Description } from '#film/description.ts';
 import type { FailureKind, FilmEvent } from '#film/events.ts';
 import { Film } from '#film/film.ts';
-import { priceStep } from '#film/quote.ts';
+import { priceStep, quoteSecond } from '#film/quote.ts';
 import { Refusal } from '#film/refusal.ts';
 import { toRemakes } from '#film/remakes.ts';
 import { isMade } from '#film/state.ts';
@@ -75,7 +75,7 @@ describe('revisions', () => {
     expect(kind).toBe('invalid');
   });
 
-  test('a quote says what its money pays for: pictures, video and the motion a segment is shown', () => {
+  test('a quote says what its money pays for, and a second of film is priced before the draft as its plan would be', () => {
     const { segment } = profile.models;
     const shown = {
       ...segment,
@@ -94,6 +94,7 @@ describe('revisions', () => {
       motion: fromUsd(2 * 0.02),
     });
     expect(quote.certain).toBe(totalOf(quote.paysFor));
+    expect(quoteSecond(priced)).toBe(fromUsd(0.05 + 0.02));
   });
 
   test('a part remade in place makes again only itself, the film and its judgement', () => {

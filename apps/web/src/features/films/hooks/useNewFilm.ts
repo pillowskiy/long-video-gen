@@ -6,7 +6,7 @@ import type { Aspect } from '#shared/api/contract.ts';
 import { issuesByPath } from '#shared/api/http.ts';
 import { parseUsd } from '#shared/money.ts';
 
-import { leastOf, problemWith } from '../length.ts';
+import { problemWith } from '../length.ts';
 import { useCreateFilm } from './useFilms.ts';
 
 /** The idea being written, with its length, frame, profile and draft budget, and starting it. */
@@ -28,7 +28,7 @@ export function useNewFilm() {
     listed[0];
   const profile = card?.name;
   const draftBudget = parseUsd(budget);
-  const fits = card !== undefined && problemWith(seconds, leastOf(card)) === undefined;
+  const fits = card !== undefined && problemWith(seconds, card.least) === undefined;
 
   const idea = { text: text.trim(), seconds, aspect };
   const complete =

@@ -509,20 +509,56 @@ const models = {
 const turbo = { ...models, segment: 'h3-max-turbo-image-to-video' };
 const official = { ...models, segment: 'h3-image-to-video' };
 
-// The profiles the API lists, by main's names; `least` is what the API should add to the card.
+// The profiles the API lists, by main's names, with the price of a second the library gives each.
 export const fixtureProfiles: ProfileCard[] = [
-  { name: 'film', height: 768, segment: 10, least: 45, models },
-  { name: 'film-without-motion', height: 768, segment: 10, least: 45, models },
-  { name: 'film-h3-max-turbo-image-to-video', height: 768, segment: 10, least: 45, models: turbo },
-  { name: 'eval-h3-max-reference-to-video-480p', height: 480, segment: 4, least: 12, models },
-  { name: 'eval-h3-max-reference-to-video-768p', height: 768, segment: 4, least: 12, models },
-  { name: 'eval-h3-image-to-video-480p', height: 480, segment: 5, least: 15, models: official },
+  { name: 'film', height: 768, segment: 10, least: 45, perSecond: 107_664, models },
+  {
+    name: 'film-without-motion',
+    height: 768,
+    segment: 10,
+    least: 45,
+    perSecond: 81_120,
+    models,
+  },
+  {
+    name: 'film-h3-max-turbo-image-to-video',
+    height: 768,
+    segment: 10,
+    least: 45,
+    perSecond: 40_000,
+    models: turbo,
+  },
+  {
+    name: 'eval-h3-max-reference-to-video-480p',
+    height: 480,
+    segment: 4,
+    least: 12,
+    perSecond: 75_900,
+    models,
+  },
+  {
+    name: 'eval-h3-max-reference-to-video-768p',
+    height: 768,
+    segment: 4,
+    least: 12,
+    perSecond: 149_160,
+    models,
+  },
+  {
+    name: 'eval-h3-image-to-video-480p',
+    height: 480,
+    segment: 5,
+    least: 15,
+    perSecond: 50_000,
+    models: official,
+  },
   {
     name: 'eval-h3-max-turbo-image-to-video-480p',
     height: 480,
     segment: 4,
     least: 12,
+    perSecond: 25_000,
     models: turbo,
   },
-  { name: 'smoke', height: 480, segment: 1, least: 2, models: turbo },
+  { name: 'smoke', height: 480, segment: 1, least: 2, perSecond: 25_000, models: turbo },
 ];

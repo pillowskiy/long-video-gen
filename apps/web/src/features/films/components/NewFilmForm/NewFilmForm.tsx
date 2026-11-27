@@ -6,7 +6,6 @@ import type { Aspect } from '#shared/api/contract.ts';
 import { ChipMenu, type MenuOption } from '#shared/ui/ChipMenu/index.ts';
 
 import { useNewFilm } from '../../hooks/useNewFilm.ts';
-import { leastOf } from '../../length.ts';
 import { DraftButton } from './DraftButton.tsx';
 import { LengthChip } from './LengthChip.tsx';
 
@@ -56,8 +55,9 @@ export function NewFilmForm() {
         <div className="flex min-w-0 flex-1 flex-wrap gap-2">
           <LengthChip
             seconds={form.seconds}
-            least={form.card ? leastOf(form.card) : 1}
+            least={form.card?.least ?? 1}
             aim={form.card?.segment ?? 1}
+            perSecond={form.card?.perSecond}
             onChange={form.setSeconds}
           />
           <ChipMenu

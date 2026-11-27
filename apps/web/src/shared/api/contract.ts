@@ -117,11 +117,16 @@ export type FilmSummary = {
   updated: string;
 };
 
-/** A profile as the person chooses it: its name, its picture and segment length, and its models. */
-type ApiProfileCard = {
+/**
+ * A profile as the person chooses it: its name, its picture and segment length, its shortest film,
+ * what a second of film costs before the writer drafts it, and its models.
+ */
+export type ProfileCard = {
   name: string;
   height: number;
   segment: number;
+  least: number;
+  perSecond: Micros;
   models: { writer: string; reference: string; keyframe: string; segment: string };
 };
 
@@ -133,13 +138,6 @@ type ApiErrorBody = {
     issues?: { path: string; message: string }[];
   };
 };
-
-/**
- * MISSING: the shortest film the profile plans (`Profile.least`), and a price per second of film so
- * a length can be priced before the writer drafts it. The API should add both to the card; until
- * it does, the shortest length is one part and no price is shown before the draft.
- */
-export type ProfileCard = ApiProfileCard & { least?: number };
 
 /**
  * MISSING from the type, not from the answer: a stale revision is refused with its price now. The

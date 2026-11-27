@@ -6,6 +6,8 @@ const card = (name: string, height: number) => ({
   name,
   height,
   segment: 10,
+  least: 45,
+  perSecond: 80_000,
   models: { writer: 'w', reference: 'r', keyframe: 'k', segment: 's' },
 });
 

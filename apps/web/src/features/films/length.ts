@@ -1,5 +1,3 @@
-import type { ProfileCard } from '#shared/api/contract.ts';
-
 /** The longest film the composer offers for now, in seconds. */
 export const LONGEST = 300;
 
@@ -21,9 +19,6 @@ export function parseLength(text: string): number | undefined {
   const seconds = /^(\d+)\s*s?$/.exec(plain);
   return seconds ? Number(seconds[1]) : undefined;
 }
-
-/** The shortest film a profile plans; the API does not send it yet, so one part until it does. */
-export const leastOf = ({ least, segment }: ProfileCard): number => least ?? segment;
 
 /**
  * The lengths a profile offers: whole numbers of the part length it aims at, from the first that

@@ -1,7 +1,9 @@
+import { compileContinue } from '#chunking/continue.ts';
 import { add, type Model, type Price, totalOf } from '#models/models.ts';
 import type { Profile } from '#models/profile.ts';
 import type { Micros } from '#money.ts';
 
+import type { Description } from './description.ts';
 import type { Quote } from './events.ts';
 import type { FilmState } from './state.ts';
 import { isPaid, type PaidStep, type Plan } from './steps.ts';
@@ -51,4 +53,44 @@ export function quote(plan: Plan, state: FilmState, profile: Profile): Quote {
     steps: missing.map((step) => step.key),
     paysFor: missing.reduce<Price>((sum, step) => add(sum, priceOf(step, profile)), {}),
   };
+}
+
+/** A film of two segments of the length a profile aims for, each showing two references, as a writer might draft it. */
+function sketchOf(profile: Profile): Description {
+  const shows = ['one', 'two'];
+  const segment = (id: string) => ({
+    id,
+    action: id,
+    camera: id,
+    sound: id,
+    lines: [],
+    shows,
+    seconds: profile.segment,
+  });
+  return {
+    idea: { text: 'a sketch', seconds: 2 * profile.segment, aspect: '16:9' },
+    bible: {
+      look: { style: 'a', mood: 'a', camera: 'a' },
+      references: shows.map((id) => ({ id, name: id, description: id })),
+    },
+    storyboard: {
+      opening: { id: 'k0', description: 'k0', shows },
+      segments: [segment('s1'), segment('s2')],
+    },
+    takes: {},
+  };
+}
+
+/**
+ * What a second of film costs before the writer drafts it: a segment of the length the profile
+ * aims for, continuing the one before as the film's plan makes it, priced by its model at 16:9.
+ * The pictures and the writer are paid once per film, so they are not in it.
+ */
+export function quoteSecond(profile: Profile): Micros {
+  const continuing = compileContinue(sketchOf(profile), profile)
+    .steps.filter(isPaid)
+    .find((step) => step.kind === 'segment' && step.of === 's2');
+  if (!continuing) throw new Error('a sketch of two segments continues one');
+
+  return Math.round(priceStep(continuing, profile) / profile.segment);
 }
