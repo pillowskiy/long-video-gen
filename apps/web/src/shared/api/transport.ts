@@ -9,13 +9,33 @@ export type Transport = {
   label?: string;
 };
 
+const REOPEN_MS = 2000;
+
 const network: Transport = {
   fetch: (path, init) => fetch(path, init),
   listen(path, event, onData) {
-    // EventSource reconnects by itself and sends the last event id, so the API resumes the stream.
-    const source = new EventSource(path);
-    source.addEventListener(event, (message) => onData(message.data));
-    return () => source.close();
+    // EventSource retries a dropped connection, but gives up for good on an error answer, as a proxy
+    // gives while the API restarts; so a closed stream is opened again. It sends the film first.
+    const live: { source?: EventSource; reopen?: ReturnType<typeof setTimeout>; closed: boolean } =
+      {
+        closed: false,
+      };
+    const open = () => {
+      const source = new EventSource(path);
+      source.addEventListener(event, (message) => onData(message.data));
+      source.addEventListener('error', () => {
+        const gaveUp = source.readyState === EventSource.CLOSED;
+        if (gaveUp && !live.closed) live.reopen = setTimeout(open, REOPEN_MS);
+      });
+      live.source = source;
+    };
+
+    open();
+    return () => {
+      live.closed = true;
+      clearTimeout(live.reopen);
+      live.source?.close();
+    };
   },
   asset: (hash) => `/api/assets/${hash}`,
 };
