@@ -51,7 +51,7 @@ export function RenderSteps({
               <button
                 type="button"
                 onClick={render.skip}
-                className="text-caption text-muted underline-offset-2 hover:text-foreground hover:underline"
+                className="-my-1 h-8 rounded-full px-3 text-caption max-sm:h-11 text-muted underline-offset-2 hover:bg-surface hover:text-foreground hover:underline"
               >
                 skip
               </button>

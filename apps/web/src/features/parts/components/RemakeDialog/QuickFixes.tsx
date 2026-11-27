@@ -16,7 +16,7 @@ export function QuickFixes({ onAdd }: { onAdd: (text: string) => void }) {
           key={fix.label}
           type="button"
           onClick={() => onAdd(fix.text)}
-          className="flex h-8 items-center gap-1 rounded-full border border-border-strong px-3 text-[13px] font-medium transition-colors hover:bg-surface [&_svg]:size-3.5"
+          className="flex h-8 items-center gap-1 rounded-full border max-sm:h-11 border-border-strong px-3 text-[13px] font-medium transition-colors hover:bg-surface [&_svg]:size-3.5"
         >
           <Plus />
           {fix.label}

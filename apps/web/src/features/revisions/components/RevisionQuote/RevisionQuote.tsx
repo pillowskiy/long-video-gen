@@ -88,7 +88,8 @@ export function RevisionQuote({
         <div
           className={cn(
             'flex flex-col',
-            pinned && 'sticky -bottom-6 -mx-6 -mb-6 border-t border-border bg-card px-6 py-4',
+            pinned &&
+              "sticky -bottom-4 -mx-4 -mb-4 border-t border-border bg-card p-4 lg:-bottom-6 lg:-mx-6 lg:-mb-6 lg:px-6 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-linear-to-t before:from-card before:to-transparent before:content-['']",
           )}
         >
           <Button variant="primary" size="lg" disabled={blocked} onClick={revision.apply}>

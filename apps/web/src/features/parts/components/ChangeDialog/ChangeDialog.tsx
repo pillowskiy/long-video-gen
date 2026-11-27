@@ -6,6 +6,7 @@ import { labelOf } from '#features/description/sequence.ts';
 import { useFilmOnShow } from '#features/films/providers/film-on-show.ts';
 import { RevisionQuote } from '#features/revisions/components/RevisionQuote/index.ts';
 import type { Description, Segment } from '#shared/api/contract.ts';
+import { useWide } from '#shared/hooks/useWide.ts';
 import { Dialog, DialogContent } from '#shared/ui/Dialog/index.ts';
 
 import { useApplyChange } from '../../hooks/useApplyChange.ts';
@@ -51,6 +52,7 @@ const blankAfter = (description: Description, id: string): Omit<Segment, 'id'> =
 
 function ChangeContent({ proposal, onClose }: { proposal: Proposal; onClose: () => void }) {
   const { film, description } = useFilmOnShow();
+  const wide = useWide();
   const { references } = useFilmStrip();
   const [added, setAdded] = useState(() => blankAfter(description, proposal.id));
 
@@ -83,6 +85,7 @@ function ChangeContent({ proposal, onClose }: { proposal: Proposal; onClose: () 
         </span>
       }
       description={explain(description, proposal)}
+      side={wide ? 'center' : 'bottom'}
       className="max-h-[88dvh] max-w-lg overflow-y-auto"
     >
       {proposal.action === 'insert-after' && (

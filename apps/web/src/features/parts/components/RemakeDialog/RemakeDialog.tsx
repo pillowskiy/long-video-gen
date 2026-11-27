@@ -9,6 +9,7 @@ import { elementOf, remakesOf, replaceElement, retake } from '#features/descript
 import { labelOf } from '#features/description/sequence.ts';
 import { useFilmOnShow } from '#features/films/providers/film-on-show.ts';
 import { RevisionQuote } from '#features/revisions/components/RevisionQuote/index.ts';
+import { useWide } from '#shared/hooks/useWide.ts';
 import { Dialog, DialogContent } from '#shared/ui/Dialog/index.ts';
 
 import { useApplyChange } from '../../hooks/useApplyChange.ts';
@@ -22,6 +23,7 @@ const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stri
 
 function RemakeContent({ id, onClose }: { id: string; onClose: () => void }) {
   const { film, description } = useFilmOnShow();
+  const wide = useWide();
   const { references, sequence } = useFilmStrip();
   const [element, setElement] = useState(() => elementOf(description, id));
 
@@ -69,6 +71,7 @@ function RemakeContent({ id, onClose }: { id: string; onClose: () => void }) {
           ? 'Change what needs it, or nothing for a new take of the same request. A new take can be made alone, ending where the next part begins, or with every part after it.'
           : 'Change what needs it, or nothing for a new take of the same request. Every part continues from it, so the film after it is made again too.'
       }
+      side={wide ? 'center' : 'bottom'}
       className="max-h-[88dvh] max-w-lg overflow-y-auto"
     >
       {element?.kind === 'segment' && (
