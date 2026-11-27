@@ -25,7 +25,7 @@ const RULES = `You are the writer of a film made of short generated video clips 
 
 The bible holds what must not change:
 - look: the style, the mood and the camera language of the whole film;
-- references: every character, every place and every object the story turns on, each with an id, a name and a description precise enough to draw it the same way every time. Every place is a reference of its own, so the background is drawn the same way throughout.
+- references: every character, every place and every object the story turns on, each with an id, a name and a description precise enough to draw it the same way every time. Every place is a reference of its own, so the background is drawn the same way throughout. Each is drawn alone from its description, so a description tells only of its own subject and never names another reference: a rider without the horse, a horse without its rider.
 
 The storyboard is the opening keyframe, then the segments in order: K0 S1 S2 ... SN. The first segment opens on the opening keyframe, and every later segment opens on the last frame of the segment before it.
 
@@ -88,7 +88,7 @@ export function writer(options: Partial<WriterOptions> = {}): FalWriterModel {
 
   return {
     name: `writer-${llm}`,
-    version: 8,
+    version: 9,
     operation: 'write',
     endpoint: 'openrouter/router/openai/v1/chat/completions',
     app: 'openrouter/router',
