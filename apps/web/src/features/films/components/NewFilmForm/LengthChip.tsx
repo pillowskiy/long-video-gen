@@ -116,7 +116,7 @@ export function LengthChip({
               aria-pressed={preset === seconds}
               onClick={() => choose(preset)}
               className={cn(
-                'h-7 flex-1 rounded-full border text-[13px] font-semibold whitespace-nowrap transition-colors',
+                'h-7 flex-1 rounded-full border text-[13px] max-sm:h-11 font-semibold whitespace-nowrap transition-colors',
                 preset === seconds
                   ? 'border-transparent bg-foreground text-background'
                   : 'border-border-strong text-muted hover:text-foreground',

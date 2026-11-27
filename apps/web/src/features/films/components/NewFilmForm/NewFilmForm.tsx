@@ -1,7 +1,7 @@
 import { RectangleHorizontal, RectangleVertical, Square } from 'lucide-react';
 import type { FormEvent } from 'react';
 
-import { labelOf } from '#features/profiles/labels.ts';
+import { detailOf, labelOf } from '#features/profiles/labels.ts';
 import type { Aspect } from '#shared/api/contract.ts';
 import { ChipMenu, type MenuOption } from '#shared/ui/ChipMenu/index.ts';
 
@@ -22,7 +22,7 @@ export function NewFilmForm() {
   const profiles = form.profiles.map((profile): MenuOption<string> => ({
     value: profile.name,
     label: labelOf(profile),
-    detail: `${profile.name}: parts of about ${profile.segment} s, made with ${profile.models.segment}`,
+    detail: detailOf(profile),
   }));
 
   const submit = (event: FormEvent) => {
@@ -51,8 +51,9 @@ export function NewFilmForm() {
         </ul>
       )}
 
-      <div className="flex items-center gap-2">
-        <div className="-my-1 flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
+      {/* On a phone the chips wrap, every one in reach, and the action takes a row of its own. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-2">
           <LengthChip
             seconds={form.seconds}
             least={form.card ? leastOf(form.card) : 1}

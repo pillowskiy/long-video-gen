@@ -16,3 +16,27 @@ export function labelOf({ name, height }: ProfileCard): string {
     .filter(Boolean)
     .join(' · ');
 }
+
+const purposes: Record<string, string> = {
+  film: 'For finished films.',
+  eval: 'For comparing models on short films.',
+  smoke: 'The cheapest check that every step works.',
+};
+
+/** A model's name as a person reads it: "h3-max-reference-to-video" as "H3 Max, reference to video". */
+const modelOf = (name: string) => {
+  const [, family = name, kind] =
+    /^(.*?)-((?:image|reference)-to-video|extend-video)$/.exec(name) ?? [];
+  const words = family
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+  return kind ? `${words}, ${kind.replaceAll('-', ' ')}` : words;
+};
+
+/** What a profile is for and how it makes a film, in words, for its menu. */
+export function detailOf(card: ProfileCard): string {
+  const [kind = card.name] = card.name.split('-');
+  const purpose = purposes[kind] ?? '';
+  return `${purpose} Parts of about ${card.segment} s, made with ${modelOf(card.models.segment)}.`.trim();
+}

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { labelOf } from '../labels.ts';
+import { detailOf, labelOf } from '../labels.ts';
 
 const card = (name: string, height: number) => ({
   name,
@@ -18,5 +18,24 @@ describe('a profile reads as a short label', () => {
     );
     expect(labelOf(card('eval-h3-max-reference-to-video-480p', 480))).toBe('Eval · h3 max · 480p');
     expect(labelOf(card('smoke', 480))).toBe('Smoke · 480p');
+  });
+});
+
+describe('a profile says what it is for in words, not ids', () => {
+  test('its purpose, its parts and its video model by name', () => {
+    expect(
+      detailOf({
+        ...card('film', 768),
+        models: { ...card('film', 768).models, segment: 'h3-max-reference-to-video' },
+      }),
+    ).toBe('For finished films. Parts of about 10 s, made with H3 Max, reference to video.');
+    expect(
+      detailOf({
+        ...card('smoke', 480),
+        models: { ...card('smoke', 480).models, segment: 'h3-max-turbo-image-to-video' },
+      }),
+    ).toBe(
+      'The cheapest check that every step works. Parts of about 10 s, made with H3 Max Turbo, image to video.',
+    );
   });
 });
