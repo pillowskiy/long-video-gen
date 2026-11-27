@@ -8,13 +8,12 @@
 
 Every film below was made by the app from the idea shown, and nothing was edited outside it. Where the storyboard was edited before the film was made (in the app's editor or through its API, which the editor uses), the table says so. Each film's debug version, every seam with its measures drawn over the picture, is made by the app beside it.
 
-| Film                                                                                                                            | Length  | Parts | Profile            | Spent   | Idea to film |
-| ------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- | ------------------ | ------- | ------------ |
-| **The ride.** A father and his daughter ride Icelandic horses along a black beach to the glacier lagoon where he met her mother | 67.5 s  | 7     | `film-extend`      | $5.343  | 13 min 15 s  |
-| **Paper boats.** Two kids race paper boats down a rain-filled gutter until both tumble into a puddle                            | 65.4 s  | 7     | `film-extend-480p` | $3.331  | 7 min 44 s   |
-| **The canoe.** A grandmother and her grandson paddle through the mist to the island where her husband proposed fifty years ago  | 186.5 s | 12    | `film-extend`      | $14.616 | 30 min 38 s  |
+| Film                                                                                                                            | Length  | Parts | Profile       | Spent   | Idea to film |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- | ------------- | ------- | ------------ |
+| **The ride.** A father and his daughter ride Icelandic horses along a black beach to the glacier lagoon where he met her mother | 67.5 s  | 7     | `film-extend` | $5.343  | 13 min 15 s  |
+| **The canoe.** A grandmother and her grandson paddle through the mist to the island where her husband proposed fifty years ago  | 186.5 s | 12    | `film-extend` | $14.616 | 30 min 38 s  |
 
-The ride's storyboard was edited before it was made: a canter, a camera that keeps its side through the ford, and five more lines. Its sound was levelled after the fact, by joining the same clips again for free. The canoe is the three-minute attempt, one chain of twelve 15 s continuations with a storyboard rewritten by hand; its 30 minutes include a ten-minute network outage. Its faces and its boat hold for all three minutes, and it shows every limit listed under [What the films showed](#what-the-films-showed): the model cuts to another angle about once in 17 s, detail fades after the fourth part, and the cast's descriptions were read aloud, a fault found in this film and fixed since. A second take in eighteen 10 s parts ($14.41) cut as often, lost more detail along the longer chain and echoed its lines, so the first is shown. Three minutes on one chain is what shots are for.
+The ride's storyboard was edited before it was made: a canter, a camera that keeps its side through the ford, and five more lines. Its sound was levelled after the fact, by joining the same clips again for free. The canoe is the three-minute attempt, one chain of twelve 15 s continuations with a storyboard rewritten by hand; its 30 minutes include a ten-minute network outage. Its faces and its boat hold for all three minutes, and it shows every limit listed under [What the films showed](#what-the-films-showed): the model cuts to another angle about once in 17 s, detail fades after the fourth part, and the cast's descriptions were read aloud, a fault found in this film and fixed since. A [second take](https://youtu.be/IDe4Lb-AK3g) in eighteen 10 s parts ($14.41) cut as often, lost more detail along the longer chain and echoed its lines, so the first is shown. Three minutes on one chain is what shots are for.
 
 [![The ride](https://img.youtube.com/vi/h_TXR7hCRbw/hqdefault.jpg)](https://youtu.be/h_TXR7hCRbw) [![The canoe](https://img.youtube.com/vi/Xt0JPZIxdPs/hqdefault.jpg)](https://youtu.be/Xt0JPZIxdPs)
 
@@ -25,7 +24,7 @@ The ride's storyboard was edited before it was made: a canter, a camera that kee
 ### With Docker
 
 ```sh
-echo 'FAL_KEY=your-fal-key' > .env
+cp .env.example .env    # then set FAL_KEY in .env
 docker compose up --build
 ```
 
@@ -39,6 +38,7 @@ You need Node 24 and pnpm 11 (pinned in `package.json`) and ffmpeg on the `PATH`
 
 ```sh
 pnpm install
+cp .env.example .env # then set FAL_KEY in .env
 pnpm dev:api        # the API on http://localhost:8787, with FAL_KEY from .env
 pnpm dev:web        # the app on http://localhost:5173
 ```
