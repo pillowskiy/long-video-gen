@@ -10,7 +10,7 @@ import type { DebugStep, FilmStep, JudgeStep } from '#film/steps.ts';
 import { type Clip, cutsFor, LEVELLING, rampFor } from './cuts.ts';
 import { judge } from './judge.ts';
 import {
-  levelOf,
+  bedOf,
   levelsOf,
   MEASURED,
   measurePictures,
@@ -116,12 +116,12 @@ export class Composer {
   /** The level of the sound a cut keeps, at its start and at its end. */
   async #edges({ path, sound }: Cut): Promise<{ start: number; end: number }> {
     const { rate } = MEASURED;
-    const { window } = LEVELLING;
+    const { window, slice } = LEVELLING;
     const at = (seconds: number) => Math.round(seconds * rate);
     const samples = await this.#codec.sound(path, rate);
     return {
-      start: levelOf(samples, at(sound.from), at(sound.from + window)),
-      end: levelOf(samples, at(sound.to - window), at(sound.to)),
+      start: bedOf(samples, at(sound.from), at(sound.from + window), at(slice)),
+      end: bedOf(samples, at(sound.to - window), at(sound.to), at(slice)),
     };
   }
 

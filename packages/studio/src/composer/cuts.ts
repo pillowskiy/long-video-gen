@@ -7,10 +7,11 @@ const even = (pixels: number) => pixels - (pixels % 2);
 
 /**
  * How a clip's sound meets the level of the clip before: each side is heard over this many seconds
- * at the seam, the gain is at most `most` dB, under `least` dB or beside a side quieter than
+ * at the seam, as the median level of its `slice`-second slices, so a word or a splash at the edge
+ * does not set it; the gain is at most `most` dB, under `least` dB or beside a side quieter than
  * `silence` dB nothing is done, and the gain returns to none over `seconds`.
  */
-export const LEVELLING = { window: 0.5, most: 6, least: 1, silence: -60, seconds: 1 };
+export const LEVELLING = { window: 0.5, slice: 0.02, most: 6, least: 1, silence: -60, seconds: 1 };
 
 /**
  * How continuations join: every clip whole and cropped in the middle to the frame they all share,

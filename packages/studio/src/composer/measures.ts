@@ -230,6 +230,15 @@ export function levelsOf(samples: Float32Array, rate: number, fps: number, frame
 }
 
 /** The level in dB of the samples from one index up to another. */
+/** The median level of the slices `slice` samples long between `from` and `to`: the bed, not its peaks. */
+export function bedOf(samples: Float32Array, from: number, to: number, slice: number) {
+  const count = Math.max(1, Math.floor((to - from) / slice));
+  const levels = Array.from({ length: count }, (_, index) =>
+    levelOf(samples, from + index * slice, Math.min(to, from + (index + 1) * slice)),
+  );
+  return median(levels);
+}
+
 export function levelOf(samples: Float32Array, from: number, to: number) {
   let energy = 0;
   for (let at = from; at < to; at++) energy += (samples[at] ?? 0) ** 2;
