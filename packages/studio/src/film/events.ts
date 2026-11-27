@@ -39,6 +39,7 @@ export type SeamVerdict = {
     snap: Check;
     pop: Check;
     sound: Check;
+    level: Check;
     texture: Check;
     detail: Check;
   };

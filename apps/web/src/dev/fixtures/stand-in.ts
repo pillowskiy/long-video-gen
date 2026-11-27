@@ -163,6 +163,7 @@ function madeUpFilm(film: FixtureFilm, description: Description, shape: string):
           snap: judged(1, 1.4),
           pop: judged(1, 1.6),
           sound: judged(1, 15),
+          level: judged(1, 4),
           texture,
           detail: judged(2, 10),
         },

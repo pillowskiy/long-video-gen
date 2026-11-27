@@ -87,7 +87,7 @@ function panelOf(width: number, measures: Measures, { seams, parts }: Verdicts) 
 }
 
 function checksOf(seam: SeamVerdict, index: number) {
-  const { camera, subject, snap, pop, sound, texture, detail } = seam.checks;
+  const { camera, subject, snap, pop, sound, level, texture, detail } = seam.checks;
   const percent = (check: { value: number; limit: number }) =>
     `${check.value.toFixed(0)}/${check.limit.toFixed(0)}%`;
   return [
@@ -97,6 +97,7 @@ function checksOf(seam: SeamVerdict, index: number) {
     `SNAP ${snap.value.toFixed(1)}/${snap.limit.toFixed(1)}`,
     `POP ${pop.value.toFixed(1)}`,
     `DIP ${Math.max(0, sound.value).toFixed(0)}DB`,
+    `STEP ${level.value.toFixed(0)}DB`,
     `TEX ${texture.value.toFixed(1)}/${texture.limit.toFixed(1)}`,
     `DETAIL ${detail.value.toFixed(0)}%`,
   ].join(' ');

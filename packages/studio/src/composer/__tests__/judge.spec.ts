@@ -34,6 +34,10 @@ const studied = (name: string) => {
 
 const failing = (checks: Record<string, { ok: boolean }>) =>
   Object.entries(checks).flatMap(([name, { ok }]) => (ok ? [] : [name]));
+// The prototype predates the newer checks, so a seam is compared on the checks it made.
+const PROTOTYPED = new Set(['camera', 'subject', 'snap', 'pop', 'sound', 'detail']);
+const prototyped = (checks: Record<string, { ok: boolean }>) =>
+  failing(checks).filter((name) => PROTOTYPED.has(name));
 
 describe('the judge', () => {
   test.each(['fox-extend', 'fox-plate', 'market-extend'])(
@@ -45,7 +49,7 @@ describe('the judge', () => {
       const bands = perFrame.change.map(() => []);
       const { seams, parts } = judge({ fps, ...perFrame, bands }, starts, thresholdDefaults);
 
-      expect(seams.map((seam) => failing(seam.checks))).toEqual(
+      expect(seams.map((seam) => prototyped(seam.checks))).toEqual(
         verdicts.map((verdict) => failing(verdict.checks)),
       );
       expect(parts.map((part) => part.skips.length)).toEqual(
@@ -73,7 +77,7 @@ function steady(): Measures {
 }
 const STARTS = [0, 48];
 
-describe('the judge, on a doubled cadence, a lost bed of sound and a changed texture', () => {
+describe('the judge, on a doubled cadence, a lost bed of sound, a changed texture and a step of level', () => {
   test('a part whose every other frame repeats the one before has doubled frames, not skips or a pop', () => {
     const measures = steady();
     measures.change = measures.change.map((change, frame) =>
@@ -106,5 +110,16 @@ describe('the judge, on a doubled cadence, a lost bed of sound and a changed tex
 
     expect(seams[0]?.checks.texture.ok).toBe(false);
     expect(seams[0]?.checks.sound.ok).toBe(true);
+  });
+
+  test('a seam where the sound steps 6 dB up fails its level step, and an even level passes', () => {
+    const louder = steady();
+    louder.sound = louder.sound.map((level, frame) => (frame < 48 ? level : level + 6));
+
+    const stepped = judge(louder, STARTS, thresholdDefaults).seams[0]?.checks.level;
+    const even = judge(steady(), STARTS, thresholdDefaults).seams[0]?.checks.level;
+
+    expect(stepped).toEqual({ value: 6, limit: 4, ok: false });
+    expect(even?.ok).toBe(true);
   });
 });

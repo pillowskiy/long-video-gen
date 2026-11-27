@@ -108,6 +108,9 @@ export function judge(
   const verdicts = seams.map((seam): SeamVerdict => {
     const level = median(sound.slice(Math.max(0, seam - window), seam + window));
     const lowest = Math.min(...sound.slice(Math.max(0, seam - 1), seam + 2));
+    const stepped =
+      median(sound.slice(seam, seam + window)) -
+      median(sound.slice(Math.max(0, seam - window), seam));
     const before = mean(detail.slice(Math.max(0, seam - DETAIL_FRAMES), seam));
     const after = mean(detail.slice(seam, seam + DETAIL_FRAMES));
     const checks = {
@@ -116,6 +119,7 @@ export function judge(
       snap: within(snapOf(seam), snapLimit),
       pop: { value: round(joltOf(seam).ratio), limit: pop.ratio, ok: !isPop(seam) },
       sound: within(level - lowest, thresholds.dip),
+      level: within(Math.abs(stepped), thresholds.step),
       texture: within(textureOf(seam), textureLimit),
       detail: within((100 * Math.abs(after - before)) / Math.max(0.1, before), thresholds.detail),
     };

@@ -55,6 +55,7 @@ describe('the film’s timeline', () => {
         snap: passed,
         pop: passed,
         sound: passed,
+        level: passed,
         texture: passed,
         detail: passed,
       },

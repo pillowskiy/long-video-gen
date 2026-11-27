@@ -24,9 +24,9 @@ const SEAM_RULE = 4;
 // Raised whenever the way a clip's last frame or tail is cut changes, so they are cut again.
 const CUT_RULE = 1;
 // Raised whenever the way a film is measured or judged changes, so every film is judged again.
-const MEASURE_RULE = 1;
+const MEASURE_RULE = 2;
 // Raised whenever the debug film's panel changes, so every debug film is drawn again.
-const PANEL_RULE = 1;
+const PANEL_RULE = 2;
 
 const keyFor = (model: Model, request: unknown, take: number, inputs: StepKey[]) =>
   toStepKey({ model: { name: model.name, version: model.version }, request, take, inputs });

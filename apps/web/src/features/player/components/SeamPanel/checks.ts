@@ -9,7 +9,7 @@ export type CheckWords = {
 };
 
 // The units follow the composer's measures (docs/evidence/seams); the words are the owner's, but
-// the sound texture's, written from the judge's own account of it.
+// the sound texture's and the sound level step's, written from the judge's own account of them.
 export const checkWords: CheckWords[] = [
   {
     name: 'camera',
@@ -43,6 +43,13 @@ export const checkWords: CheckWords[] = [
     label: 'Sound dip',
     unit: 'dB',
     means: 'How far the sound falls at the seam below its surroundings: a hole in the sound.',
+  },
+  {
+    name: 'level',
+    label: 'Sound level step',
+    unit: 'dB',
+    means:
+      'How much louder or quieter the sound is over the half second after the seam than over the half second before: the sound jumps up or drops.',
   },
   {
     name: 'texture',

@@ -36,7 +36,8 @@ export const evidenceAssets: Record<string, string> = {
 };
 
 // The seam study predates the sound's octave bands, sound texture, doubled frames and the bed of
-// sound; the evidence carries none of them, so they are filled in as passing, not measured.
+// sound; the evidence carries none of them, so they are filled in as passing, not measured. Its
+// verdicts predate the step of the sound's level too, which is filled in the same way.
 function measuresOf({ fps, perFrame }: Evidence): Measures {
   return { fps, ...perFrame, bands: [] };
 }
@@ -89,7 +90,7 @@ function outputOf(evidence: Evidence, name: string, debug: string): Joined {
       seams: evidence.verdicts.map(({ frame, ok, checks }) => ({
         frame,
         ok,
-        checks: { ...checks, texture: unmeasured(3) },
+        checks: { ...checks, level: unmeasured(4), texture: unmeasured(3) },
       })),
       parts: evidence.segments.map((segment) => {
         const skips = evidence.skips.filter((at) => at >= segment.start && at < segment.end);

@@ -127,6 +127,7 @@ describe('a film', { timeout: 60_000 }, () => {
     // Halfway back up after half a second, the ramp leaves about 1.6 dB in that half second.
     expect(Math.abs(step)).toBeLessThan(2);
     expect(risen).toBeCloseTo(6, 0);
+    expect(judged(film()).seams[0]?.checks.level.ok).toBe(true);
   });
 
   test('a seam where the motion jumps is judged failed, and only that seam', async () => {
