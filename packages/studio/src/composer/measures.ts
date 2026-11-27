@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { Raster } from '#codec.ts';
 
-import { mean, median } from './statistics.ts';
+import { mean, median, quantile } from './statistics.ts';
 
 /** How a film is measured: frames this wide, speeds in pixels a frame at that width, sound at this rate. */
 export const MEASURED = { width: 576, rate: 32_000 };
@@ -230,13 +230,18 @@ export function levelsOf(samples: Float32Array, rate: number, fps: number, frame
 }
 
 /** The level in dB of the samples from one index up to another. */
-/** The median level of the slices `slice` samples long between `from` and `to`: the bed, not its peaks. */
-export function bedOf(samples: Float32Array, from: number, to: number, slice: number) {
+/** The level the slices `slice` samples long between `from` and `to` reach at `share`: the bed, not its peaks. */
+export function bedOf(
+  samples: Float32Array,
+  from: number,
+  to: number,
+  { slice, share }: { slice: number; share: number },
+) {
   const count = Math.max(1, Math.floor((to - from) / slice));
   const levels = Array.from({ length: count }, (_, index) =>
     levelOf(samples, from + index * slice, Math.min(to, from + (index + 1) * slice)),
   );
-  return median(levels);
+  return quantile(levels, share);
 }
 
 export function levelOf(samples: Float32Array, from: number, to: number) {

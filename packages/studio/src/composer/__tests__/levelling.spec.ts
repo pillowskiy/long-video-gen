@@ -12,13 +12,13 @@ const tone = (seconds: number, db: number) =>
 
 describe('levelling a seam', () => {
   test('a word at the end of a part does not set the level the next part is ramped to', () => {
-    // The last half second: rain at -40 dB, and the end of a line at -12 dB over its last 0.15 s.
-    const end = new Float32Array([...tone(0.35, -40), ...tone(0.15, -12)]);
-    const next = new Float32Array(tone(0.5, -40));
-    const slice = Math.round(LEVELLING.slice * RATE);
+    // The last second and a half: rain at -40 dB under a line at -12 dB that ends at the seam.
+    const end = new Float32Array([...tone(0.6, -40), ...tone(0.9, -12)]);
+    const next = new Float32Array(tone(1.5, -40));
+    const bed = { slice: Math.round(LEVELLING.slice * RATE), share: LEVELLING.quantile };
 
-    const before = bedOf(end, 0, end.length, slice);
-    const after = bedOf(next, 0, next.length, slice);
+    const before = bedOf(end, 0, end.length, bed);
+    const after = bedOf(next, 0, next.length, bed);
 
     expect(before).toBeCloseTo(-40, 0);
     expect(rampFor(before, after)).toBeUndefined();

@@ -20,7 +20,7 @@ import type { Model, VideoModel } from '#models/models.ts';
 import type { Profile } from '#models/profile.ts';
 
 // Raised whenever the way clips are joined changes, so every film is joined again.
-const SEAM_RULE = 5;
+const SEAM_RULE = 6;
 // Raised whenever the way a clip's last frame or tail is cut changes, so they are cut again.
 const CUT_RULE = 1;
 // Raised whenever the way a film is measured or judged changes, so every film is judged again.

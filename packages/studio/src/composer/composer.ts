@@ -116,12 +116,13 @@ export class Composer {
   /** The level of the sound a cut keeps, at its start and at its end. */
   async #edges({ path, sound }: Cut): Promise<{ start: number; end: number }> {
     const { rate } = MEASURED;
-    const { window, slice } = LEVELLING;
+    const { window, slice, quantile } = LEVELLING;
     const at = (seconds: number) => Math.round(seconds * rate);
     const samples = await this.#codec.sound(path, rate);
+    const bed = { slice: at(slice), share: quantile };
     return {
-      start: bedOf(samples, at(sound.from), at(sound.from + window), at(slice)),
-      end: bedOf(samples, at(sound.to - window), at(sound.to), at(slice)),
+      start: bedOf(samples, at(sound.from), at(sound.from + window), bed),
+      end: bedOf(samples, Math.max(0, at(sound.to - window)), at(sound.to), bed),
     };
   }
 
