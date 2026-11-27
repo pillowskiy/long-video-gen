@@ -40,11 +40,11 @@ export function PopoverContent({
 }
 
 /**
- * A row of a popover's menu: 10 px round inside the card's 16 px and 6 px padding, 44 px tall on a
- * phone, and lit by white on glass.
+ * A row of a popover's menu: 10 px round inside the card's 16 px and 6 px padding, at least 36 px
+ * tall and 44 px on a phone, growing with its words, and lit by white on glass.
  */
 export const menuItemClass =
-  'flex h-9 w-full items-center gap-2.5 rounded-field px-2.5 text-left font-medium hover:bg-surface max-sm:h-11 group-data-[look=glass]/popover:hover:bg-white/10 [&_svg]:size-4';
+  'flex min-h-9 w-full items-center gap-2.5 rounded-field px-2.5 text-left font-medium hover:bg-surface max-sm:min-h-11 group-data-[look=glass]/popover:hover:bg-white/10 [&_svg]:size-4';
 
 /** A row of a popover's menu. */
 export function MenuItem({ className, ...props }: ComponentProps<'button'>) {

@@ -50,7 +50,7 @@ export function ChipMenu<T extends string>({
         role="radio"
         aria-checked={option.value === value}
         onClick={() => onValueChange(option.value)}
-        className="h-auto min-h-9 items-start py-2"
+        className="items-start py-2"
       >
         {option.icon && <span className="mt-0.5 text-muted">{option.icon}</span>}
         <span className="min-w-0 flex-1">
