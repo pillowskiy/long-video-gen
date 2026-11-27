@@ -12,9 +12,9 @@ const tone = (seconds: number, db: number) =>
 
 describe('levelling a seam', () => {
   test('a word at the end of a part does not set the level the next part is ramped to', () => {
-    // The last second and a half: rain at -40 dB under a line at -12 dB that ends at the seam.
-    const end = new Float32Array([...tone(0.6, -40), ...tone(0.9, -12)]);
-    const next = new Float32Array(tone(1.5, -40));
+    // The last half second: rain at -40 dB, then the end of a line at -12 dB over most of it.
+    const end = new Float32Array([...tone(0.2, -40), ...tone(0.3, -12)]);
+    const next = new Float32Array(tone(0.5, -40));
     const bed = { slice: Math.round(LEVELLING.slice * RATE), share: LEVELLING.quantile };
 
     const before = bedOf(end, 0, end.length, bed);

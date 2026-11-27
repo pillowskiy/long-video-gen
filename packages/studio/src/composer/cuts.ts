@@ -12,7 +12,7 @@ const even = (pixels: number) => pixels - (pixels % 2);
  * beside a side quieter than `silence` dB nothing is done, and the gain returns to none over `seconds`.
  */
 export const LEVELLING = {
-  window: 1.5,
+  window: 0.5,
   slice: 0.02,
   quantile: 0.2,
   most: 6,
