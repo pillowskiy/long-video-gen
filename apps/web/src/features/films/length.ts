@@ -1,3 +1,5 @@
+import type { ProfileCard } from '#shared/api/contract.ts';
+
 /** The longest film the composer offers for now, in seconds. */
 export const LONGEST = 300;
 
@@ -27,6 +29,10 @@ export function parseLength(text: string): number | undefined {
 export function rangeFor(least: number, aim: number): { shortest: number; step: number } {
   return { shortest: Math.ceil(least / aim) * aim, step: aim };
 }
+
+/** The length a film is asked at with a profile: what the person asked for, in whole parts of it. */
+export const lengthFor = (asked: number, { least, segment }: ProfileCard) =>
+  snapLength(asked, least, segment);
 
 /** A length rounded to whole parts, within what the profile offers. */
 export function snapLength(seconds: number, least: number, aim: number): number {

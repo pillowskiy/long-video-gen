@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import {
   formatLength,
+  lengthFor,
   parseLength,
   partsFor,
   presetsFor,
@@ -48,5 +49,24 @@ describe('the length of a film', () => {
     expect(problemWith(301, 45)).toBe('Up to 5 min for now.');
     expect(problemWith(undefined, 45)).toMatch(/1:15/);
     expect(problemWith(90, 45)).toBeUndefined();
+  });
+});
+
+describe('a film is asked in whole parts of its profile, the default too', () => {
+  const card = (segment: number, least: number) => ({
+    name: 'smoke',
+    height: 480,
+    segment,
+    least,
+    perSecond: 0,
+    continues: 'extend' as const,
+    models: { writer: 'w', reference: 'r', keyframe: 'k', opening: 's', segment: 's' },
+  });
+
+  test('the default 50 s is 51 s on 3 s parts, seventeen parts of 3 s, and stays 50 s on 10 s parts', () => {
+    expect(lengthFor(50, card(3, 9))).toBe(51);
+    expect(partsFor(lengthFor(50, card(3, 9)), 3)).toEqual({ count: 17, each: 3 });
+    expect(lengthFor(50, card(10, 45))).toBe(50);
+    expect(lengthFor(40, card(3, 9))).toBe(39);
   });
 });
