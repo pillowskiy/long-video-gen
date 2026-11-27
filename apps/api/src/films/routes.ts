@@ -2,22 +2,27 @@ import { zValidator } from '@hono/zod-validator';
 import {
   type Description,
   descriptionSchema,
-  type FilmView,
   type Idea,
   ideaSchema,
   type Micros,
   type Profile,
-  type Quote,
   type StepKey,
 } from '@long-video/studio';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { refuseInvalid } from '../http.ts';
+import type {
+  FilmBody,
+  NewFilm,
+  Priced,
+  QuoteBody,
+  RedraftBody,
+  ResolveBody,
+  RevisionBody,
+  Started,
+} from '../types.ts';
 import type { FilmSummary } from './summary.ts';
-
-/** What the person reads of a film, by request or as it changes. */
-export type FilmBody = { id: string; description: Description | null; view: FilmView };
 
 /** What the film routes ask of films. A film never started is `NotFound`; a refused command is a `Refusal`. */
 export interface FilmUseCases {
@@ -27,7 +32,7 @@ export interface FilmUseCases {
   list(): Promise<FilmSummary[]>;
   read(id: string): Promise<FilmBody>;
   /** What a description would make again and what it costs, applying nothing. */
-  quote(id: string, description: Description): Promise<{ affects: StepKey[]; quote: Quote }>;
+  quote(id: string, description: Description): Promise<Priced>;
   /** Applies a description priced on `expectedVersion`; on an older one it is refused with its price now. */
   revise(id: string, description: Description, expectedVersion: number): Promise<FilmBody>;
   /** Starts the writer again on its next take, for a film whose draft did not come. */
@@ -52,17 +57,25 @@ export function filmRoutes({ films, profiles }: { films: FilmUseCases; profiles:
     }
     return found;
   });
-  const start = z.object({ idea: ideaSchema, profile, budget: micros });
+  // Each body is read by its schema; `satisfies` holds the schema to the type a client is given.
+  const start = z.object({ idea: ideaSchema, profile, budget: micros }) satisfies z.ZodType<
+    unknown,
+    NewFilm
+  >;
+  const priced = z.object({ description: descriptionSchema }) satisfies z.ZodType<QuoteBody>;
   const revision = z.object({
     description: descriptionSchema,
     expectedVersion: z.number().int().nonnegative(),
-  });
+  }) satisfies z.ZodType<RevisionBody>;
+  const redraft = z.object({ budget: micros }) satisfies z.ZodType<RedraftBody>;
+  const resolve = z.object({ charged: z.boolean() }) satisfies z.ZodType<ResolveBody>;
 
   return new Hono()
     .post('/', zValidator('json', start, refuseInvalid), async (c) => {
       const { idea, profile, budget } = c.req.valid('json');
       const id = await films.start(idea, profile, budget);
-      return c.json({ id }, 202);
+      const started: Started = { id };
+      return c.json(started, 202);
     })
     .get('/', async (c) => {
       const list = await films.list();
@@ -72,35 +85,23 @@ export function filmRoutes({ films, profiles }: { films: FilmUseCases; profiles:
       const film = await films.read(c.req.param('id'));
       return c.json(film, 200);
     })
-    .post(
-      '/:id/quote',
-      zValidator('json', z.object({ description: descriptionSchema }), refuseInvalid),
-      async (c) => {
-        const { description } = c.req.valid('json');
-        const priced = await films.quote(c.req.param('id'), description);
-        return c.json(priced, 200);
-      },
-    )
+    .post('/:id/quote', zValidator('json', priced, refuseInvalid), async (c) => {
+      const { description } = c.req.valid('json');
+      const answer = await films.quote(c.req.param('id'), description);
+      return c.json(answer, 200);
+    })
     .post('/:id/revisions', zValidator('json', revision, refuseInvalid), async (c) => {
       const { description, expectedVersion } = c.req.valid('json');
       const film = await films.revise(c.req.param('id'), description, expectedVersion);
       return c.json(film, 200);
     })
-    .post(
-      '/:id/redraft',
-      zValidator('json', z.object({ budget: micros }), refuseInvalid),
-      async (c) => {
-        await films.redraft(c.req.param('id'), c.req.valid('json').budget);
-        return c.body(null, 202);
-      },
-    )
-    .post(
-      '/:id/steps/:key/resolve',
-      zValidator('json', z.object({ charged: z.boolean() }), refuseInvalid),
-      async (c) => {
-        const { id, key } = c.req.param();
-        const film = await films.resolve(id, key, c.req.valid('json').charged);
-        return c.json(film, 200);
-      },
-    );
+    .post('/:id/redraft', zValidator('json', redraft, refuseInvalid), async (c) => {
+      await films.redraft(c.req.param('id'), c.req.valid('json').budget);
+      return c.body(null, 202);
+    })
+    .post('/:id/steps/:key/resolve', zValidator('json', resolve, refuseInvalid), async (c) => {
+      const { id, key } = c.req.param();
+      const film = await films.resolve(id, key, c.req.valid('json').charged);
+      return c.json(film, 200);
+    });
 }

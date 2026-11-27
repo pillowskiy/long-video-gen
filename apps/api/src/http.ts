@@ -5,13 +5,7 @@ import type { core } from 'zod';
 
 import { NotFound } from './errors.ts';
 import type { Logger } from './logger.ts';
-
-export type ErrorKind = RefusalKind | 'not-found' | 'internal';
-
-/** What every failed request answers with. */
-export type ErrorBody = {
-  error: { kind: ErrorKind; message: string; issues?: { path: string; message: string }[] };
-};
+import type { ErrorBody, ErrorKind } from './types.ts';
 
 const MESSAGES: Record<RefusalKind, string> = {
   started: 'the film has already started',

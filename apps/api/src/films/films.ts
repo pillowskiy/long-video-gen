@@ -7,15 +7,15 @@ import {
   type Idea,
   type Micros,
   type Profile,
-  type Quote,
   type StepKey,
 } from '@long-video/studio';
 
 import type { FilmSummaries } from '../store/film-summaries.ts';
 import type { FilmChanges } from '../stream/routes.ts';
 import type { Subscription } from '../stream/stream.ts';
+import type { FilmBody, Priced } from '../types.ts';
 import type { History } from './history.ts';
-import type { FilmBody, FilmUseCases } from './routes.ts';
+import type { FilmUseCases } from './routes.ts';
 import type { FilmSummary } from './summary.ts';
 
 /** How films reach their flows: a command runs alone on its film, and a new film's flow starts. */
@@ -93,7 +93,7 @@ export class Films implements FilmUseCases, FilmChanges {
     }
   }
 
-  async quote(id: string, description: Description): Promise<{ affects: StepKey[]; quote: Quote }> {
+  async quote(id: string, description: Description): Promise<Priced> {
     const film = await this.#history.read(id);
     const { affects, quote } = film.revise(description);
     return { affects, quote };

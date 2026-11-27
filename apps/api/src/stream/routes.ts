@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 
-import type { FilmBody } from '../films/routes.ts';
 import type { Logger } from '../logger.ts';
+import type { FilmBody } from '../types.ts';
 import type { Subscription } from './stream.ts';
 
 /** What the stream asks of films. A film never started is `NotFound`. */

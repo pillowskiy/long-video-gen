@@ -5,7 +5,8 @@
   "description": "The long-video API: stores each film's events, serves its views and quotes, runs and resumes its renders.",
   "type": "module",
   "exports": {
-    ".": "./src/app.ts"
+    ".": "./src/app.ts",
+    "./types": "./src/types.ts"
   },
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",

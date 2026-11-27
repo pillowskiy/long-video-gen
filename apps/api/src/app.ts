@@ -33,8 +33,3 @@ export function createApp({ films, renders, profiles, assets, logger }: Services
 
 /** The routes' types, for a typed `hc` client in the web. */
 export type AppType = ReturnType<typeof createApp>;
-
-export type { FilmBody } from './films/routes.ts';
-export type { FilmSummary } from './films/summary.ts';
-export type { ErrorBody } from './http.ts';
-export type { ProfileCard } from './profiles/routes.ts';

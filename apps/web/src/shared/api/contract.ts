@@ -1,25 +1,30 @@
-// What the API serves, as the web reads it, in one place. The library's types come from it. The
-// API's own types are copied, each marked, and the rest is what the web needs and the API does not
-// send or declare yet, each marked MISSING with what the API should add.
+// What the API takes and serves, as the web reads it, in one place: the API's types from its
+// server-free module, the library's from the library, and the few the web derives from them.
 
 import type {
   Asset,
-  Description,
-  FilmView,
-  Idea,
-  Micros,
   Output,
   Part,
   PartVerdict,
   Probe,
-  Quote,
-  RefusalKind,
-  Run,
   SeamVerdict,
-  Stage,
   Thumbnails,
 } from '@long-video/studio';
 
+export type {
+  ErrorBody,
+  FilmBody,
+  FilmSummary,
+  NewFilm,
+  Priced,
+  ProfileCard,
+  QuoteBody,
+  RedraftBody,
+  RenderBody,
+  ResolveBody,
+  RevisionBody,
+  Started,
+} from '@long-video/api/types';
 export type {
   Aspect,
   Asset,
@@ -97,56 +102,6 @@ export function joinedOf(parts: Part[]): JoinedFilm | undefined {
     debug: debug?.kind === 'debug' ? debug.asset : undefined,
   };
 }
-
-// COPIED from apps/api/src (films/routes.ts, films/summary.ts, profiles/routes.ts, http.ts). Importing
-// `@long-video/api` brings its server code into this browser program, where it does not type-check
-// (assets/files.ts hands Node's ReadableStream to the DOM's Response). The API should export these
-// from a module free of server code, e.g. `@long-video/api/types`; then the copies become imports.
-
-/** What the person reads of a film, by request or as it changes. */
-export type FilmBody = { id: string; description: Description | null; view: FilmView };
-
-/** A film as a list shows it, with the time it last changed. */
-export type FilmSummary = {
-  id: string;
-  title: string;
-  stage: Stage['kind'];
-  run: Run;
-  spent: Micros;
-  version: number;
-  updated: string;
-};
-
-/**
- * A profile as the person chooses it: its name, its picture and segment length, its shortest film,
- * what a second of film costs before the writer drafts it, and its models.
- */
-export type ProfileCard = {
-  name: string;
-  height: number;
-  segment: number;
-  least: number;
-  perSecond: Micros;
-  models: { writer: string; reference: string; keyframe: string; segment: string };
-};
-
-/** What every failed request answers with. */
-type ApiErrorBody = {
-  error: {
-    kind: RefusalKind | 'not-found' | 'internal';
-    message: string;
-    issues?: { path: string; message: string }[];
-  };
-};
-
-/**
- * MISSING from the type, not from the answer: a stale revision is refused with its price now. The
- * API's `ErrorBody` should declare `quote?: Quote`.
- */
-export type ErrorBody = ApiErrorBody & { quote?: Quote };
-
-/** MISSING: the body that starts a film; the API should export its request bodies' types. */
-export type NewFilm = { idea: Idea; profile: string; budget: Micros };
 
 // MISSING: the takes made of each element. The view names only the take in use, so the web offers
 // every take below it as made; the API should list the takes each part has.

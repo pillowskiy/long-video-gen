@@ -1,7 +1,8 @@
 import { checkProfile, type Profile, quoteSecond } from '@long-video/studio';
 
 import type { ProfileLookup } from '../films/routes.ts';
-import type { ProfileCard, ProfileCatalog } from './routes.ts';
+import type { ProfileCard } from '../types.ts';
+import type { ProfileCatalog } from './routes.ts';
 
 /** The profiles this API makes films with, checked once when it starts rather than in a render. */
 export class Profiles implements ProfileLookup, ProfileCatalog {

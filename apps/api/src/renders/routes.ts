@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { refuseInvalid } from '../http.ts';
+import type { RenderBody } from '../types.ts';
 
 /** What the render routes ask of a film's writer. A film never started is `NotFound`; a refused command is a `Refusal`. */
 export interface RenderUseCases {
@@ -16,7 +17,7 @@ export interface RenderUseCases {
 const render = z.object({
   budget: z.number().int().nonnegative(),
   until: z.enum(['film', 'keyframes']),
-});
+}) satisfies z.ZodType<RenderBody>;
 
 export function renderRoutes({ renders }: { renders: RenderUseCases }) {
   return new Hono()

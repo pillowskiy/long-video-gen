@@ -17,8 +17,8 @@ import { testClient } from 'hono/testing';
 
 import { createApp } from '../app.ts';
 import { compose } from '../compose.ts';
-import type { FilmBody } from '../films/routes.ts';
 import type { Logger } from '../logger.ts';
+import type { FilmBody } from '../types.ts';
 
 export const IDEA: Idea = {
   text: 'a fox crosses a frozen river at dawn',
