@@ -12,7 +12,7 @@ import {
 } from '#shared/ui/Popover/index.ts';
 
 import { usePlayer } from '../../providers/player.ts';
-import { barControl } from './bar.ts';
+import { barChip } from './bar.ts';
 
 /**
  * Saving the film as a file named after it; with Debug on, the debug film and the measures too.
@@ -30,7 +30,7 @@ export function DownloadMenu() {
         href={assetUrl(output.asset.hash)}
         download={name('film')}
         aria-label="Download the film"
-        className={barControl}
+        className={barChip()}
       >
         <Download />
       </a>
@@ -40,7 +40,7 @@ export function DownloadMenu() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" aria-label="Download" className={barControl}>
+        <button type="button" aria-label="Download" className={barChip()}>
           <Download />
         </button>
       </PopoverTrigger>

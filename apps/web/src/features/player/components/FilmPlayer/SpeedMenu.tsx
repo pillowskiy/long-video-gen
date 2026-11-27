@@ -11,7 +11,7 @@ import {
 import { useMediaValue } from '../../hooks/useMediaValue.ts';
 import { RATES, setRate } from '../../media.ts';
 import { usePlayer } from '../../providers/player.ts';
-import { barControl, barPill } from './bar.ts';
+import { barChip } from './bar.ts';
 
 const speed = (rate: number) => `${rate}×`;
 
@@ -26,7 +26,7 @@ export function SpeedMenu() {
         <button
           type="button"
           aria-label={`Speed: ${speed(rate)} ( < and > )`}
-          className={rate === 1 ? barControl : barPill}
+          className={barChip({ pill: rate !== 1 })}
         >
           <Gauge />
           {rate !== 1 && <span className="tabular-nums">{speed(rate)}</span>}

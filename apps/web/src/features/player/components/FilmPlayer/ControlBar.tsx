@@ -5,7 +5,7 @@ import { cn } from '#shared/ui/cn.ts';
 
 import { usePlayer } from '../../providers/player.ts';
 import { useTheater } from '../../theater.ts';
-import { barControl, barPill, barPressed } from './bar.ts';
+import { barChip } from './bar.ts';
 import { DownloadMenu } from './DownloadMenu.tsx';
 import { MoreMenu } from './MoreMenu.tsx';
 import { SpeedMenu } from './SpeedMenu.tsx';
@@ -35,7 +35,7 @@ function BarButton({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={cn(wide ? barPill : barControl, pressed && barPressed, className)}
+      className={cn(barChip({ pill: wide, look: pressed ? 'on' : 'glass' }), className)}
     >
       {children}
     </button>

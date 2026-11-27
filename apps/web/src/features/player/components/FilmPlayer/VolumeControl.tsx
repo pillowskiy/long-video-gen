@@ -6,7 +6,7 @@ import { cn } from '#shared/ui/cn.ts';
 import { useMediaValue } from '../../hooks/useMediaValue.ts';
 import { setVolume, toggleMuted } from '../../media.ts';
 import { usePlayer } from '../../providers/player.ts';
-import { barControl } from './bar.ts';
+import { barChip } from './bar.ts';
 
 const LEVEL_KEYS: Record<string, (level: number) => number> = {
   ArrowLeft: (level) => level - 0.05,
@@ -54,7 +54,7 @@ export function VolumeControl() {
           if (tap && !touched) return setTouched(true);
           if (video) toggleMuted(video);
         }}
-        className={cn(barControl, 'bg-transparent')}
+        className={barChip({ look: 'bare' })}
       >
         <Icon />
       </button>

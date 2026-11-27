@@ -1,13 +1,30 @@
+import { cn } from '#shared/ui/cn.ts';
+
 // Every control of the player's bar is the same round chip of dark glass, as media-chrome's own
-// are dressed in the theme: 36 px, and 44 px to a finger.
+// are dressed in the theme: 36 px, and 44 px to a finger. A look owns its fill and its ink in every
+// state, since joined classes of one kind are decided by the stylesheet's order, not by ours.
 
-/** A round chip holding one icon. */
-export const barControl =
-  'flex size-9 shrink-0 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/65 active:bg-black/75 max-sm:size-11 [&_svg]:size-[18px]';
+const shapes = {
+  round: 'size-9 max-sm:size-11',
+  pill: 'h-9 gap-1.5 px-3 text-[13px] font-semibold max-sm:h-11',
+};
 
-/** A chip holding an icon and a word, as wide as they need. */
-export const barPill =
-  'flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-black/45 px-3 text-[13px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-black/65 active:bg-black/75 max-sm:h-11 [&_svg]:size-[18px]';
+/** Glass over the picture; lit while switched on; bare inside a pane of glass of its own. */
+export const barLooks = {
+  glass: 'bg-black/45 text-white hover:bg-black/65 active:bg-black/75',
+  on: 'bg-white text-black hover:bg-white/90 active:bg-white/75',
+  bare: 'text-white hover:bg-black/65 active:bg-black/75',
+};
 
-/** A chip that is switched on. */
-export const barPressed = 'bg-white text-black hover:bg-white/90';
+type BarLook = keyof typeof barLooks;
+
+/** A chip of the bar: round for an icon, a pill for an icon and a word. */
+export const barChip = ({
+  pill = false,
+  look = 'glass',
+}: { pill?: boolean; look?: BarLook } = {}) =>
+  cn(
+    'flex shrink-0 items-center justify-center rounded-full backdrop-blur-sm transition-colors [&_svg]:size-[18px]',
+    pill ? shapes.pill : shapes.round,
+    barLooks[look],
+  );

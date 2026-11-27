@@ -14,7 +14,7 @@ import {
 } from '#shared/ui/Popover/index.ts';
 
 import { usePlayer } from '../../providers/player.ts';
-import { barControl } from './bar.ts';
+import { barChip } from './bar.ts';
 
 /** On a phone, what the bar has no room for: the seams one by one, Debug and the file. */
 export function MoreMenu() {
@@ -25,7 +25,7 @@ export function MoreMenu() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" aria-label="More" className={`${barControl} sm:hidden`}>
+        <button type="button" aria-label="More" className={`${barChip()} sm:hidden`}>
           <Ellipsis />
         </button>
       </PopoverTrigger>
