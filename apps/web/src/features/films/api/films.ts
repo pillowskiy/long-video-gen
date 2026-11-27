@@ -14,6 +14,13 @@ export const getFilm = (id: string) => request<FilmBody>(`/films/${id}`);
 export const createFilm = (film: NewFilm) =>
   request<Started>('/films', { method: 'POST', body: film });
 
-/** Follows a film's changes as the API pushes them; the returned function stops following. */
-export const followFilm = (id: string, onFilm: (film: FilmBody) => void) =>
-  transport().listen(`/api/films/${id}/stream`, 'film', (data) => onFilm(JSON.parse(data)));
+/**
+ * Follows a film's changes as the API pushes them, and whether the stream is open; the returned
+ * function stops following.
+ */
+export const followFilm = (
+  id: string,
+  onFilm: (film: FilmBody) => void,
+  onLink: (open: boolean) => void,
+) =>
+  transport().listen(`/api/films/${id}/stream`, 'film', (data) => onFilm(JSON.parse(data)), onLink);
