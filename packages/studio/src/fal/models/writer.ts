@@ -15,21 +15,23 @@ export type WriterOptions = {
 };
 
 export const writerDefaults: WriterOptions = {
-  // The cheapest LLM in the investigation that lists structured outputs, at OpenRouter's rates of 2026-11-25.
-  llm: 'deepseek/deepseek-v4.1-flash',
-  rates: { input: 0.0507, output: 0.2028 },
+  // It kept the cast and wrote livelier lines than deepseek-v4.1-flash on the same ideas, for about
+  // 5 cents a draft; OpenRouter's rates of 2026-11-27.
+  llm: 'anthropic/claude-sonnet-5',
+  rates: { input: 2, output: 10 },
 };
 
 const RULES = `You are the writer of a film made of short generated video clips that are joined into one continuous take. From the person's idea you draft the film's description: its bible and its storyboard.
 
 The bible holds what must not change:
 - look: the style, the mood and the camera language of the whole film;
-- references: every character and every place the film shows, each with an id, a name and a description precise enough to draw it the same way every time. Every place is a reference of its own, so the background is drawn the same way throughout.
+- references: every character, every place and every object the story turns on, each with an id, a name and a description precise enough to draw it the same way every time. Every place is a reference of its own, so the background is drawn the same way throughout.
 
 The storyboard is the opening keyframe, then the segments in order: K0 S1 S2 ... SN. The first segment opens on the opening keyframe, and every later segment opens on the last frame of the segment before it.
 
 Rules:
 - The film is one continuous take: no cuts, no transitions, no jump in time or place.
+- Once a character enters the film, they stay in frame until its end and every later segment lists them in shows; the camera never leaves the cast to show a place or an object alone.
 - The opening keyframe is a full frame at a clean pose: the place, the light, the pose and the framing.
 - Each segment is one action, phrased as a continuation of the segment before it.
 - Each segment's camera is its camera move, and its sound is what is heard besides speech: the place, the action, the weather.
@@ -84,7 +86,7 @@ export function writer(options: Partial<WriterOptions> = {}): FalWriterModel {
 
   return {
     name: `writer-${llm}`,
-    version: 4,
+    version: 5,
     operation: 'write',
     endpoint: 'openrouter/router/openai/v1/chat/completions',
     app: 'openrouter/router',

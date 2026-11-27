@@ -96,7 +96,7 @@ scenario('the writer', () => {
       .parse(input.messages);
     expect(problemsWith(input, 'openrouter-router-chat-completions', route)).toEqual([]);
     expect(input).toMatchObject({
-      model: 'deepseek/deepseek-v4.1-flash',
+      model: 'anthropic/claude-sonnet-5',
       response_format: {
         type: 'json_schema',
         json_schema: { schema: z.toJSONSchema(draftSchema) },
@@ -125,15 +125,15 @@ scenario('the writer', () => {
     });
   });
 
-  test('a draft is priced at a fraction of a cent on the default LLM', () => {
+  test('a draft is priced at a few cents on the default LLM', () => {
     const price = totalOf(fal.price(request));
 
     expect(price).toBeGreaterThan(0);
-    expect(price).toBeLessThan(fromUsd(0.01));
+    expect(price).toBeLessThan(fromUsd(0.1));
   });
 
   test('another LLM is another model, priced at its own rates', () => {
-    const other = writer({ llm: 'openai/gpt-6-luna', rates: { input: 0.1, output: 0.5 } });
+    const other = writer({ llm: 'openai/gpt-6-luna', rates: { input: 5, output: 25 } });
 
     expect(other.name).not.toBe(fal.name);
     expect(totalOf(other.price(request))).toBeGreaterThan(totalOf(fal.price(request)));
