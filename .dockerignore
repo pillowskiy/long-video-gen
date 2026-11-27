@@ -1,0 +1,18 @@
+# An allowlist: the images are made from the workspace's manifests and its packages' sources, nothing else.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!Caddyfile
+!apps
+!packages
+
+# Within the packages: nothing installed or built, nothing only for development, and never a key.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/__tests__
+**/scripts
+**/.env*
+apps/web/.screenshots

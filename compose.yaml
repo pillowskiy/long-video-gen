@@ -1,0 +1,31 @@
+# long-video in one command: `docker compose up`, then http://localhost:8080.
+# The API reads FAL_KEY from .env; `FAKE=1 docker compose up` runs it on the free stand-in instead.
+services:
+  api:
+    build:
+      context: .
+      target: api
+    command: node apps/api/src/main.ts ${FAKE:+--fake}
+    env_file:
+      - path: .env
+        required: false
+    # Set here so a local .env cannot point the container at the host's paths or ports.
+    environment:
+      PORT: '8787'
+      DATA_DIR: /app/.data${FAKE:+/fake}
+    volumes:
+      - data:/app/.data
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  data:

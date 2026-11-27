@@ -1,0 +1,14 @@
+# The built web, and the API behind /api on the compose network.
+:80 {
+	# The event stream and the films pass through as they come: compressing them would hold them back.
+	handle /api/* {
+		reverse_proxy api:8787
+	}
+
+	handle {
+		encode zstd gzip
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
