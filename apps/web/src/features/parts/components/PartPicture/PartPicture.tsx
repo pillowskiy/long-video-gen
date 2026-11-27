@@ -7,19 +7,22 @@ import { cn } from '#shared/ui/cn.ts';
 
 /**
  * The picture that stands for a part: its image, marked when it is a clip, or for a part not yet
- * made the frame it will open on, dimmed. In the film's frame, or filling the box it is given.
+ * made the frame it will open on, dimmed. In the film's frame, or filling the box it is given; it
+ * rounds like a control on its own, and like a field when it sits 6 px inside a card.
  */
 export function PartPicture({
   poster,
   clip,
   status,
   aspect,
+  inset = false,
   className,
 }: {
   poster: string | undefined;
   clip?: string | undefined;
   status: PartStatus | undefined;
   aspect?: Aspect;
+  inset?: boolean;
   className?: string | undefined;
 }) {
   const busy = status === 'sending' || status === 'submitted';
@@ -28,7 +31,8 @@ export function PartPicture({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-control bg-surface',
+        'relative overflow-hidden bg-surface',
+        inset ? 'rounded-field' : 'rounded-control',
         aspect && aspectClass[aspect],
         className,
       )}

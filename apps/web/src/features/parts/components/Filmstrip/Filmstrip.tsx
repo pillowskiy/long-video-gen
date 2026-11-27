@@ -31,7 +31,7 @@ function EdgeButton({
         aria-hidden
         className={cn(
           'pointer-events-none absolute inset-y-0 w-14 from-background to-transparent transition-opacity',
-          direction === 1 ? 'right-0 bg-linear-to-l' : 'left-0 bg-linear-to-r',
+          direction === 1 ? '-right-1 bg-linear-to-l' : '-left-1 bg-linear-to-r',
           !shown && 'opacity-0',
         )}
       />

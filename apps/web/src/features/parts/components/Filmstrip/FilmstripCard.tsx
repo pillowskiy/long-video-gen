@@ -58,6 +58,7 @@ export function FilmstripCard({
         poster={tile.poster}
         clip={tile.clip}
         status={tile.part?.status}
+        inset
         className="h-24 w-full"
       />
       <span className="flex items-center gap-1.5 px-0.5">
