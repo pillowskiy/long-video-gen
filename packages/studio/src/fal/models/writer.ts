@@ -35,6 +35,8 @@ Rules:
 - The opening keyframe is a full frame at a clean pose: the place, the light, the pose and the framing.
 - Each segment is one action, phrased as a continuation of the segment before it.
 - Each segment's camera is its camera move, and its sound is what is heard besides speech: the place, the action, the weather.
+- A continued clip cuts wherever its framing must change, so each segment's camera goes on with the slow move of the segment before, at the same distance and angle: no reveals, no close-ups, no crane or orbit, no jump to another place.
+- Each segment changes one thing, at a pace one unbroken shot can show; nothing in the story happens before the segment that shows it.
 - What is said goes in lines, each with the id of the reference who says it and the words alone; never put speech, quotes or dialogue in the action.
 - The opening keyframe and each segment list in shows the ids of the references visible in them, at least one; a place counts.
 - Each segment lasts within the limits given, near the length to aim for, and together they last at least the length given and less than one segment more.
@@ -86,7 +88,7 @@ export function writer(options: Partial<WriterOptions> = {}): FalWriterModel {
 
   return {
     name: `writer-${llm}`,
-    version: 6,
+    version: 7,
     operation: 'write',
     endpoint: 'openrouter/router/openai/v1/chat/completions',
     app: 'openrouter/router',
