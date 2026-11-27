@@ -45,7 +45,7 @@ export function FilmList({ onNavigate }: { onNavigate?: (() => void) | undefined
               title={`${film.title} · ${state.label}`}
               className={({ isActive }) =>
                 cn(
-                  'flex h-9 items-center gap-2.5 rounded-control px-3 font-medium transition-colors',
+                  'flex h-9 items-center gap-2.5 rounded-control px-3 font-medium max-sm:h-11 transition-colors',
                   isActive ? 'bg-surface-strong' : 'hover:bg-surface',
                 )
               }

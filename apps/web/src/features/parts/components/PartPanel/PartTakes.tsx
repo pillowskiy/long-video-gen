@@ -16,7 +16,7 @@ export function PartTakes({ take, onSelect }: { take: number; onSelect: (take: n
           disabled={index === take}
           onClick={() => onSelect(index)}
           className={cn(
-            'h-7 min-w-7 rounded-full border px-2.5 text-[13px] font-semibold transition-colors',
+            'h-7 min-w-7 rounded-full border px-2.5 max-sm:h-11 max-sm:min-w-11 text-[13px] font-semibold transition-colors',
             index === take
               ? 'border-transparent bg-foreground text-background'
               : 'border-border-strong text-muted hover:text-foreground',

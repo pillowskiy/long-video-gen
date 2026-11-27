@@ -42,7 +42,7 @@ export function LookFields({
             value={look[field.name]}
             aria-invalid={issues.has(`bible.look.${field.name}`)}
             onChange={(event) => onChange({ ...look, [field.name]: event.target.value })}
-            className="field-sizing-content -mx-2 resize-none rounded-chip bg-transparent px-2 py-1 text-[15px] leading-snug outline-none hover:bg-surface focus:bg-surface aria-invalid:bg-failed-surface"
+            className="field-sizing-content -mx-2 resize-none rounded-field bg-transparent px-2 py-1 text-[15px] leading-snug outline-none hover:bg-surface focus:bg-surface aria-invalid:bg-failed-surface"
           />
           {issues.get(`bible.look.${field.name}`) && (
             <span className="text-caption text-failed">
@@ -113,7 +113,7 @@ function ShowsPicker({
               aria-pressed={shown}
               onClick={() => toggle(member.id)}
               className={cn(
-                'flex h-8 items-center gap-1.5 rounded-full border pr-3 pl-1 text-[13px] font-semibold transition-colors',
+                'flex h-8 items-center gap-1.5 rounded-full border pr-3 pl-1 max-sm:h-11 text-[13px] font-semibold transition-colors',
                 shown
                   ? 'border-foreground/60 bg-surface text-foreground'
                   : 'border-border-strong text-muted opacity-70 hover:opacity-100',

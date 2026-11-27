@@ -14,7 +14,7 @@ const sizes = {
   sm: 'h-8 gap-1.5 px-3 text-[13px]',
   md: 'h-9 gap-2 px-4',
   lg: 'h-11 gap-2 px-5 text-[15px]',
-  icon: 'size-8',
+  icon: 'size-8 max-sm:size-11',
 };
 
 export type ButtonLook = {

@@ -32,7 +32,7 @@ export function PartChip({
     <span
       title={look?.label ?? 'New'}
       className={cn(
-        'inline-flex h-5 shrink-0 items-center rounded-[6px] px-1.5 font-mono text-[11px] leading-none font-semibold',
+        'inline-flex h-5 shrink-0 items-center rounded-full px-1.5 font-mono text-[11px] leading-none font-semibold',
         look ? tones[look.tone] : 'border border-dashed border-border-strong text-muted',
         className,
       )}

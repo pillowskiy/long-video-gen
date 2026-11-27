@@ -7,17 +7,30 @@ export const Popover = RadixPopover.Root;
 export const PopoverTrigger = RadixPopover.Trigger;
 export const PopoverClose = RadixPopover.Close;
 
+const looks = {
+  card: 'border-border bg-card shadow-pop',
+  // Over the player: dark glass, whatever the theme.
+  glass: 'border-white/10 bg-black/75 text-white shadow-pop backdrop-blur-md',
+};
+
+/**
+ * A card that opens beside its trigger. It is never taller than the room it has, and scrolls
+ * inside it; it leaves as it came, fading and sliding back.
+ */
 export function PopoverContent({
   className,
   sideOffset = 6,
+  look = 'card',
   ...props
-}: ComponentProps<typeof RadixPopover.Content>) {
+}: ComponentProps<typeof RadixPopover.Content> & { look?: keyof typeof looks }) {
   return (
     <RadixPopover.Portal>
       <RadixPopover.Content
         sideOffset={sideOffset}
+        data-look={look}
         className={cn(
-          'z-50 min-w-44 animate-fade rounded-card border border-border bg-card p-1.5 shadow-pop outline-none',
+          'group/popover z-50 max-h-(--radix-popover-content-available-height) min-w-44 animate-fade overflow-y-auto rounded-card border p-1.5 outline-none data-[state=closed]:animate-leave',
+          looks[look],
           className,
         )}
         {...props}
@@ -26,16 +39,14 @@ export function PopoverContent({
   );
 }
 
+/**
+ * A row of a popover's menu: 10 px round inside the card's 16 px and 6 px padding, 44 px tall on a
+ * phone, and lit by white on glass.
+ */
+export const menuItemClass =
+  'flex h-9 w-full items-center gap-2.5 rounded-field px-2.5 text-left font-medium hover:bg-surface max-sm:h-11 group-data-[look=glass]/popover:hover:bg-white/10 [&_svg]:size-4';
+
 /** A row of a popover's menu. */
 export function MenuItem({ className, ...props }: ComponentProps<'button'>) {
-  return (
-    <button
-      type="button"
-      className={cn(
-        'flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left font-medium hover:bg-surface [&_svg]:size-4',
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <button type="button" className={cn(menuItemClass, className)} {...props} />;
 }

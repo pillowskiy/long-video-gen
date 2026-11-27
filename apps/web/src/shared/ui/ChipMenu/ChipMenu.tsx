@@ -19,7 +19,7 @@ export type MenuOption<T extends string> = {
 
 /** The look a chip shares with the button beside it: a quiet pill as tall as the toolbar. */
 export const chipClass =
-  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border-strong bg-card px-3 font-medium whitespace-nowrap transition-colors hover:bg-surface [&_svg]:size-4 [&_svg]:shrink-0';
+  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border max-sm:h-11 border-border-strong bg-card px-3 font-medium whitespace-nowrap transition-colors hover:bg-surface [&_svg]:size-4 [&_svg]:shrink-0';
 
 /** A compact chip showing a choice, opening a menu of the choices; sized to what it shows. */
 export function ChipMenu<T extends string>({
