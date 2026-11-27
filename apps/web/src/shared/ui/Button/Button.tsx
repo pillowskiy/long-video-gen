@@ -9,7 +9,8 @@ export const buttonVariants = {
   ghost: 'text-muted hover:bg-surface hover:text-foreground',
   // Quiet until it is about to remove something.
   'ghost-danger': 'text-muted hover:bg-surface hover:text-failed',
-  danger: 'bg-failed-surface text-failed hover:brightness-95',
+  // Its words are as close to AA as the tint allows, so a hover thins the tint rather than dim them.
+  danger: 'bg-failed-surface text-failed hover:bg-failed-surface/60',
 };
 
 const sizes = {

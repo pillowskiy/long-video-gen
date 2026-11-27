@@ -32,8 +32,8 @@ describe('the looks of the shared controls', () => {
     expect(found).toEqual([]);
   });
 
-  test('a button’s words read on its fill in both themes, on a page and a card, at rest and hovered', () => {
-    expect(faint(buttonVariants, ['', 'hover'], ['background', 'card'])).toEqual([]);
+  test('a button’s words read on its fill in both themes, on a page, a card or a surface, at rest and hovered', () => {
+    expect(faint(buttonVariants, ['', 'hover'], ['background', 'card', 'surface'])).toEqual([]);
   });
 
   test('a badge’s words read on its tint on every surface it sits on', () => {
