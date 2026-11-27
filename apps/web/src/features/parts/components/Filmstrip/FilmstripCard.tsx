@@ -55,7 +55,7 @@ export function FilmstripCard({
       )}
     >
       <PartPicture
-        poster={tile.poster}
+        still={tile.still}
         clip={tile.clip}
         status={tile.part?.status}
         inset

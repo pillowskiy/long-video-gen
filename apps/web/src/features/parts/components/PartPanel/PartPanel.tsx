@@ -58,7 +58,8 @@ export function PartPanel({ preview }: { preview?: ReactNode }) {
     >
       {(!reference && preview) || (
         <PartPicture
-          poster={tile.poster}
+          still={tile.still}
+          clip={tile.clip}
           status={part.status}
           aspect={reference ? '1:1' : description.idea.aspect}
           className={reference ? 'w-32' : 'w-48'}

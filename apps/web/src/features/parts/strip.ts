@@ -1,6 +1,9 @@
 import { toSequence } from '#features/description/sequence.ts';
 import type { Description, Part } from '#shared/api/contract.ts';
 
+/** The picture that stands for a part: a drawing, or a moment of a clip, both by their hash. */
+export type Still = { kind: 'image'; hash: string } | { kind: 'clip'; hash: string };
+
 /** A part as the screens show it: its label, its words, and the picture that stands for it. */
 export type Tile = {
   id: string;
@@ -12,6 +15,16 @@ export type Tile = {
   /** Its own drawing; for a segment, the frame it opens on, which it continues from. */
   poster: string | undefined;
   clip: string | undefined;
+  /**
+   * What stands for it: its drawing, or the frame a segment opens on; for a segment made with
+   * nothing to open on, as an extend profile makes it, a moment of its own clip; else nothing yet.
+   */
+  still: Still | undefined;
+};
+
+const stillOf = (poster: string | undefined, clip?: string): Still | undefined => {
+  if (poster) return { kind: 'image', hash: poster };
+  return clip ? { kind: 'clip', hash: clip } : undefined;
 };
 
 export type Strip = { references: Tile[]; sequence: Tile[]; film: Part | undefined };
@@ -40,6 +53,7 @@ export function stripOf(parts: Part[], description: Description): Strip {
     part: byElement.get(reference.id),
     poster: imageOf(byElement.get(reference.id)),
     clip: undefined,
+    still: stillOf(imageOf(byElement.get(reference.id))),
   }));
 
   const sequence = toSequence(description).map((beat): Tile => {
@@ -53,6 +67,7 @@ export function stripOf(parts: Part[], description: Description): Strip {
         part,
         poster: imageOf(part),
         clip: undefined,
+        still: stillOf(imageOf(part)),
       };
     }
 
@@ -61,7 +76,8 @@ export function stripOf(parts: Part[], description: Description): Strip {
     const before = beat.index === 0 ? undefined : segments[beat.index - 1]?.id;
     const poster = before ? lastFrames.get(before) : imageOf(byElement.get(opening.id));
     const clip = part?.output?.kind === 'clip' ? part.output.asset.hash : undefined;
-    return { id, kind: 'segment', label: beat.label, caption: action, part, poster, clip };
+    const still = stillOf(poster, clip);
+    return { id, kind: 'segment', label: beat.label, caption: action, part, poster, clip, still };
   });
 
   return { references, sequence, film: parts.find((part) => part.kind === 'film') };

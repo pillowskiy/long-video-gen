@@ -45,7 +45,7 @@ export function LookSection() {
             )}
           >
             <PartPicture
-              poster={opening.poster}
+              still={opening.still}
               status={opening.part?.status}
               aspect={draft.idea.aspect}
             />

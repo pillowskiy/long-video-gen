@@ -137,6 +137,27 @@ describe('the strip', () => {
     expect(strip.film?.key).toBe('e');
   });
 
+  test('on an extend profile, with no frame to open on, a made part stands as its own clip', () => {
+    const clip = (hash: string) => ({ kind: 'clip' as const, asset: asset(hash), probe });
+    const parts: Part[] = [
+      { key: 'a', kind: 'keyframe', of: 'k0', status: 'made', output: image('dawn') },
+      { key: 'b', kind: 'segment', of: 's1', status: 'made', output: clip('s1 clip') },
+      { key: 'd', kind: 'segment', of: 's2', status: 'submitted' },
+    ];
+
+    const [opening, first, second] = stripOf(parts, description).sequence;
+
+    expect([opening?.still, first?.still, second?.still]).toEqual([
+      { kind: 'image', hash: 'dawn' },
+      { kind: 'image', hash: 'dawn' },
+      undefined,
+    ]);
+    expect(stripOf(parts.slice(1), description).sequence[1]?.still).toEqual({
+      kind: 'clip',
+      hash: 's1 clip',
+    });
+  });
+
   test('a part remade in place stands as its new take, the later of the two in the plan', () => {
     const clip = (hash: string) => ({ kind: 'clip' as const, asset: asset(hash), probe });
     const parts: Part[] = [

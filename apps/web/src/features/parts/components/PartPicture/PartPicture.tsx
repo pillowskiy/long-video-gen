@@ -5,20 +5,24 @@ import { assetUrl } from '#shared/api/transport.ts';
 import { aspectClass } from '#shared/ui/aspect.ts';
 import { cn } from '#shared/ui/cn.ts';
 
+import type { Still } from '../../strip.ts';
+
 /**
  * The picture that stands for a part: its image, marked when it is a clip, or for a part not yet
- * made the frame it will open on, dimmed. In the film's frame, or filling the box it is given; it
- * rounds like a control on its own, and like a field when it sits 6 px inside a card.
+ * made the frame it will open on, dimmed. A part made with no frame to open on shows a moment of
+ * its own clip: the browser asks only for the clip's header and the bytes of that moment. In the
+ * film's frame, or filling the box it is given; it rounds like a control on its own, and like a
+ * field when it sits 6 px inside a card.
  */
 export function PartPicture({
-  poster,
+  still,
   clip,
   status,
   aspect,
   inset = false,
   className,
 }: {
-  poster: string | undefined;
+  still: Still | undefined;
   clip?: string | undefined;
   status: PartStatus | undefined;
   aspect?: Aspect;
@@ -37,12 +41,21 @@ export function PartPicture({
         className,
       )}
     >
-      {poster ? (
+      {still?.kind === 'image' ? (
         <img
-          src={assetUrl(poster)}
+          src={assetUrl(still.hash)}
           alt=""
           loading="lazy"
           className={cn('size-full object-cover', awaited && 'opacity-40')}
+        />
+      ) : still?.kind === 'clip' ? (
+        <video
+          src={`${assetUrl(still.hash)}#t=0.5`}
+          preload="metadata"
+          muted
+          playsInline
+          aria-hidden
+          className="size-full object-cover"
         />
       ) : (
         <div className="flex size-full items-center justify-center text-subtle [background-image:repeating-linear-gradient(135deg,transparent_0_10px,var(--border)_10px_11px)]">
