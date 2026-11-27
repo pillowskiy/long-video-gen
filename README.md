@@ -1,28 +1,22 @@
 # long-video
 
-<!-- The promo: upload .data/promo/brag-readme.mp4 to GitHub and paste its user-attachments URL on the next line. -->
-
-PROMO_VIDEO_URL
-
 **One idea in, one continuous long video out.** Video models make 5-15 s at a time. long-video plans a film as one continuous take, makes its parts on fal with MiniMax H3, each part continuing the one before, and joins them so the seams do not show. The person sees the price before every step and fixes one part without paying for the whole film again.
 
 [Films](#films) · [Run it](#run-it) · [How it works](#how-it-works) · [Product logic](#product-logic) · [Trade-offs](#trade-offs-made-on-purpose) · [Cost of a minute](#cost-of-a-minute) · [What the films showed](#what-the-films-showed) · [Before production](#before-production)
 
 ## Films
 
-Every film below was made by the app from the idea shown, and nothing was edited outside it. Where the storyboard was edited before the film was made (in the app's editor or through its API, which the editor uses), the table says so. Full-quality files and their debug versions (every seam with its measures) are in the [films release](RELEASE_URL).
+Every film below was made by the app from the idea shown, and nothing was edited outside it. Where the storyboard was edited before the film was made (in the app's editor or through its API, which the editor uses), the table says so. Each film's debug version, every seam with its measures drawn over the picture, is made by the app beside it.
 
-| Film                                                                                                                            | Length | Parts | Profile            | Spent  | Idea to film |
-| ------------------------------------------------------------------------------------------------------------------------------- | ------ | ----- | ------------------ | ------ | ------------ |
-| **The ride.** A father and his daughter ride Icelandic horses along a black beach to the glacier lagoon where he met her mother | 67.5 s | 7     | `film-extend`      | $5.343 | 13 min 15 s  |
-| **Paper boats.** Two kids race paper boats down a rain-filled gutter until both tumble into a puddle                            | 65.4 s | 7     | `film-extend-480p` | $3.331 | 7 min 44 s   |
-| FILM_CANOE                                                                                                                      |        | 18    | `film-extend`      |        |              |
+| Film                                                                                                                            | Length  | Parts | Profile            | Spent   | Idea to film |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- | ------------------ | ------- | ------------ |
+| **The ride.** A father and his daughter ride Icelandic horses along a black beach to the glacier lagoon where he met her mother | 67.5 s  | 7     | `film-extend`      | $5.343  | 13 min 15 s  |
+| **Paper boats.** Two kids race paper boats down a rain-filled gutter until both tumble into a puddle                            | 65.4 s  | 7     | `film-extend-480p` | $3.331  | 7 min 44 s   |
+| **The canoe.** A grandmother and her grandson paddle through the mist to the island where her husband proposed fifty years ago  | 186.5 s | 12    | `film-extend`      | $14.616 | 30 min 38 s  |
 
-The ride's storyboard was edited before it was made: a canter, a camera that keeps its side through the ford, and five more lines. Its sound was levelled after the fact, by joining the same clips again for free. FILM_CANOE_NOTE
+The ride's storyboard was edited before it was made: a canter, a camera that keeps its side through the ford, and five more lines. Its sound was levelled after the fact, by joining the same clips again for free. The canoe is the three-minute attempt, one chain of twelve 15 s continuations with a storyboard rewritten by hand; its 30 minutes include a ten-minute network outage. Its faces and its boat hold for all three minutes, and it shows every limit listed under [What the films showed](#what-the-films-showed): the model cuts to another angle about once in 17 s, detail fades after the fourth part, and the cast's descriptions were read aloud, a fault found in this film and fixed since. A second take in eighteen 10 s parts ($14.41) cut as often, lost more detail along the longer chain and echoed its lines, so the first is shown. Three minutes on one chain is what shots are for.
 
-<!-- One user-attachments URL per film, each on its own line, under 10 MB. -->
-
-FILM_VIDEO_URLS
+[![The ride](https://img.youtube.com/vi/h_TXR7hCRbw/hqdefault.jpg)](https://youtu.be/h_TXR7hCRbw) [![The canoe](https://img.youtube.com/vi/Xt0JPZIxdPs/hqdefault.jpg)](https://youtu.be/Xt0JPZIxdPs)
 
 "Spent" includes the writer, the look and every retake. "Idea to film" runs from the idea to the last change, the person's reading of the storyboard included.
 
@@ -104,7 +98,7 @@ So films continue by extend, and reference-to-video opens a film and remakes a p
 
 ## Trade-offs made on purpose
 
-- **Parts are made one after another, not in parallel.** Each continues the clip before it, so a minute takes longer: the films above took 6.5-8 minutes from idea to film.
+- **Parts are made one after another, not in parallel.** Each continues the clip before it, so a minute takes longer: a minute of film took 7-13 minutes from idea to film, most of it waiting for parts made one after another.
 - **Extend, flaws and all.** It skips about one frame a second, more along a chain, does not always speak a scripted line and crops the frame slightly. Its seams are the ones a person liked, so it is the default; the flaws are measured and flagged, not hidden ([ADR-0012](docs/adr/0012-each-part-continues-the-one-before-it.md)).
 - **A part remade in place is pinned to the frame the next part opens on,** so the seam after it may step in speed. The alternative, remaking the whole tail, is offered and priced.
 - **Pixel measures, not an AI judge.** They are cheap and run on every seam, but their thresholds are not yet calibrated against a person's eye, and in a still shot they flag changes too small to see ([ADR-0013](docs/adr/0013-the-composer-measures-every-seam.md)).
