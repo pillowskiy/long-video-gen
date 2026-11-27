@@ -25,10 +25,18 @@ export type Player = {
   toggleDebug: () => void;
   help: boolean;
   setHelp: (open: boolean) => void;
+  /** Moves the film to a moment, playing on if it was playing. */
   seek: (seconds: number) => void;
+  /** Plays the film from a moment. */
+  playFrom: (seconds: number) => void;
   stepFrames: (count: number) => void;
+  /** Opens the seam before or after the playhead and moves the film to it, playing on if playing. */
   goToSeam: (direction: 1 | -1) => void;
   selectedSeam: string | undefined;
+  /** Opens a seam's checks and moves the film to it; the film keeps playing if it was. */
+  openSeam: (seam: string) => void;
+  /** Stops the film still on a seam's frame, to look at it. */
+  holdSeam: (seam: string) => void;
   selectSeam: (seam: string | undefined) => void;
   /** Where the film is, told by the video as it plays. */
   setPlayhead: (seconds: number) => void;

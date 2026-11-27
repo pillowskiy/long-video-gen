@@ -17,6 +17,7 @@ import { useTheater } from '../../theater.ts';
 import { MeasuresChart } from '../MeasuresChart/index.ts';
 import { Scrubber } from '../Scrubber/index.ts';
 import { ControlBar } from './ControlBar.tsx';
+import { PlayGlyph } from './PlayGlyph.tsx';
 import { ShortcutsHelp } from './ShortcutsHelp.tsx';
 
 /**
@@ -80,7 +81,8 @@ export function FilmPlayer() {
           // The debug film's own panel of measures is its bottom rows, so the bar sits below it.
           className={debug ? 'mb-18 block h-auto w-full' : 'size-full object-cover object-top'}
         />
-        <div className="w-full self-stretch bg-linear-to-t from-black/80 via-black/40 to-transparent pt-10">
+        <PlayGlyph />
+        <div className="w-full self-stretch bg-linear-to-t from-black/50 to-transparent pt-10">
           <Scrubber />
           <ControlBar />
         </div>

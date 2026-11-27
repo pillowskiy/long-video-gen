@@ -1,29 +1,47 @@
 import { Volume1, Volume2, VolumeX } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { cn } from '#shared/ui/cn.ts';
 
 import { useMediaValue } from '../../hooks/useMediaValue.ts';
 import { setVolume, toggleMuted } from '../../media.ts';
 import { usePlayer } from '../../providers/player.ts';
+import { barControl } from './bar.ts';
+
+const LEVEL_KEYS: Record<string, (level: number) => number> = {
+  ArrowLeft: (level) => level - 0.05,
+  ArrowDown: (level) => level - 0.05,
+  ArrowRight: (level) => level + 0.05,
+  ArrowUp: (level) => level + 0.05,
+  Home: () => 0,
+  End: () => 1,
+};
 
 /**
  * The sound: a speaker whose icon follows the level, muting on a click or `m`, and a slider that
- * opens on hover or focus, or on a tap where there is no hover: beside it where the bar has room,
- * above it on a phone, so the bar never overflows.
+ * opens on hover or focus, or on a tap where there is no hover: inside the chip, which grows into a
+ * pill, where the bar has room; above it on a phone, so the bar never overflows. Closed, the slider
+ * is hidden, so the keyboard reaches it only through the speaker, which opens it.
  */
 export function VolumeControl() {
   const { video } = usePlayer();
   const volume = useMediaValue(video, 'volumechange', (element) => element.volume, 1);
   const muted = useMediaValue(video, 'volumechange', (element) => element.muted, false);
   const [touched, setTouched] = useState(false);
+  const slider = useRef<HTMLInputElement>(null);
+
+  // The arrows move the level while the slider has focus: the player leaves them to it, but it
+  // still cancels their default on any range of its own, so the level is moved here.
+  useEffect(() => {
+    slider.current?.setAttribute('keysused', 'ArrowLeft ArrowRight ArrowUp ArrowDown Home End');
+  }, []);
 
   const silent = muted || volume === 0;
   const Icon = silent ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
     <div
-      className="group/volume relative flex items-center"
+      className="group/volume relative flex shrink-0 items-center rounded-full bg-black/45 backdrop-blur-sm"
       onPointerLeave={() => setTouched(false)}
     >
       <button
@@ -36,11 +54,12 @@ export function VolumeControl() {
           if (tap && !touched) return setTouched(true);
           if (video) toggleMuted(video);
         }}
-        className="flex h-9 items-center rounded-control px-2.5 text-white/90 transition-colors hover:bg-white/10 [&_svg]:size-[18px]"
+        className={cn(barControl, 'bg-transparent')}
       >
         <Icon />
       </button>
       <input
+        ref={slider}
         type="range"
         aria-label="Volume"
         aria-valuetext={`${Math.round((silent ? 0 : volume) * 100)}%`}
@@ -49,12 +68,16 @@ export function VolumeControl() {
         step={0.05}
         value={silent ? 0 : volume}
         onChange={(event) => video && setVolume(video, event.target.valueAsNumber)}
+        onKeyDown={(event) => {
+          const step = LEVEL_KEYS[event.key];
+          if (video && step) setVolume(video, step(silent ? 0 : volume));
+        }}
         className={cn(
-          'pointer-events-none absolute bottom-full left-1/2 mb-2 h-9 w-28 -translate-x-1/2 rounded-control bg-black/80 px-3 accent-white opacity-0 transition-all duration-200',
-          'sm:pointer-events-auto sm:static sm:mb-0 sm:w-0 sm:translate-x-0 sm:bg-transparent sm:px-0',
-          'group-focus-within/volume:pointer-events-auto group-focus-within/volume:opacity-100 group-hover/volume:pointer-events-auto group-hover/volume:opacity-100',
-          'sm:group-focus-within/volume:mr-1 sm:group-focus-within/volume:w-20 sm:group-hover/volume:mr-1 sm:group-hover/volume:w-20',
-          touched && 'pointer-events-auto opacity-100 sm:mr-1 sm:w-20',
+          'invisible absolute bottom-full left-1/2 mb-2 h-11 w-32 -translate-x-1/2 rounded-full bg-black/75 px-4 accent-white opacity-0 backdrop-blur-md transition-all duration-200',
+          'sm:static sm:mb-0 sm:h-9 sm:w-0 sm:translate-x-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none',
+          'group-focus-within/volume:visible group-focus-within/volume:opacity-100 group-hover/volume:visible group-hover/volume:opacity-100',
+          'sm:group-focus-within/volume:mr-3 sm:group-focus-within/volume:w-20 sm:group-hover/volume:mr-3 sm:group-hover/volume:w-20',
+          touched && 'visible opacity-100 sm:mr-3 sm:w-20',
         )}
       />
     </div>

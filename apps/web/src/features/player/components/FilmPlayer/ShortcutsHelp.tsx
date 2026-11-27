@@ -7,7 +7,7 @@ const shortcuts: [string, string][] = [
   ['J and L', 'Back or forward 10 s'],
   ['← and →', 'Back or forward; on the scrubber, 1 s'],
   [', and .', 'One frame back or forward'],
-  ['[ and ]', 'Previous or next seam'],
+  ['[ and ]', 'Previous or next seam, playing on'],
   ['< and >', 'Slower or faster'],
   ['D', 'Debug: the debug film and its measures'],
   ['T', 'Theater: the player across the page'],

@@ -1,11 +1,12 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 import { useFilmOnShow } from '#features/films/providers/film-on-show.ts';
+import { useSelectedPart } from '#features/parts/hooks/useSelectedPart.ts';
 import type { JoinedFilm } from '#shared/api/contract.ts';
 import { assetUrl } from '#shared/api/transport.ts';
 
 import { useSelectedSeam } from '../hooks/useSelectedSeam.ts';
-import { holdAt, seekTo } from '../media.ts';
+import { holdAt, playFrom, seekTo } from '../media.ts';
 import { seamFrom, seamsOn, toTimeline } from '../timeline.ts';
 import { PlayerContext, PlayheadContext } from './player.ts';
 
@@ -13,6 +14,7 @@ import { PlayerContext, PlayheadContext } from './player.ts';
 export function PlayerProvider({ output, children }: { output: JoinedFilm; children: ReactNode }) {
   const { description } = useFilmOnShow();
   const { selected: selectedSeam, select: selectSeam } = useSelectedSeam();
+  const { selected: selectedPart } = useSelectedPart();
   const [video, attach] = useState<HTMLVideoElement | null>(null);
   const [playhead, setPlayhead] = useState(0);
   const [debug, setDebug] = useState(false);
@@ -29,6 +31,12 @@ export function PlayerProvider({ output, children }: { output: JoinedFilm; child
     const seek = (seconds: number) => {
       if (video) setPlayhead(seekTo(video, seconds, duration));
     };
+    const seamTime = (key: string) => seams.find((seam) => seam.key === key)?.time;
+    const openSeam = (key: string) => {
+      selectSeam(key);
+      const time = seamTime(key);
+      if (time !== undefined) seek(time);
+    };
 
     return {
       output,
@@ -44,25 +52,34 @@ export function PlayerProvider({ output, children }: { output: JoinedFilm; child
       help,
       setHelp,
       seek,
+      playFrom: (seconds: number) => {
+        if (video) playFrom(video, seconds, duration);
+      },
       stepFrames: (count: number) => {
         if (video) holdAt(video, now());
         seek(now() + count / fps);
       },
       goToSeam: (direction: 1 | -1) => {
         const seam = seamFrom(seams, now(), direction);
-        if (seam) selectSeam(seam.key);
+        if (seam) openSeam(seam.key);
       },
       selectedSeam,
+      openSeam,
+      holdSeam: (key: string) => {
+        const time = seamTime(key);
+        if (video && time !== undefined) holdAt(video, time);
+      },
       selectSeam,
       setPlayhead,
     };
   }, [output, description, video, debug, help, selectedSeam, selectSeam]);
 
-  // A seam opened anywhere, on the scrubber or with `[` and `]`, is shown still on its first frame.
-  const openedAt = player.seams.find((seam) => seam.key === selectedSeam)?.time;
+  // A part opened anywhere, on the filmstrip or by a link, moves the film to its start; the film
+  // plays on if it was playing and stays still if it was not.
+  const partStart = player.spans.find((span) => span.id === selectedPart)?.start;
   useEffect(() => {
-    if (openedAt !== undefined && video) holdAt(video, openedAt);
-  }, [openedAt, video]);
+    if (partStart !== undefined && video) seekTo(video, partStart, player.duration);
+  }, [partStart, video, player.duration]);
 
   return (
     <PlayerContext value={player}>

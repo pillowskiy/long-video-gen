@@ -9,7 +9,17 @@ export function seekTo(video: HTMLVideoElement, seconds: number, duration: numbe
   return video.currentTime;
 }
 
-/** Stops the video still on a moment, as a seam is looked at. */
+/** Plays the film from a moment, as "Play from here" asks. */
+export function playFrom(video: HTMLVideoElement, seconds: number, duration: number) {
+  seekTo(video, seconds, duration);
+  void video.play();
+}
+
+export function play(video: HTMLVideoElement) {
+  void video.play();
+}
+
+/** Stops the video still on a moment, when the person holds on a seam to look at it. */
 export function holdAt(video: HTMLVideoElement, seconds: number) {
   video.pause();
   video.currentTime = seconds;

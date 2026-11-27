@@ -11,7 +11,7 @@ import { formatClock } from '../../timeline.ts';
  * the part's start, in the one player on the page.
  */
 export function PartFrame({ id }: { id: string }) {
-  const { output, spans, seek } = usePlayer();
+  const { output, spans, playFrom } = usePlayer();
   const span = spans.find((each) => each.id === id);
   if (!span) return null;
 
@@ -21,11 +21,11 @@ export function PartFrame({ id }: { id: string }) {
   return (
     <button
       type="button"
-      onClick={() => seek(span.start)}
-      className="group flex items-center gap-3 rounded-control text-left transition-colors hover:bg-surface"
+      onClick={() => playFrom(span.start)}
+      className="group -m-1.5 flex items-center gap-3 rounded-card p-1.5 text-left transition-colors hover:bg-surface"
     >
       <span
-        className="relative block shrink-0 overflow-hidden rounded-control bg-black bg-no-repeat"
+        className="relative block shrink-0 overflow-hidden rounded-field bg-black bg-no-repeat"
         style={{
           backgroundImage: `url(${assetUrl(thumbnails.sprite.hash)})`,
           backgroundPosition: `-${tile.x}px -${tile.y}px`,

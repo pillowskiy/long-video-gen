@@ -21,10 +21,10 @@ const STEPS: Record<string, (seconds: number, duration: number) => number> = {
 /**
  * The film's scrubber, made of its parts the way a video site shows chapters, with every seam
  * marked by its verdict. The frame under the pointer follows it over the seams too, where it shows
- * the seam's own frame; a click on a seam opens its checks.
+ * the seam's own frame; a click on a seam opens its checks there, and the film plays on.
  */
 export function Scrubber() {
-  const { output, spans, seams, duration, selectedSeam, seek, selectSeam } = usePlayer();
+  const { output, spans, seams, duration, selectedSeam, seek, openSeam } = usePlayer();
   const playhead = usePlayhead();
   const { selected: part } = useSelectedPart();
   const track = useRef<HTMLDivElement>(null);
@@ -82,7 +82,7 @@ export function Scrubber() {
         aria-valuetext={`${formatClock(playhead)} of ${formatClock(duration)}${playing ? `, ${playing.label}` : ''}`}
         onKeyDown={press}
         onClick={(event) => seek(at(event))}
-        className="group flex h-5 items-center gap-[3px] rounded-full focus-visible:outline-white/70"
+        className="group flex h-8 items-center gap-[3px] rounded-full focus-visible:outline-white/70 max-sm:h-11"
       >
         {spans.map((span) => {
           const length = span.end - span.start;
@@ -93,7 +93,7 @@ export function Scrubber() {
               style={{ flexGrow: length }}
               className={cn(
                 'relative h-1 basis-0 overflow-hidden rounded-full transition-[height] group-hover:h-1.5',
-                span.id === part ? 'h-1.5 bg-primary/60' : 'bg-white/30',
+                span.id === part ? 'h-1.5 bg-white/60' : 'bg-white/30',
               )}
             >
               <span
@@ -105,14 +105,14 @@ export function Scrubber() {
         })}
       </div>
 
-      <div className="pointer-events-none absolute inset-x-3 top-2 h-5 *:pointer-events-auto">
+      <div className="pointer-events-none absolute inset-x-3 top-2 h-8 *:pointer-events-auto max-sm:h-11">
         {seams.map((seam) => (
           <SeamMarker
             key={seam.key}
             seam={seam}
             left={share(seam.time)}
             chosen={seam.key === selectedSeam}
-            onOpen={() => selectSeam(seam.key)}
+            onOpen={() => openSeam(seam.key)}
             onHover={(over) => setOnSeam(over ? seam : undefined)}
           />
         ))}
