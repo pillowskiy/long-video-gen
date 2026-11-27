@@ -299,6 +299,20 @@ describe('continuing by extend', () => {
     expect(repeatsOf(steps)).toEqual([0, 1.625, 1.625]);
   });
 
+  test('extend, given no images, is told in words who each part shows', () => {
+    const [s1, s2] = segmentsOf(compileContinue(story, extending).steps);
+
+    const shows = story.storyboard.segments[1]?.shows ?? [];
+    const cast = shows.flatMap((id) =>
+      story.bible.references
+        .filter((reference) => reference.id === id)
+        .map(({ name, description }) => ({ name, description })),
+    );
+    expect(cast.length).toBeGreaterThan(0);
+    expect(s2?.request.cast).toEqual(cast);
+    expect(s1?.request.cast).toBeUndefined();
+  });
+
   test('a part remade in place on an extend profile is made by the opening model, from frame to frame', () => {
     const before = compileContinue(story, extending).steps;
     const after = compileContinue(toRemakes(story, 's2').inPlace, extending).steps;

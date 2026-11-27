@@ -76,6 +76,12 @@ export function compileContinue(description: Description, profile: Profile): Pla
       })
       .slice(0, limit);
   const nameOf = (id: string) => references.get(id)?.name ?? id;
+  const described = new Map(bible.references.map((reference) => [reference.id, reference]));
+  const castOf = (ids: string[]) =>
+    [...new Set(ids)].flatMap((id) => {
+      const reference = described.get(id);
+      return reference ? [{ name: reference.name, description: reference.description }] : [];
+    });
 
   const { opening } = storyboard;
   const openingImages = shown(opening.shows, models.keyframe.references);
@@ -146,6 +152,8 @@ export function compileContinue(description: Description, profile: Profile): Pla
       const images = shown(segment.shows, model.references);
       const first = model.frames.first ? before.frame() : undefined;
       const moving = before.motion(model);
+      // A model that sees no images keeps the cast only by its words, so it is told who is in the shot.
+      const blind = model.references === 0;
       const request: AnimateRequest = {
         action: segment.action,
         camera: segment.camera,
@@ -157,6 +165,7 @@ export function compileContinue(description: Description, profile: Profile): Pla
         ...(moving ? { motion: moving } : {}),
         ...(last ? { last } : {}),
         references: images,
+        ...(blind ? { cast: castOf(segment.shows) } : {}),
         picture,
       };
       const inputs = [

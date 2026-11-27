@@ -45,7 +45,8 @@ export function promptFor(request: AnimateRequest): string {
 export const continuationFor = (request: AnimateRequest) => happens(request).join('\n');
 
 /** What happens in a segment, with what is said last and alone. */
-function happens({ action, camera, sound, lines, look }: AnimateRequest): string[] {
+function happens({ action, camera, sound, lines, look, cast = [] }: AnimateRequest): string[] {
+  const who = cast.map(({ name, description }) => `${name}: ${description}`);
   const spoken = lines.map((line) => `${line.speaker} says: "${line.text}"`);
   const dialogue =
     spoken.length > 0
@@ -54,6 +55,7 @@ function happens({ action, camera, sound, lines, look }: AnimateRequest): string
 
   return [
     action,
+    ...who,
     `Camera: ${camera}`,
     `Sound: ${sound}`,
     `Style: ${look.style}`,

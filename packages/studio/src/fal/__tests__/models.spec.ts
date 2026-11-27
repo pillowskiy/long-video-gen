@@ -256,6 +256,19 @@ describe('what extend sends', () => {
     expect(input.prompt).not.toContain('Video 1');
   });
 
+  test('extend is told in words who is in the shot, right after the action', () => {
+    const cast = [{ name: 'Mira', description: 'a young red fox with a white-tipped tail' }];
+    const input = h3MaxExtend.toInput(
+      { ...continuing({ aspect: '16:9', height: 480 }), cast },
+      files,
+      7,
+    );
+
+    const [action, who] = String(input.prompt).split('\n');
+    expect(action).toBe(segment().action);
+    expect(who).toBe('Mira: a young red fox with a white-tipped tail');
+  });
+
   test('extend bills the seconds of new footage asked for, at its rate', () => {
     const low = continuing({ aspect: '16:9', height: 480 });
     const high = continuing({ aspect: '16:9', height: 768 });

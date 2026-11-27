@@ -37,6 +37,8 @@ export type AnimateRequest = {
   /** The frame the clip ends on, when the segment after it continues an earlier take. */
   last?: StepKey;
   references: ReferenceImage[];
+  /** Who and what it shows, in words, for a model given no reference images. */
+  cast?: { name: string; description: string }[];
   picture: Picture;
 };
 
