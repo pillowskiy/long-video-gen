@@ -11,7 +11,7 @@ import {
   FalStorage,
   falStorageDefaults,
 } from '@long-video/studio/fal';
-import { FakeEngine, testProfile } from '@long-video/studio/testing';
+import { FakeEngine, testExtend, testProfile } from '@long-video/studio/testing';
 import { pino } from 'pino';
 
 import { createApp } from './app.ts';
@@ -39,8 +39,16 @@ function provider(): { engine: Engine; profiles: Profile[] } {
       directory: join(directory, 'fal'),
       size: { width: 320, height: 180 },
     });
-    // Five-second segments, so a demo film has a handful of parts rather than one per second.
-    return { engine, profiles: [testProfile({ segment: 5 })] };
+    // Five-second segments, so a demo film has a handful of parts rather than one per second; as
+    // with fal, the profile that continues by extend comes first.
+    const clip = testProfile({ segment: 5 });
+    const extend = testProfile({
+      name: 'test-extend',
+      segment: 5,
+      motion: 2,
+      models: { ...clip.models, segment: testExtend },
+    });
+    return { engine, profiles: [extend, clip] };
   }
 
   const credentials = env.FAL_KEY;

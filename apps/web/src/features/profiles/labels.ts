@@ -20,13 +20,13 @@ export function labelOf({ name, height }: ProfileCard): string {
 const purposes: Record<string, string> = {
   film: 'For finished films.',
   eval: 'For comparing models on short films.',
-  smoke: 'The cheapest check that every step works.',
+  smoke: 'A small film at the lowest price, to try every step.',
 };
 
 /** A model's name as a person reads it: "h3-max-reference-to-video" as "H3 Max, reference to video". */
 const modelOf = (name: string) => {
   const [, family = name, kind] =
-    /^(.*?)-((?:image|reference)-to-video|extend-video)$/.exec(name) ?? [];
+    /^(.*?)-((?:image|reference)-to-video|extend(?:-video)?)$/.exec(name) ?? [];
   const words = family
     .split('-')
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -38,5 +38,10 @@ const modelOf = (name: string) => {
 export function detailOf(card: ProfileCard): string {
   const [kind = card.name] = card.name.split('-');
   const purpose = purposes[kind] ?? '';
-  return `${purpose} Parts of about ${card.segment} s, made with ${modelOf(card.models.segment)}.`.trim();
+  const { opening, segment } = card.models;
+  const made =
+    opening === segment
+      ? `made with ${modelOf(segment)}`
+      : `opened by ${modelOf(opening)}; continued by ${modelOf(segment)}`;
+  return `${purpose} Parts of about ${card.segment} s, ${made}.`.trim();
 }

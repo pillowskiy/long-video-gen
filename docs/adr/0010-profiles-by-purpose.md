@@ -1,6 +1,6 @@
 # ADR-0010. Profiles by purpose, not one default model
 
-- **Status:** accepted, 2026-11-25; amended the same day after review and verification (image models with a seed; anchors-only smoke; the reference-token limit)
+- **Status:** accepted, 2026-11-25; amended the same day after review and verification (image models with a seed; anchors-only smoke; the reference-token limit). Amended 2026-11-27: extend first, and the smoke profile is a small film through extend.
 - **Sources:** `docs/investigate.md` §4-5; ADR-0003, ADR-0008
 
 ## Context
@@ -38,6 +38,11 @@ Verification added three constraints:
   The model's price function counts reference tokens either way.
 
 - **The film profile starts with H3 Max reference-to-video.** It is the one model that promises exact first and end frames while taking references. Official H3 image-to-video, the model the assignment names, is compared to it with the `eval` profile.
+
+- **Extend first (amended 2026-11-27).**
+  - The profiles that continue by H3 extend are the recommended ones: extend goes on with the same video, and its seams were the only ones a person liked (ADR-0012, amended). They are listed first, and `film-extend` is the default.
+  - The others redraw each part from a frame, so their seams show. They are not offered as a choice beside extend for now; they stay in the catalog, listed after it under a quiet heading, so films made with them replay and the evals keep comparing.
+  - **The smoke profile is a small real film** the person takes through every step: opened by H3 Max reference-to-video, continued by H3 Max extend, at 480p, in parts of about 3 s, from three parts on and as long as the person asks. The writer drafts it, so the fixture description and the two parts of a second above no longer hold. A part outlasts the 2.1 s of motion the next one is shown, which both extend's source (1.625 s at the least) and reference-to-video's motion clip (2 to 15 s) need.
 
 ## Alternatives
 

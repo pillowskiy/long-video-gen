@@ -53,18 +53,23 @@ const nameOf = (
     ...(segment.continues.motion && motion === 0 ? ['without-motion'] : []),
   ].join('-');
 
-/** The real endpoints end to end at the lowest price: two segments of about a second, from a fixture. */
+/**
+ * A small real film at the lowest price, to try every step on the real endpoints: opened by H3 Max
+ * reference-to-video, continued by H3 Max extend, at 480p, in parts of about 3 s, as long as the
+ * person asks from three parts on. Each part outlasts the 2.1 s of motion the next one is shown,
+ * which is also as short as reference-to-video takes a motion clip when it remakes a part in place.
+ */
 export const smokeProfile: Profile = {
   name: 'smoke',
   height: 480,
-  least: 2,
-  segment: 1,
-  motion: motionFor(h3MaxTurboImageToVideo, profileDefaults),
+  least: 9,
+  segment: 3,
+  motion: motionFor(h3MaxExtend, profileDefaults),
   models: {
     writer: defaultWriter,
     ...pictures,
-    opening: h3MaxTurboImageToVideo,
-    segment: h3MaxTurboImageToVideo,
+    opening: h3MaxReferenceToVideo,
+    segment: h3MaxExtend,
   },
   retakes: RETAKES,
   ...judged,
@@ -116,16 +121,21 @@ export function filmProfile(
   };
 }
 
+/**
+ * The profiles in the order they are offered. Those that continue by extend come first, the film
+ * one the default: extend goes on with the same video, so its seams do not show. Those that redraw
+ * each part from a frame show their seams; they stay so films made with them replay and evals compare.
+ */
 export const falProfiles: Profile[] = [
+  // Extend is opened by reference-to-video, which also remakes a part in place.
+  filmProfile(h3MaxExtend, { opening: h3MaxReferenceToVideo, name: 'film-extend' }),
   smokeProfile,
+  evalProfile(h3MaxExtend, { opening: h3MaxReferenceToVideo }),
+  filmProfile(),
+  filmProfile(h3MaxReferenceToVideo, { motion: 0 }),
+  filmProfile(h3MaxTurboImageToVideo),
   evalProfile(h3ImageToVideo),
   evalProfile(h3MaxReferenceToVideo),
   evalProfile(h3MaxReferenceToVideo, { height: 768 }),
   evalProfile(h3MaxTurboImageToVideo),
-  filmProfile(),
-  filmProfile(h3MaxReferenceToVideo, { motion: 0 }),
-  filmProfile(h3MaxTurboImageToVideo),
-  // Extend continues the same video, opened by reference-to-video, which also remakes a part in place.
-  evalProfile(h3MaxExtend, { opening: h3MaxReferenceToVideo }),
-  filmProfile(h3MaxExtend, { opening: h3MaxReferenceToVideo, name: 'film-extend' }),
 ];

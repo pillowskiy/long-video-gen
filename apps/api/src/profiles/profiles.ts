@@ -30,10 +30,13 @@ export class Profiles implements ProfileLookup, ProfileCatalog {
         segment,
         least,
         perSecond: quoteSecond(profile),
+        // A continuing model that opens on no given frame goes on with the video before it.
+        continues: models.segment.frames.first ? 'frame' : 'extend',
         models: {
           writer: models.writer.name,
           reference: models.reference.name,
           keyframe: models.keyframe.name,
+          opening: models.opening.name,
           segment: models.segment.name,
         },
       };

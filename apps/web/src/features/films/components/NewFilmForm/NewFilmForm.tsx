@@ -2,7 +2,7 @@ import { RectangleHorizontal, RectangleVertical, Square } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import { detailOf, labelOf } from '#features/profiles/labels.ts';
-import type { Aspect } from '#shared/api/contract.ts';
+import type { Aspect, ProfileCard } from '#shared/api/contract.ts';
 import { ChipMenu, type MenuOption } from '#shared/ui/ChipMenu/index.ts';
 
 import { useNewFilm } from '../../hooks/useNewFilm.ts';
@@ -18,11 +18,14 @@ const aspects: MenuOption<Aspect>[] = [
 /** A prompt box: the idea, then one toolbar of compact choices and the action that starts it. */
 export function NewFilmForm() {
   const form = useNewFilm();
-  const profiles = form.profiles.map((profile): MenuOption<string> => ({
+  const optionOf = (profile: ProfileCard): MenuOption<string> => ({
     value: profile.name,
     label: labelOf(profile),
     detail: detailOf(profile),
-  }));
+  });
+  // Extend goes on with the same video; a profile that redraws each part from a frame shows its seams.
+  const recommended = form.profiles.filter((profile) => profile.continues === 'extend');
+  const seamed = form.profiles.filter((profile) => profile.continues !== 'extend');
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -69,8 +72,9 @@ export function NewFilmForm() {
           <ChipMenu
             label="Profile"
             value={form.profile}
-            options={profiles}
-            disabled={profiles.length === 0}
+            options={recommended.map(optionOf)}
+            quiet={{ label: 'Their seams show', options: seamed.map(optionOf) }}
+            disabled={form.profiles.length === 0}
             onValueChange={form.setProfile}
           />
         </div>

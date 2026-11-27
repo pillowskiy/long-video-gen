@@ -21,11 +21,9 @@ export function useNewFilm() {
   const [chosen, setChosen] = useState<string>();
   const [budget, setBudget] = useState('0.10');
 
+  // The API lists the profile it recommends first.
   const listed = profiles.data ?? [];
-  const card =
-    listed.find((each) => each.name === chosen) ??
-    listed.find((each) => each.name === 'film') ??
-    listed[0];
+  const card = listed.find((each) => each.name === chosen) ?? listed[0];
   const profile = card?.name;
   const draftBudget = parseUsd(budget);
   const fits = card !== undefined && problemWith(seconds, card.least) === undefined;

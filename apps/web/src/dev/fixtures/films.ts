@@ -503,21 +503,64 @@ const models = {
   writer: 'writer-openrouter',
   reference: 'flux-2-flash',
   keyframe: 'flux-2-flash-edit',
+  opening: 'h3-max-reference-to-video',
   segment: 'h3-max-reference-to-video',
 };
 
-const turbo = { ...models, segment: 'h3-max-turbo-image-to-video' };
-const official = { ...models, segment: 'h3-image-to-video' };
+const extend = { ...models, segment: 'h3-max-extend' };
+const turbo = {
+  ...models,
+  opening: 'h3-max-turbo-image-to-video',
+  segment: 'h3-max-turbo-image-to-video',
+};
+const official = { ...models, opening: 'h3-image-to-video', segment: 'h3-image-to-video' };
 
-// The profiles the API lists, by main's names, with the price of a second the library gives each.
+// The profiles the API lists, in its order and by main's names, with the price of a second the
+// library gives each: those that continue by extend first.
 export const fixtureProfiles: ProfileCard[] = [
-  { name: 'film', height: 768, segment: 10, least: 45, perSecond: 107_664, models },
+  {
+    name: 'film-extend',
+    height: 768,
+    segment: 10,
+    least: 45,
+    perSecond: 80_000,
+    continues: 'extend',
+    models: extend,
+  },
+  {
+    name: 'smoke',
+    height: 480,
+    segment: 3,
+    least: 9,
+    perSecond: 50_000,
+    continues: 'extend',
+    models: extend,
+  },
+  {
+    name: 'eval-h3-max-extend-480p',
+    height: 480,
+    segment: 4,
+    least: 12,
+    perSecond: 50_000,
+    continues: 'extend',
+    models: extend,
+  },
+  {
+    name: 'film',
+    height: 768,
+    segment: 10,
+    least: 45,
+    perSecond: 107_664,
+    continues: 'frame',
+    models,
+  },
   {
     name: 'film-without-motion',
     height: 768,
     segment: 10,
     least: 45,
     perSecond: 81_120,
+    continues: 'frame',
     models,
   },
   {
@@ -526,7 +569,17 @@ export const fixtureProfiles: ProfileCard[] = [
     segment: 10,
     least: 45,
     perSecond: 40_000,
+    continues: 'frame',
     models: turbo,
+  },
+  {
+    name: 'eval-h3-image-to-video-480p',
+    height: 480,
+    segment: 5,
+    least: 15,
+    perSecond: 50_000,
+    continues: 'frame',
+    models: official,
   },
   {
     name: 'eval-h3-max-reference-to-video-480p',
@@ -534,6 +587,7 @@ export const fixtureProfiles: ProfileCard[] = [
     segment: 4,
     least: 12,
     perSecond: 75_900,
+    continues: 'frame',
     models,
   },
   {
@@ -542,15 +596,8 @@ export const fixtureProfiles: ProfileCard[] = [
     segment: 4,
     least: 12,
     perSecond: 149_160,
+    continues: 'frame',
     models,
-  },
-  {
-    name: 'eval-h3-image-to-video-480p',
-    height: 480,
-    segment: 5,
-    least: 15,
-    perSecond: 50_000,
-    models: official,
   },
   {
     name: 'eval-h3-max-turbo-image-to-video-480p',
@@ -558,7 +605,7 @@ export const fixtureProfiles: ProfileCard[] = [
     segment: 4,
     least: 12,
     perSecond: 25_000,
+    continues: 'frame',
     models: turbo,
   },
-  { name: 'smoke', height: 480, segment: 1, least: 2, perSecond: 25_000, models: turbo },
 ];

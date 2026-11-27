@@ -42,7 +42,8 @@ export type ResolveBody = { charged: boolean };
 
 /**
  * A profile as the person chooses it: its name, its picture and segment length, its shortest film,
- * what a second of film costs before the writer drafts it, and its models.
+ * what a second of film costs before the writer drafts it, how a part continues the one before
+ * (extending its video, or opening on its last frame), and its models.
  */
 export type ProfileCard = {
   name: string;
@@ -50,7 +51,8 @@ export type ProfileCard = {
   segment: number;
   least: number;
   perSecond: Micros;
-  models: { writer: string; reference: string; keyframe: string; segment: string };
+  continues: 'extend' | 'frame';
+  models: { writer: string; reference: string; keyframe: string; opening: string; segment: string };
 };
 
 export type ErrorKind = RefusalKind | 'not-found' | 'internal';

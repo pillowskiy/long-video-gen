@@ -2,10 +2,11 @@ import { describe, expect, test } from 'vitest';
 
 import { compileContinue } from '#chunking/continue.ts';
 import type { Description } from '#film/description.ts';
+import { toRemakes } from '#film/remakes.ts';
 import { checkProfile } from '#models/profile.ts';
 
 import { h3MaxTurboImageToVideo } from '../models/h3-max-turbo-image-to-video.ts';
-import { falProfiles, filmProfile } from '../profiles.ts';
+import { falProfiles, filmProfile, smokeProfile } from '../profiles.ts';
 
 const part = (id: string) => ({
   id,
@@ -53,5 +54,30 @@ describe('the fal profiles', () => {
     );
     expect(steps.some((step) => step.kind === 'tail' || step.kind === 'sound')).toBe(false);
     expect(opened.slice(1)).toEqual(frames.map((first) => ({ first, motion: undefined })));
+  });
+
+  test('the smoke film is opened by reference-to-video, continued by extend, and a part remade in place is shown 2 s of motion or more', () => {
+    const parts = ['s1', 's2', 's3', 's4'].map((id) => ({
+      ...part(id),
+      seconds: smokeProfile.segment,
+    }));
+    const smoke = { ...film, storyboard: { ...film.storyboard, segments: parts } };
+
+    const made = compileContinue(smoke, smokeProfile).steps;
+    const remade = compileContinue(toRemakes(smoke, 's3').inPlace, smokeProfile).steps;
+
+    const segments = made.flatMap((step) => (step.kind === 'segment' ? [step.model] : []));
+    const inPlace = remade.filter((step) => step.kind === 'segment' && step.of === 's3').at(-1);
+    expect(segments).toEqual([
+      'h3-max-reference-to-video',
+      'h3-max-extend',
+      'h3-max-extend',
+      'h3-max-extend',
+    ]);
+    expect(inPlace?.kind === 'segment' && inPlace.model).toBe('h3-max-reference-to-video');
+    // Reference-to-video takes a motion clip and its sound of 2 to 15 s.
+    expect(inPlace?.kind === 'segment' && inPlace.request.motion?.seconds).toBeGreaterThanOrEqual(
+      2,
+    );
   });
 });
