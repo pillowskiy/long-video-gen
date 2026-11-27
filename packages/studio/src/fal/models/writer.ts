@@ -37,7 +37,7 @@ Rules:
 - Each segment's camera is its camera move, and its sound is what is heard besides speech: the place, the action, the weather.
 - What is said goes in lines, each with the id of the reference who says it and the words alone; never put speech, quotes or dialogue in the action.
 - The opening keyframe and each segment list in shows the ids of the references visible in them, at least one; a place counts.
-- Each segment lasts within the limits given, near the length to aim for, and together they last at least the length given.
+- Each segment lasts within the limits given, near the length to aim for, and together they last at least the length given and less than one segment more.
 - Ids are lowercase letters, digits and hyphens, and each id is used once across references, the opening keyframe and segments.
 
 Answer with the bible and the storyboard as one JSON object that matches this JSON Schema.`;
@@ -54,7 +54,7 @@ function ideaFor(request: WriteRequest): string {
   const { idea, limits, segment } = request;
   return [
     `The idea: ${JSON.stringify(idea)}`,
-    `The segments together last at least ${leastOf(request)} seconds.`,
+    `The segments together last at least ${leastOf(request)} seconds and less than ${leastOf(request) + segment}.`,
     `Each segment lasts from ${limits.min} to ${limits.max} seconds; aim for about ${segment}.`,
   ].join('\n');
 }
@@ -86,7 +86,7 @@ export function writer(options: Partial<WriterOptions> = {}): FalWriterModel {
 
   return {
     name: `writer-${llm}`,
-    version: 5,
+    version: 6,
     operation: 'write',
     endpoint: 'openrouter/router/openai/v1/chat/completions',
     app: 'openrouter/router',

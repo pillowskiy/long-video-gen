@@ -103,7 +103,7 @@ scenario('the writer', () => {
       },
     });
     expect(messages[0]?.content).toContain('one continuous take');
-    expect(messages[1]?.content).toContain('at least 45 seconds');
+    expect(messages[1]?.content).toContain('at least 45 seconds and less than 55');
     expect(messages[1]?.content).toContain('from 0.92 to 15 seconds; aim for about 10');
   });
 
