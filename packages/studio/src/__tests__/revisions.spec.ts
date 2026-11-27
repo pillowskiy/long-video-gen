@@ -111,11 +111,9 @@ function revisedFilm(seed: number) {
   const film = () => Film.replay(history, profile);
   history.push(...rendered(film()));
 
-  let description = first;
   const renders = [];
   for (let revisions = 0; revisions < 6; revisions += 1) {
-    description = changeOf(description, random);
-    const revision = film().revise(description);
+    const revision = film().revise(changeOf(film().description, random));
     history.push(...revision.events);
 
     const made = rendered(film());
@@ -128,7 +126,7 @@ function revisedFilm(seed: number) {
       .steps.filter((step) => isPaid(step) && keys.has(step.key));
     renders.push({ quoted: revision.quote.steps, paid: paid.map((step) => step.key) });
   }
-  return { film: film(), description, renders };
+  return { film: film(), description: film().description, renders };
 }
 
 describe('incremental equals from scratch', () => {

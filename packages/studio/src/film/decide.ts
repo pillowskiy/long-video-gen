@@ -7,6 +7,7 @@ import type { FilmEvent, Until } from './events.ts';
 import { planFor } from './plan.ts';
 import { quote } from './quote.ts';
 import { Refusal } from './refusal.ts';
+import { toReleased } from './remakes.ts';
 import { type FilmState, revisionOf } from './state.ts';
 import type { StepKey } from './steps.ts';
 
@@ -49,19 +50,21 @@ export function decide(command: Command, state: FilmState, profile: Profile): Fi
       const read = describe(limitsFor(profile)).safeParse(command.description);
       if (!read.success) throw new Refusal('invalid', read.error.issues);
 
-      // Stale only when the description changed since it was read; a render going on is not a change.
-      const after = compileContinue(read.data, profile);
-      const stale = command.expectedVersion !== revisionOf(state);
-      if (stale) throw new Refusal('stale', [], quote(after, state, profile));
-
       const before = new Set(
         compileContinue(stage.description, profile).steps.map((step) => step.key),
       );
+      const description = toReleased(read.data, before, profile);
+      const after = compileContinue(description, profile);
+
+      // Stale only when the description changed since it was read; a render going on is not a change.
+      const stale = command.expectedVersion !== revisionOf(state);
+      if (stale) throw new Refusal('stale', [], quote(after, state, profile));
+
       const affects = after.steps.map((step) => step.key).filter((key) => !before.has(key));
       return [
         {
           type: 'revised',
-          data: { description: read.data, affects, quote: quote(after, state, profile) },
+          data: { description, affects, quote: quote(after, state, profile) },
         },
       ];
     }

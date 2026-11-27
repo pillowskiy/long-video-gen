@@ -1,4 +1,8 @@
+import { compileContinue } from '#chunking/continue.ts';
+import type { Profile } from '#models/profile.ts';
+
 import type { Description, Segment } from './description.ts';
+import type { Plan, StepKey } from './steps.ts';
 
 /**
  * The two ways to remake a segment, as the descriptions they lead to, so both can be priced:
@@ -29,4 +33,37 @@ export function toRemakes(
     inPlace: remade((after) => ({ ...after, continues: after.continues ?? { take: selected } })),
     withTail: remade((after) => ({ ...after, continues: undefined })),
   };
+}
+
+/** The earlier take of each segment that a plan makes only for the next segment to continue. */
+function continuedOnly({ steps }: Plan): Map<string, StepKey> {
+  const joined = new Set(steps.find((step) => step.kind === 'film')?.inputs);
+  return new Map(
+    steps.flatMap((step) =>
+      step.kind === 'segment' && !joined.has(step.key) ? [[step.of, step.key] as const] : [],
+    ),
+  );
+}
+
+/**
+ * A segment continues an earlier take only to keep what was made from it. A revision that makes
+ * that take anew, by rewriting its part or anything before it, would make the part twice, so the
+ * segment continues the selected take instead: the part is made once, with every part after it.
+ * `kept` are the keys of the description before.
+ */
+export function toReleased(after: Description, kept: Set<StepKey>, profile: Profile): Description {
+  const continued = continuedOnly(compileContinue(after, profile));
+  const { segments } = after.storyboard;
+
+  const released = segments.map((segment, index) => {
+    const previous = segments[index - 1];
+    const earlier = previous && continued.get(previous.id);
+    const anew = earlier !== undefined && !kept.has(earlier);
+    return anew ? { ...segment, continues: undefined } : segment;
+  });
+
+  const changed = released.some((segment, index) => segment !== segments[index]);
+  if (!changed) return after;
+
+  return { ...after, storyboard: { ...after.storyboard, segments: released } };
 }

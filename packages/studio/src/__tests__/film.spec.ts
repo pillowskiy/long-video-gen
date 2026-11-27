@@ -11,6 +11,7 @@ import { thresholdDefaults } from '#models/thresholds.ts';
 import { fromUsd } from '#money.ts';
 import { testExtend, testProfile } from '#testing/profile.ts';
 
+import { rewrite } from './changes.dsl.ts';
 import { scene } from './studio.dsl.ts';
 
 const codec = new FfmpegCodec();
@@ -293,6 +294,40 @@ describe('a film', { timeout: 60_000 }, () => {
     expect(sent.map((each) => `${each.kind}:${each.of}`)).toEqual(['segment:s2']);
     expect(clips.at(-1)).toEqual(kept);
     expect(judged(film()).seams.every((seam) => seam.ok)).toBe(true);
+  });
+
+  test('after a part is remade in place, a part after it rewritten is made alone, the remade part kept', async () => {
+    const { person, film, fal } = scene();
+    await person.drafts(4);
+    await person.renders();
+    person.applies(person.considers((description) => toRemakes(description, 's2').inPlace));
+    await person.renders();
+    const before = fal.received.length;
+    const remade = joined(film()).clips[1];
+
+    person.applies(person.considers(rewrite('s3', { action: 'the fox stops and looks back' })));
+    await person.renders();
+
+    const sent = fal.received.slice(before);
+    expect(sent.map((each) => `${each.kind}:${each.of}`)).toEqual(['segment:s3', 'segment:s4']);
+    expect(joined(film()).clips[1]).toEqual(remade);
+  });
+
+  test('a part rewritten after it was remade in place is made once, with every part after it', async () => {
+    const { person, fal } = scene();
+    await person.drafts(3);
+    await person.renders();
+    person.applies(person.considers((description) => toRemakes(description, 's2').inPlace));
+    await person.renders();
+    const before = fal.received.length;
+
+    const revision = person.considers(rewrite('s2', { action: 'the fox stops and looks back' }));
+    person.applies(revision);
+    await person.renders();
+
+    const sent = fal.received.slice(before);
+    expect(revision.quote.certain).toBe(fromUsd(2 * 0.05));
+    expect(sent.map((each) => `${each.kind}:${each.of}`)).toEqual(['segment:s2', 'segment:s3']);
   });
 
   test('a part remade with its tail makes it and every part after it, and keeps the parts before', async () => {
