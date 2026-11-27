@@ -81,7 +81,7 @@ export function FilmstripCard({
       <span className="mt-auto flex items-center gap-2 px-0.5 text-caption text-subtle">
         <span className="flex -space-x-1.5">
           {cast.map((member) => (
-            <Avatar key={member.id} name={member.name} image={member.image} size="xs" />
+            <Avatar key={member.id} name={member.name} image={member.image} size="xs" stacked />
           ))}
         </span>
         {segment && segment.lines.length > 0 && (

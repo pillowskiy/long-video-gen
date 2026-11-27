@@ -37,7 +37,7 @@ export function PartActions({
         </Button>
       )}
       {shown.includes('remove') && (
-        <Button size="sm" variant="ghost" className="hover:text-failed" onClick={onRemove}>
+        <Button size="sm" variant="ghost-danger" onClick={onRemove}>
           <Trash2 />
           Remove
         </Button>

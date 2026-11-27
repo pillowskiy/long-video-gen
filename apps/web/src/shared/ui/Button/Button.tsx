@@ -2,11 +2,13 @@ import type { ComponentProps } from 'react';
 
 import { cn } from '../cn.ts';
 
-const variants = {
+export const buttonVariants = {
   primary: 'bg-primary text-primary-ink hover:bg-primary-hover',
   secondary: 'bg-surface text-foreground hover:bg-surface-strong',
   outline: 'border border-border-strong text-foreground hover:bg-surface',
   ghost: 'text-muted hover:bg-surface hover:text-foreground',
+  // Quiet until it is about to remove something.
+  'ghost-danger': 'text-muted hover:bg-surface hover:text-failed',
   danger: 'bg-failed-surface text-failed hover:brightness-95',
 };
 
@@ -18,7 +20,7 @@ const sizes = {
 };
 
 export type ButtonLook = {
-  variant?: keyof typeof variants | undefined;
+  variant?: keyof typeof buttonVariants | undefined;
   size?: keyof typeof sizes | undefined;
 };
 
@@ -27,7 +29,7 @@ export const buttonClass = ({ variant = 'secondary', size = 'md' }: ButtonLook =
   cn(
     'inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors',
     '[&_svg]:size-4 [&_svg]:shrink-0',
-    variants[variant],
+    buttonVariants[variant],
     sizes[size],
   );
 

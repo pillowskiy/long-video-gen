@@ -119,7 +119,7 @@ function ShowsPicker({
                   : 'border-border-strong text-muted opacity-70 hover:opacity-100',
               )}
             >
-              <Avatar name={member.name} image={member.image} size="xs" className="ring-0" />
+              <Avatar name={member.name} image={member.image} size="xs" />
               {member.name}
             </button>
           );

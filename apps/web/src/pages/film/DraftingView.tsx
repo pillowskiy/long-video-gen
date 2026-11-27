@@ -51,7 +51,7 @@ export function DraftingView({ film }: { film: FilmBody }) {
           </p>
           {Array.from({ length: 7 }, (_, index) => (
             <div key={index} className="flex gap-3">
-              <Skeleton className={cn('mt-4 h-6 w-10 rounded-full', !running && 'animate-none')} />
+              <Skeleton still={!running} pill className="mt-4 h-6 w-10" />
               <Card
                 className={cn(
                   'flex flex-1 gap-4 p-4',
@@ -60,14 +60,12 @@ export function DraftingView({ film }: { film: FilmBody }) {
                 )}
               >
                 {index % 2 === 0 && (
-                  <Skeleton
-                    className={cn('hidden aspect-video w-40 sm:block', !running && 'animate-none')}
-                  />
+                  <Skeleton still={!running} className="hidden aspect-video w-40 sm:block" />
                 )}
                 <div className="flex flex-1 flex-col gap-2">
-                  <Skeleton className={cn('h-4 w-24', !running && 'animate-none')} />
-                  <Skeleton className={cn('h-4 w-full', !running && 'animate-none')} />
-                  <Skeleton className={cn('h-4 w-3/4', !running && 'animate-none')} />
+                  <Skeleton still={!running} className="h-4 w-24" />
+                  <Skeleton still={!running} className="h-4 w-full" />
+                  <Skeleton still={!running} className="h-4 w-3/4" />
                 </div>
               </Card>
             </div>

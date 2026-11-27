@@ -114,8 +114,7 @@ export function BeatEditor() {
           </Button>
           <Button
             size="sm"
-            variant="ghost"
-            className="hover:text-failed"
+            variant="ghost-danger"
             disabled={segments.length === 1}
             onClick={() => {
               change(removeSegment(draft, selected));

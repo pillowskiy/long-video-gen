@@ -44,7 +44,7 @@ export function CastStrip({
                   image={tile.poster}
                   size="lg"
                   className={cn(
-                    'transition-shadow',
+                    'ring-2 transition-shadow',
                     tile.id === selected
                       ? 'ring-foreground/70'
                       : 'ring-transparent group-hover:ring-border-strong',

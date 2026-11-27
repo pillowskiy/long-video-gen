@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { cn } from '../cn.ts';
 
-const tones = {
+export const tones = {
   neutral: 'bg-surface text-muted',
   outline: 'border border-border-strong text-muted',
   made: 'bg-made-surface text-made',
