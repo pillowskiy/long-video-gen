@@ -1,13 +1,22 @@
 import { cn } from '#shared/ui/cn.ts';
 
-/** The takes made of a part; the one selected is filled, an earlier one is a click away. */
-export function PartTakes({ take, onSelect }: { take: number; onSelect: (take: number) => void }) {
-  if (take === 0) return null;
+/** The takes made of a part and the one selected, filled; another made take is a click away. */
+export function PartTakes({
+  takes,
+  take,
+  onSelect,
+}: {
+  takes: number[];
+  take: number;
+  onSelect: (take: number) => void;
+}) {
+  const shown = [...new Set([...takes, take])].sort((one, other) => one - other);
+  if (shown.length < 2) return null;
 
   return (
     <div role="group" aria-label="Takes" className="flex flex-wrap items-center gap-1.5">
       <span className="mr-1 text-caption font-semibold text-muted">Takes</span>
-      {Array.from({ length: take + 1 }, (_, index) => (
+      {shown.map((index) => (
         <button
           key={index}
           type="button"

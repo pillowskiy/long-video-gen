@@ -102,6 +102,3 @@ export function joinedOf(parts: Part[]): JoinedFilm | undefined {
     debug: debug?.kind === 'debug' ? debug.asset : undefined,
   };
 }
-
-// MISSING: the takes made of each element. The view names only the take in use, so the web offers
-// every take below it as made; the API should list the takes each part has.

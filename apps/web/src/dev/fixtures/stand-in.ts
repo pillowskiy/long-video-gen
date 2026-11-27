@@ -272,10 +272,15 @@ export function bodyOf(film: FixtureFilm): FilmBody {
     const status = statuses.get(planned.id) ?? 'waiting';
     const reason = facts[planned.id]?.reason;
     const take = description.takes[planned.of ?? ''] ?? 0;
+    // The stand-in keeps no takes apart, so every take up to the selected one stands as made.
+    const element =
+      planned.kind === 'reference' || planned.kind === 'keyframe' || planned.kind === 'segment';
+    const takes = Array.from({ length: status === 'made' ? take + 1 : take }, (_, each) => each);
     return {
       key: `${id}-${planned.id}-${take}`,
       kind: planned.kind,
       ...(planned.of ? { of: planned.of } : {}),
+      ...(element ? { takes } : {}),
       status,
       ...(reason ? { reason } : {}),
       ...(status === 'made' ? { output: outputOf(film, description, planned) } : {}),

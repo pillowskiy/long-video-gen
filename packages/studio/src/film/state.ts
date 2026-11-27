@@ -7,8 +7,17 @@ import type { PaidStep, StepKey } from './steps.ts';
 export type Stage =
   | { kind: 'empty' }
   | { kind: 'drafting'; idea: Idea; profile: string; take: number }
-  /** `revision` counts the description's versions: 1 when drafted, one more with each revision. */
-  | { kind: 'described'; profile: string; description: Description; revision: number };
+  /**
+   * `revision` counts the description's versions: 1 when drafted, one more with each revision;
+   * `taken` is the highest take of each element any of them selected.
+   */
+  | {
+      kind: 'described';
+      profile: string;
+      description: Description;
+      revision: number;
+      taken: Record<string, number>;
+    };
 
 export type Run =
   | { kind: 'idle' }
@@ -89,18 +98,24 @@ export function evolve(state: FilmState, event: FilmEvent): FilmState {
     }
     case 'drafted': {
       const { description } = event.data;
+      const taken = description.takes;
       return {
         ...next,
-        stage: { kind: 'described', profile: profileIn(state), description, revision: 1 },
+        stage: { kind: 'described', profile: profileIn(state), description, revision: 1, taken },
         run: { kind: 'idle' },
       };
     }
     case 'revised': {
       const { description } = event.data;
       const revision = revisionOf(state) + 1;
+      const before = state.stage.kind === 'described' ? state.stage.taken : {};
+      const taken = { ...before };
+      for (const [id, take] of Object.entries(description.takes)) {
+        taken[id] = Math.max(before[id] ?? 0, take);
+      }
       return {
         ...next,
-        stage: { kind: 'described', profile: profileIn(state), description, revision },
+        stage: { kind: 'described', profile: profileIn(state), description, revision, taken },
       };
     }
     case 'render-started': {

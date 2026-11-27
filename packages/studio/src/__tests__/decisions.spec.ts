@@ -346,6 +346,30 @@ describe('judging', () => {
   });
 });
 
+describe('takes', () => {
+  const takesOf = (film: Film, id: string) =>
+    film.view().parts.find((part) => part.kind === 'segment' && part.of === id)?.takes;
+  const everyMade = (film: Film) =>
+    film
+      .plan()
+      .steps.filter((step) => !isMade(film.state, step.key))
+      .map((step) => made(step.key));
+
+  test('a part lists the takes made of it, an earlier one selected or not, and a rewrite has none', () => {
+    const history = [...described, ...rendered];
+    history.push(...given(...history).revise(retake('s2')(draft)).events);
+    history.push(...everyMade(given(...history)));
+    history.push(...given(...history).revise(draft).events);
+    const back = given(...history);
+
+    const rewritten = back.revise(rewrite('s2', { action: 'the fox turns back' })(draft));
+
+    expect(takesOf(back, 's2')).toEqual([0, 1]);
+    expect(takesOf(back, 's3')).toEqual([0]);
+    expect(takesOf(given(...history, ...rewritten.events), 's2')).toEqual([]);
+  });
+});
+
 describe('continuing', () => {
   test('a clip just made has its last frame, tail and sound cut here, without a reservation', () => {
     const film = given(...described, renderStarted, ...pictures, made(s1.key));

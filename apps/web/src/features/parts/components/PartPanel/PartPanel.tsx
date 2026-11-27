@@ -67,12 +67,11 @@ export function PartPanel({ preview }: { preview?: ReactNode }) {
       <PartFlags flags={flags} />
       <TroubleNote part={part} />
       <PartWords element={element} cast={cast} />
-      {part.status === 'made' && (
-        <PartTakes
-          take={takeOf(description, selected)}
-          onSelect={(take) => setProposal({ action: 'take', id: selected, take })}
-        />
-      )}
+      <PartTakes
+        takes={part.takes ?? []}
+        take={takeOf(description, selected)}
+        onSelect={(take) => setProposal({ action: 'take', id: selected, take })}
+      />
       {actions.includes('resolve') && (
         <ResolveQuestion filmId={film.id} part={part} label={tile.label} />
       )}

@@ -13,8 +13,8 @@ export function selectTake(description: Description, id: string, take: number): 
 }
 
 /**
- * The next take of a part: the same request under a new key. The view does not list the takes
- * already made, so after an earlier take is selected the next one may be one that exists.
+ * The next take of a part: the same request under a new key. After an earlier take is selected,
+ * the next one may be one already made, which its price then shows as nothing to make.
  */
 export const retake = (description: Description, id: string) =>
   selectTake(description, id, takeOf(description, id) + 1);
