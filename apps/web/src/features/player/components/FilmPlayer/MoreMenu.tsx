@@ -16,7 +16,7 @@ import {
 import { usePlayer } from '../../providers/player.ts';
 import { barChip } from './bar.ts';
 
-/** On a phone, what the bar has no room for: the seams one by one, Debug and the file. */
+/** What a narrow bar has no room for: the seams one by one, Debug and the file. */
 export function MoreMenu() {
   const { film, description } = useFilmOnShow();
   const { output, duration, debug, toggleDebug, goToSeam } = usePlayer();
@@ -25,7 +25,7 @@ export function MoreMenu() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" aria-label="More" className={`${barChip()} sm:hidden`}>
+        <button type="button" aria-label="More" className={`${barChip()} @min-[38rem]:hidden`}>
           <Ellipsis />
         </button>
       </PopoverTrigger>

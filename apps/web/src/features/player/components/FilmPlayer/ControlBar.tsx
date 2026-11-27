@@ -43,9 +43,11 @@ function BarButton({
 }
 
 /**
- * The player's bar of round glass chips: play, the seams one by one and the time; speed, Debug,
- * sound, the file, theater and full screen. A phone keeps play, the time, speed, sound and full
- * screen, and gathers the rest in one menu, so every chip keeps its 44 px.
+ * The player's bar of round glass chips: play, the seams one by one, the time, speed, Debug and
+ * sound; then the file, theater and full screen. The sound opens into the free space between, so
+ * nothing moves under the pointer. A bar with no room for them all, on a phone or beside the
+ * inspector, keeps play, the time, speed, sound and full screen, and gathers the rest in one menu;
+ * the room is the bar's own, since the page's columns, not the screen, decide it.
  */
 export function ControlBar() {
   const { output, debug, toggleDebug, goToSeam } = usePlayer();
@@ -54,28 +56,36 @@ export function ControlBar() {
   return (
     <media-control-bar className="flex w-full items-center gap-1.5 px-3 pb-3">
       <media-play-button notooltip className="film-control" />
-      <BarButton label="Previous seam ( [ )" className="max-sm:hidden" onClick={() => goToSeam(-1)}>
+      <BarButton
+        label="Previous seam ( [ )"
+        className="@max-[38rem]:hidden"
+        onClick={() => goToSeam(-1)}
+      >
         <ChevronFirst />
       </BarButton>
-      <BarButton label="Next seam ( ] )" className="max-sm:hidden" onClick={() => goToSeam(1)}>
+      <BarButton
+        label="Next seam ( ] )"
+        className="@max-[38rem]:hidden"
+        onClick={() => goToSeam(1)}
+      >
         <ChevronLast />
       </BarButton>
       <media-time-display showduration notooltip className="film-time" />
-      <span className="flex-1" />
       <SpeedMenu />
       <BarButton
         label="Debug ( d ): the debug film and its measures"
         pressed={debug}
         disabled={!output.debug}
         wide
-        className="max-sm:hidden"
+        className="@max-[38rem]:hidden"
         onClick={toggleDebug}
       >
         <Bug />
         Debug
       </BarButton>
       <VolumeControl />
-      <span className="max-sm:hidden">
+      <span className="flex-1" />
+      <span className="@max-[38rem]:hidden">
         <DownloadMenu />
       </span>
       <span className="max-lg:hidden">

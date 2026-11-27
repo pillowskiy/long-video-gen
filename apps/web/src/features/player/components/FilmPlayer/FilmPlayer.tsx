@@ -82,7 +82,7 @@ export function FilmPlayer() {
           className={debug ? 'mb-18 block h-auto w-full' : 'size-full object-cover object-top'}
         />
         <PlayGlyph />
-        <div className="w-full self-stretch bg-linear-to-t from-black/50 to-transparent pt-10">
+        <div className="@container w-full self-stretch bg-linear-to-t from-black/50 to-transparent pt-10">
           <Scrubber />
           <ControlBar />
         </div>
