@@ -33,7 +33,8 @@ export function PartFrame({ id }: { id: string }) {
           height: thumbnails.height,
         }}
       >
-        <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition-opacity group-hover:bg-black/30 group-hover:opacity-100">
+        {/* The shade of the player's own glyph: white reads on it over a light frame as on a dark one. */}
+        <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100">
           <Play className="size-6" />
         </span>
       </span>
