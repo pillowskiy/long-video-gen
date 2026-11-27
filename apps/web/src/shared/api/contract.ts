@@ -5,7 +5,7 @@
 import type {
   Asset,
   Description,
-  FilmView as LibraryFilmView,
+  FilmView,
   Idea,
   Micros,
   Output,
@@ -25,6 +25,7 @@ export type {
   Asset,
   Check,
   Description,
+  FilmView,
   Idea,
   Keyframe,
   Line,
@@ -96,15 +97,6 @@ export function joinedOf(parts: Part[]): JoinedFilm | undefined {
     debug: debug?.kind === 'debug' ? debug.asset : undefined,
   };
 }
-
-/**
- * MISSING: the first step of making a film on its own, drawing the references and the opening
- * frame (a render `until: 'keyframes'`): what it still costs and what it has cost. The API should
- * add `look` to the view; until it does, the step is offered without its price.
- */
-export type LookMoney = { certain: Micros; spent: Micros };
-
-export type FilmView = LibraryFilmView & { look?: LookMoney };
 
 // COPIED from apps/api/src (films/routes.ts, films/summary.ts, profiles/routes.ts, http.ts). Importing
 // `@long-video/api` brings its server code into this browser program, where it does not type-check

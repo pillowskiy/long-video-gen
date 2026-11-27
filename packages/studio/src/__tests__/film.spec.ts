@@ -356,14 +356,17 @@ describe('a film', { timeout: 60_000 }, () => {
     expect(spent - fromUsd(0.001) + reserved).toBeLessThanOrEqual(fromUsd(0.06));
   });
 
-  test('stopping at keyframes draws the pictures and animates nothing', async () => {
-    const { person, fal } = scene();
+  test('stopping at keyframes draws the look, priced before and paid after, and animates nothing', async () => {
+    const { person, fal, film } = scene();
     await person.drafts();
+    const priced = film().view().look;
 
     await person.renders(fromUsd(10), 'keyframes');
 
     expect(new Set(fal.received.map((each) => each.kind))).toEqual(
       new Set(['writer', 'reference', 'keyframe']),
     );
+    expect(priced).toEqual({ certain: fromUsd(0.03), spent: 0 });
+    expect(film().view().look).toEqual({ certain: 0, spent: fromUsd(0.03) });
   });
 });

@@ -13,9 +13,10 @@ export function planFor(state: FilmState, profile: Profile): Plan {
 
   const plan = compileContinue(stage.description, profile);
   const aimsAtKeyframes = run.kind === 'running' && run.until === 'keyframes';
-  if (!aimsAtKeyframes) return plan;
-
-  return {
-    steps: plan.steps.filter((step) => step.kind === 'reference' || step.kind === 'keyframe'),
-  };
+  return aimsAtKeyframes ? lookOf(plan) : plan;
 }
+
+/** The look a render `until: 'keyframes'` draws, which every part continues from: the references and the opening keyframe. */
+export const lookOf = ({ steps }: Plan): Plan => ({
+  steps: steps.filter((step) => step.kind === 'reference' || step.kind === 'keyframe'),
+});

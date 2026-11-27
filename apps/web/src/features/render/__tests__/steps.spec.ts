@@ -6,7 +6,7 @@ import { stepsOf } from '../steps.ts';
 
 const part = (kind: Part['kind'], status: PartStatus): Part => ({ key: kind, kind, status });
 
-const viewOf = (parts: Part[], look?: FilmView['look']): FilmView => ({
+const viewOf = (parts: Part[], look: FilmView['look'] = { certain: 0, spent: 0 }): FilmView => ({
   version: 3,
   revision: 1,
   stage: 'described',
@@ -19,7 +19,7 @@ const viewOf = (parts: Part[], look?: FilmView['look']): FilmView => ({
     steps: [],
     paysFor: { video: 3_000_000, motion: 1_260_000, pictures: 40_000 },
   },
-  ...(look ? { look } : {}),
+  look,
   parts,
 });
 
@@ -32,10 +32,12 @@ describe('making a film in two steps', () => {
     expect(steps.filmPaysFor).toMatchObject({ video: 3_000_000, motion: 1_260_000, pictures: 0 });
   });
 
-  test('without the look’s own price, the film’s price is all that is left', () => {
-    const steps = stepsOf(viewOf([part('reference', 'ready'), part('keyframe', 'waiting')]));
+  test('with the look skipped, the film draws it too and costs all that is left', () => {
+    const look = { certain: 40_000, spent: 0 };
+    const steps = stepsOf(viewOf([part('reference', 'ready')], look), true);
 
-    expect(steps).toMatchObject({ lookPrice: undefined, filmPrice: 4_300_000 });
+    expect(steps).toMatchObject({ filmPrice: 4_300_000 });
+    expect(steps.filmPaysFor).toMatchObject({ pictures: 40_000 });
   });
 
   test('the look is drawn once every reference and the opening frame are made', () => {

@@ -18,18 +18,16 @@ export function useRenderSteps(onStarted?: () => void) {
   const { view } = film;
   const toast = useToast();
   const start = useStartRender(film.id);
-  const steps = stepsOf(view);
 
   const [skipped, setSkipped] = useState(false);
   const [typed, setTyped] = useState<Partial<Record<Until, string>>>({});
+  const steps = stepsOf(view, skipped);
 
   const next: Until = steps.lookDrawn || skipped ? 'film' : 'keyframes';
-  // A budget caps a render; without the look's own price, the film's caps drawing the look too.
-  const forFilm = suggestBudget(steps.filmPrice, view.quote.retakes);
   const suggested =
-    next === 'keyframes' && steps.lookPrice !== undefined
+    next === 'keyframes'
       ? suggestBudget(steps.lookPrice, 0)
-      : forFilm;
+      : suggestBudget(steps.filmPrice, view.quote.retakes);
   const text = typed[next] ?? toDollarsText(suggested);
   const budget = parseUsd(text);
 

@@ -31,7 +31,7 @@ export function RenderSteps({
           done={steps.lookDrawn}
           title={
             steps.lookDrawn
-              ? `The look is drawn${steps.lookSpent === undefined ? '' : ` · ${formatCents(steps.lookSpent)}`}`
+              ? `The look is drawn · ${formatCents(steps.lookSpent)}`
               : 'Draw the look'
           }
           note="The cast, the places and the opening frame. Every part continues from them, so a wrong face found after the film costs the whole film."
@@ -45,8 +45,7 @@ export function RenderSteps({
                 onClick={() => render.render('keyframes')}
               >
                 <Palette />
-                Draw the look
-                {steps.lookPrice !== undefined && ` · ${formatCents(steps.lookPrice)}`}
+                Draw the look · {formatCents(steps.lookPrice)}
               </Button>
               <button
                 type="button"

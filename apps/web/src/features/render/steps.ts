@@ -6,25 +6,26 @@ import type { FilmView, Micros, Price } from '#shared/api/contract.ts';
  */
 export type Steps = {
   lookDrawn: boolean;
-  /** Unknown until the API sends the look's own price; the film's price then includes it. */
-  lookPrice: Micros | undefined;
-  lookSpent: Micros | undefined;
+  lookPrice: Micros;
+  lookSpent: Micros;
   filmMade: boolean;
+  /** What the film still costs beyond the look, or with it when the look is skipped. */
   filmPrice: Micros;
-  /** What the film's price pays for; with the look priced apart, its pictures are not in it. */
   filmPaysFor: Price;
 };
 
-export function stepsOf({ parts, quote, look }: FilmView): Steps {
+export function stepsOf({ parts, quote, look }: FilmView, skipped = false): Steps {
   const drawn = parts.filter((part) => part.kind === 'reference' || part.kind === 'keyframe');
   const lookDrawn = drawn.length > 0 && drawn.every((part) => part.status === 'made');
+  // Drawn first, the look is priced apart, so its pictures are not in the film's price.
+  const apart = !skipped;
 
   return {
     lookDrawn,
-    lookPrice: look?.certain,
-    lookSpent: look?.spent,
+    lookPrice: look.certain,
+    lookSpent: look.spent,
     filmMade: parts.some((part) => part.kind === 'film' && part.status === 'made'),
-    filmPrice: look ? Math.max(0, quote.certain - look.certain) : quote.certain,
-    filmPaysFor: look ? { ...quote.paysFor, pictures: 0 } : quote.paysFor,
+    filmPrice: apart ? Math.max(0, quote.certain - look.certain) : quote.certain,
+    filmPaysFor: apart ? { ...quote.paysFor, pictures: 0 } : quote.paysFor,
   };
 }

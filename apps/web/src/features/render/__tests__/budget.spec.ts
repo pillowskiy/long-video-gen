@@ -12,6 +12,7 @@ const viewWith = (run: Run): FilmView => ({
   spent: 3_000_000,
   reserved: 800_000,
   quote: { certain: 0, retakes: 0, steps: [], paysFor: {} },
+  look: { certain: 0, spent: 0 },
   parts: [],
 });
 

@@ -23,7 +23,7 @@ export type StepFact =
   | ({ state: 'sending'; step: PaidStep; reserved: Micros; at: string } & Tried)
   | ({ state: 'submitted'; step: PaidStep; reserved: Micros; requestId: string } & Tried)
   | ({ state: 'unknown'; step: PaidStep; reserved: Micros; reason: string } & Tried)
-  | { state: 'made'; attempt: number; output: Output }
+  | { state: 'made'; attempt: number; output: Output; cost: Micros }
   | ({ state: 'failed'; kind: FailureKind; reason: string; at: string } & Tried)
   | ({ state: 'resolved'; charged: boolean } & Tried);
 
@@ -155,7 +155,10 @@ export function evolve(state: FilmState, event: FilmEvent): FilmState {
     }
     case 'step-made': {
       const { key, attempt, output, cost } = event.data;
-      return { ...record(key, { state: 'made', attempt, output }), spent: state.spent + cost };
+      return {
+        ...record(key, { state: 'made', attempt, output, cost }),
+        spent: state.spent + cost,
+      };
     }
     case 'step-failed': {
       const { key, attempt, kind, reason, cost, at } = event.data;

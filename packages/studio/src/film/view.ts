@@ -3,7 +3,7 @@ import type { Profile } from '#models/profile.ts';
 import type { Micros } from '#money.ts';
 
 import type { Output, Quote } from './events.ts';
-import { planFor } from './plan.ts';
+import { lookOf, planFor } from './plan.ts';
 import { quote } from './quote.ts';
 import { type FilmState, isMade, reservedIn, revisionOf, type Run, type Stage } from './state.ts';
 import type { Step, StepKey } from './steps.ts';
@@ -30,6 +30,8 @@ export type FilmView = {
   spent: Micros;
   reserved: Micros;
   quote: Quote;
+  /** The look drawn before the film, the references and the opening keyframe: what drawing it still costs and what its drawings cost. */
+  look: { certain: Micros; spent: Micros };
   parts: Part[];
 };
 
@@ -61,6 +63,12 @@ export function view(state: FilmState, profile: Profile): FilmView {
     }
   });
 
+  const look = lookOf(plan);
+  const spent = look.steps.reduce((sum, step) => {
+    const fact = state.steps[step.key];
+    return sum + (fact?.state === 'made' ? fact.cost : 0);
+  }, 0);
+
   return {
     version: state.version,
     revision: revisionOf(state),
@@ -69,6 +77,7 @@ export function view(state: FilmState, profile: Profile): FilmView {
     spent: state.spent,
     reserved: reservedIn(state),
     quote: quote(plan, state, profile),
+    look: { certain: quote(look, state, profile).certain, spent },
     parts,
   };
 }
